@@ -332,4 +332,7 @@ select.form-control { cursor: pointer; }
 .admin-card-header:has(.table-export-btn) { justify-content: flex-start; gap: 8px; }
 .admin-card-header:has(.table-export-btn) > :first-child { margin-inline-end: auto; }
 .lead-table td.cell-ltr { overflow-wrap: anywhere; min-width: 14ch; }
+/* F13b QA B3: a phone number never breaks across lines (the email may); kept LTR and isolated from the RTL row. */
+.lead-table td.cell-phone { white-space: nowrap; overflow-wrap: normal; min-width: 0; }
+.lead-table td.cell-phone bdi { direction: ltr; unicode-bidi: isolate; }
 .lead-table td.actions { flex-wrap: wrap; }

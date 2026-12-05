@@ -55,6 +55,8 @@ builder.Services.AddControllersWithViews(options =>
     {
         // Every POST/PUT/PATCH/DELETE in the app validates an antiforgery token (fail-closed for new actions).
         options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+        // Before it: a public form body over its size limit answers 413, not the antiforgery filter's 400 (F13b QA B2).
+        options.Filters.Add(new InnovestHolding.Infrastructure.Forms.FormBodyTooLargeFilter());
     })
     .AddViewLocalization()
     .AddDataAnnotationsLocalization(o =>

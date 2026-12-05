@@ -337,6 +337,7 @@ public class ContentController : AdminControllerBase
             ContentRule.Phone => ContactFormats.IsPhone(value.Ar),
             ContentRule.CountryCode => ContactFormats.CountryCode(value.Ar) is not null,
             ContentRule.Email => ContactFormats.IsEmail(value.Ar.Trim()),
+            ContentRule.Switch => value.Ar.Trim() is ContentKeys.Register.On or ContentKeys.Register.Off,
             _ => true
         };
         if (!ok)
@@ -346,7 +347,8 @@ public class ContentController : AdminControllerBase
                 ContentRule.BaseUrl => L(MessageKeys.BaseUrl),
                 ContentRule.SitePath => L(MessageKeys.SitePath, label),
                 ContentRule.Count => L(MessageKeys.Range, label, 1, key.CountMax),
-                ContentRule.PageKey or ContentRule.Digits or ContentRule.IconKey or ContentRule.PageKeyList => L(MessageKeys.InvalidValue, label),
+                ContentRule.PageKey or ContentRule.Digits or ContentRule.IconKey or ContentRule.PageKeyList or ContentRule.Switch
+                    => L(MessageKeys.InvalidValue, label),
                 ContentRule.Link => L(MessageKeys.HttpsUrl, label),
                 ContentRule.LandingLink => L(MessageKeys.AdminLanding.LinkInvalid, label),
                 ContentRule.CairoDateTime => CairoTime.IsOutOfRange(value.Ar)

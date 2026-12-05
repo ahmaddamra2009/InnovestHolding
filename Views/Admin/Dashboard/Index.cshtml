@@ -36,8 +36,7 @@
 {
     <div class="admin-card">
         <div class="admin-card-header">
-            <span class="admin-card-title">الطلبات غير المقروءة (@leads.Leads)</span>
-            <a href="/Admin/Leads" class="btn-admin btn-secondary btn-sm">كل الطلبات</a>
+            <span class="admin-card-title">الطلبات غير المقروءة</span>
         </div>
         <div class="stats-cards">
             @foreach (var (key, label) in InnovestHolding.Infrastructure.Leads.LeadInbox.Types)
@@ -45,6 +44,22 @@
                 var count = leads.Of(key);
                 <a class="stat-card-admin lead-type-card@(count > 0 ? " has-unread" : "")" href="/Admin/Leads?type=@key@(count > 0 ? "&read=unread" : "")">
                     <div class="stat-card-info"><h3>@count</h3><p>@label — غير مقروء</p></div>
+                </a>
+            }
+        </div>
+    </div>
+
+    @* F13b — the forum landing's four register forms: one card each, linking to that form's own screen (no total). *@
+    <div class="admin-card" id="forum-register-unread">
+        <div class="admin-card-header">
+            <span class="admin-card-title">@InnovestHolding.Infrastructure.Leads.ForumInboxes.GroupTitle — غير مقروء</span>
+        </div>
+        <div class="stats-cards">
+            @foreach (var (controller, title) in InnovestHolding.Infrastructure.Leads.ForumInboxes.All)
+            {
+                var count = leads.OfForum(controller);
+                <a class="stat-card-admin lead-type-card@(count > 0 ? " has-unread" : "")" href="/Admin/@controller@(count > 0 ? "?read=unread" : "")">
+                    <div class="stat-card-info"><h3>@count</h3><p>@title — غير مقروء</p></div>
                 </a>
             }
         </div>

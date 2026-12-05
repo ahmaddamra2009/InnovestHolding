@@ -13,10 +13,12 @@ using Microsoft.EntityFrameworkCore;
 namespace InnovestHolding.Controllers.Admin;
 
 /// <summary>
-/// «الوارد» — the applications inbox: each public form has its own list (its sidebar link, ?type=…) and «كل الطلبات»
-/// shows them together (filter by type, read state and workflow status; newest first, paged), a detail screen per
-/// lead with its status and an internal note, mark read/unread, delete, and a CSV export of the current filter.
-/// Leads are personal data: admin-only, never logged. Contact messages keep their own inbox («رسائل التواصل»).
+/// «الوارد» — the inbox of each older public form (its sidebar link, ?type=…): filter by read state and workflow status
+/// (newest first, paged), a detail screen per lead with its status and an internal note, mark read/unread, delete, and a
+/// CSV export of the current filter. F13b (Anas: every form has its own screen, nothing shared): the «كل الطلبات» list
+/// and its combined CSV are gone — without a valid type, Index and Export redirect to the dashboard. The four forum
+/// register forms have their own screens (FormInboxController). Leads are personal data: admin-only, never logged.
+/// Contact messages keep their own inbox («رسائل التواصل»).
 /// </summary>
 public class LeadsController(AppDbContext db, ISiteContentCache cache) : AdminControllerBase
 {
@@ -53,7 +55,8 @@ public class LeadsController(AppDbContext db, ISiteContentCache cache) : AdminCo
     public async Task<IActionResult> Index(string? type, string? read, string? status, int? page)
     {
         var filter = Clean(type, read, status);
-        var query = Apply(LeadInbox.Query(db, filter.Type), filter);
+        if (filter.Type is null) return Redirect(DashboardUrl);   // no combined list of several forms (R2)
+        var query = Apply(LeadInbox.Query(db, filter.Type!), filter);
 
         var total = await query.CountAsync();
         var current = PagedListViewModel<LeadRow>.Clamp(page, total, PageSize);
@@ -62,7 +65,7 @@ public class LeadsController(AppDbContext db, ISiteContentCache cache) : AdminCo
         var unread = await LeadInbox.UnreadForRequestAsync(HttpContext, db);   // the layout's badges reuse it
 
         return View("~/Views/Admin/Leads/Index.cshtml", new LeadsIndexVm(
-            new PagedListViewModel<LeadRow> { Items = rows, Page = current, PageSize = PageSize, TotalCount = total, UnreadCount = unread.Leads },
+            new PagedListViewModel<LeadRow> { Items = rows, Page = current, PageSize = PageSize, TotalCount = total, UnreadCount = unread.Of(filter.Type) },
             filter, unread));
     }
 
@@ -73,7 +76,7 @@ public class LeadsController(AppDbContext db, ISiteContentCache cache) : AdminCo
         type = type?.ToLowerInvariant();
         var detail = LeadInbox.IsType(type) ? await LoadAsync(type!, id) : null;
         if (detail is null) return NotFound();
-        return View("~/Views/Admin/Leads/Details.cshtml", detail with { Back = Clean(listType, read, status), Page = page > 1 ? page : null });
+        return View("~/Views/Admin/Leads/Details.cshtml", detail with { Back = Back(listType, type, read, status), Page = page > 1 ? page : null });
     }
 
     [HttpPost]
@@ -82,7 +85,7 @@ public class LeadsController(AppDbContext db, ISiteContentCache cache) : AdminCo
         if (await FindAsync(type, id) is not { } lead) return NotFound();
         lead.IsRead = !lead.IsRead;
         await db.SaveChangesAsync();
-        var back = Clean(listType, read, status);
+        var back = Back(listType, type, read, status);
         return fromDetails ? DetailsRedirect(type!, id, back, page) : RedirectToAction(nameof(Index), back.Route(page));
     }
 
@@ -92,7 +95,7 @@ public class LeadsController(AppDbContext db, ISiteContentCache cache) : AdminCo
     {
         if (await FindAsync(input.Type, input.Id) is not { } lead) return NotFound();
         // The list filter the detail screen was opened from: kept through the redirect (re-validated, never a URL).
-        var back = Clean(input.ListType, input.ListRead, input.ListStatus);
+        var back = Back(input.ListType, input.Type, input.ListRead, input.ListStatus);
         var status = LeadStatuses.Parse(input.Status);
         if (!ModelState.IsValid || status is null)
         {
@@ -113,7 +116,7 @@ public class LeadsController(AppDbContext db, ISiteContentCache cache) : AdminCo
         db.Remove(lead);
         await db.SaveChangesAsync();
         TempData["Success"] = L(MessageKeys.Admin.LeadDeleted);
-        return RedirectToAction(nameof(Index), Clean(listType, read, status).Route(page));
+        return RedirectToAction(nameof(Index), Back(listType, type, read, status).Route(page));
     }
 
     /// <summary>
@@ -123,14 +126,26 @@ public class LeadsController(AppDbContext db, ISiteContentCache cache) : AdminCo
     /// to the response as they are read (no row cap needed: memory stays flat whatever the inbox size).
     /// </summary>
     [HttpGet]
-    public async Task Export(string? type, string? read, string? status)
+    public async Task<IActionResult> Export(string? type, string? read, string? status)
     {
         var filter = Clean(type, read, status);
-        var rows = Apply(LeadInbox.Query(db, filter.Type), filter)
+        if (filter.Type is null) return Redirect(DashboardUrl);   // no combined CSV of several forms (R2)
+        var rows = Apply(LeadInbox.Query(db, filter.Type!), filter)
             .OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).AsAsyncEnumerable();
 
-        LeadCsv.Attach(Response, "leads-" + (filter.Type ?? "all"));
+        LeadCsv.Attach(Response, "leads-" + filter.Type);
         await LeadCsv.WriteAsync(Response.Body, rows, key => L(key), HttpContext.RequestAborted);
+        return new EmptyResult();
+    }
+
+    /// <summary>F13b: where a request without a form lands (the dashboard lists every form's own screen).</summary>
+    public const string DashboardUrl = "/Admin";
+
+    /// <summary>The list to return to: the list filter it was opened from, else the lead's own form (never all forms).</summary>
+    private static Filter Back(string? listType, string? type, string? read, string? status)
+    {
+        var f = Clean(listType, read, status);
+        return f.Type is null ? f with { Type = Clean(type, null, null).Type } : f;
     }
 
     /// <summary>Back to the detail screen, keeping the list filter it was opened from (its back link).</summary>

@@ -37,6 +37,11 @@ public class AppDbContext : DbContext
     public DbSet<NetworkApplication> NetworkApplications => Set<NetworkApplication>();
     public DbSet<SponsorshipEnquiry> SponsorshipEnquiries => Set<SponsorshipEnquiry>();
     public DbSet<OpportunityInterest> OpportunityInterests => Set<OpportunityInterest>();
+    // F13b — the forum landing's four register forms: four tables (ForumFormEntry is shared code, not an entity).
+    public DbSet<ForumAttendRegistration> ForumAttendRegistrations => Set<ForumAttendRegistration>();
+    public DbSet<ForumExhibitBooking> ForumExhibitBookings => Set<ForumExhibitBooking>();
+    public DbSet<ForumPartnerRequest> ForumPartnerRequests => Set<ForumPartnerRequest>();
+    public DbSet<ForumStartupApplication> ForumStartupApplications => Set<ForumStartupApplication>();
     public DbSet<PageSection> PageSections => Set<PageSection>();
     public DbSet<FooterColumn> FooterColumns => Set<FooterColumn>();
     public DbSet<FooterLink> FooterLinks => Set<FooterLink>();
@@ -274,6 +279,11 @@ public class AppDbContext : DbContext
             // Deleting an opportunity keeps the interest (OpportunityTitle is a snapshot).
             e.HasOne(i => i.Opportunity).WithMany().HasForeignKey(i => i.OpportunityId).OnDelete(DeleteBehavior.SetNull);
         });
+        // F13b: one helper, four separate tables (no hierarchy is registered: no shared table, no discriminator).
+        modelBuilder.Entity<ForumAttendRegistration>(ForumForm);
+        modelBuilder.Entity<ForumExhibitBooking>(ForumForm);
+        modelBuilder.Entity<ForumPartnerRequest>(ForumForm);
+        modelBuilder.Entity<ForumStartupApplication>(ForumForm);
 
         // ── Admin control (C5) ──
         // New bool flags have no model default (EF would skip an explicit false on insert); AddAdminControl gives the
@@ -346,4 +356,11 @@ public class AppDbContext : DbContext
             e.HasOne(x => x.Photo).WithMany().HasForeignKey(x => x.PhotoId).OnDelete(DeleteBehavior.NoAction);
         });
     private const string UnreadOnly = "[IsRead] = 0";
+
+    /// <summary>The indexes of a forum register form's own table: newest-first paging and the unread badge.</summary>
+    private static void ForumForm<T>(Microsoft.EntityFrameworkCore.Metadata.Builders.EntityTypeBuilder<T> e) where T : ForumFormEntry
+    {
+        e.HasIndex(x => x.CreatedAt);
+        e.HasIndex(x => x.IsRead).HasFilter(UnreadOnly);
+    }
 }

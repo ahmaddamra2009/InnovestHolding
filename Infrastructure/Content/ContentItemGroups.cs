@@ -102,6 +102,16 @@ public static class ContentItemGroups
     public const string StartupStages = "startup_stages";
     public const string FundingRanges = "funding_ranges";
 
+    // F13b — the choices of the forum landing's four register forms (AddForumRegisterForms inserts them). Each group belongs
+    // to exactly ONE form (Anas, 2026-12-05: nothing shared): the Join form's sectors/stages are not reused.
+    public const string ForumAttendRoles = "forum_attend_roles";
+    public const string ForumAttendDays = "forum_attend_days";
+    public const string ForumExhibitSectors = "forum_exhibit_sectors";
+    public const string ForumBoothTypes = "forum_booth_types";
+    public const string ForumPartnerTypes = "forum_partner_types";
+    public const string ForumStartupSectors = "forum_startup_sectors";
+    public const string ForumStartupStages = "forum_startup_stages";
+
     private static ContentItemGroup Options(string key, string label) => new(key, label, "", null, false, false, FormOptions: true);
 
     private static ContentItemGroup G(string key, string label, bool description = false, bool icon = true, string? titleKey = null,
@@ -147,6 +157,13 @@ public static class ContentItemGroups
         Options(TicketSizes, "نموذج الانضمام — حجم الاستثمار"),
         Options(StartupStages, "نموذج الانضمام — مراحل الشركة الناشئة"),
         Options(FundingRanges, "نموذج الانضمام — التمويل المطلوب"),
+        Options(ForumAttendRoles, "نموذج الحضور (المنتدى) — الصفة"),
+        Options(ForumAttendDays, "نموذج الحضور (المنتدى) — الأيام"),
+        Options(ForumExhibitSectors, "نموذج المعرض (المنتدى) — القطاع"),
+        Options(ForumBoothTypes, "نموذج المعرض (المنتدى) — نوع الجناح"),
+        Options(ForumPartnerTypes, "نموذج الشراكات (المنتدى) — نوع الشراكة"),
+        Options(ForumStartupSectors, "نموذج الشركات الناشئة (المنتدى) — القطاع"),
+        Options(ForumStartupStages, "نموذج الشركات الناشئة (المنتدى) — المرحلة"),
     ];
 
     private static readonly Dictionary<string, ContentItemGroup> ByKey = All.ToDictionary(g => g.Key, StringComparer.Ordinal);

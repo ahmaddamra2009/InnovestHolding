@@ -1,0 +1,65 @@
+@model ForumRegisterBlock
+@* F13b — the landing's register section (UX-SPEC §4): the head, then one box with a tab per form switched on. The server
+   renders every panel visible, without tab roles, and the tablist hidden, so without JavaScript the forms are stacked,
+   each under its h3 (plain regions, no "tab panel" without tabs); forum-landing.js reveals the tablist, gives each panel
+   role=tabpanel, aria-labelledby=its tab and tabindex=0, and shows one panel at a time (automatic activation, arrows by
+   the computed direction, Home/End, #register-{key} deep links). One tab → no tablist and no tab roles: just the form.
+   Each panel holds its own anchor target (register-{key}). Every text comes resolved from the view model or the resx:
+   an empty section title falls back to the resx title (the h3s never stand without an h2), and a tab with no title and
+   no label to its resx name (never an empty button or a panel without a heading). *@
+@{
+    var tabs = Model.Tabs;
+    var tabbed = tabs.Count > 1;
+    var head = Model.Head.Title.IsEmpty ? Model.Head with { Title = new LText(L[K.ForumUi.RegisterTitle].Value, false) } : Model.Head;
+    const string headId = "fl-h-register";
+}
+@functions {
+    private LText TabName(string key) => new(L[key switch
+    {
+        "attend" => K.ForumUi.TabAttend,
+        "exhibit" => K.ForumUi.TabExhibit,
+        "partner" => K.ForumUi.TabPartner,
+        _ => K.ForumUi.TabStartup,
+    }].Value, false);
+
+    // Button text: the label, else the title, else the resx name. Panel heading: the title, else the label, else the name.
+    private LText ButtonText(ForumTabVm t) => !t.Label.IsEmpty ? t.Label : !t.Title.IsEmpty ? t.Title : TabName(t.Key);
+    private LText Heading(ForumTabVm t) => !t.Title.IsEmpty ? t.Title : !t.Label.IsEmpty ? t.Label : TabName(t.Key);
+}
+@if (tabs.Count > 0)
+{
+<section id="@Model.Anchor" class="fl-section fl-register" aria-labelledby="@headId">
+  <div class="container">
+    <partial name="Blocks/_LandingHead" model="head" view-data='new ViewDataDictionary(ViewData) { ["HeadId"] = headId, ["Center"] = true }' />
+    <div class="fl-reg-box">
+      @if (tabbed)
+      {
+        <div class="fl-reg-tabs" role="tablist" aria-label="@(Model.TablistLabel.IsEmpty ? null : Model.TablistLabel.Value)" hidden>
+          @for (var i = 0; i < tabs.Count; i++)
+          {
+            var t = tabs[i];
+            var label = ButtonText(t);
+            <button type="button" class="fl-reg-tab" role="tab" id="tab-@t.Key" aria-controls="panel-@t.Key"
+                    aria-selected="@(i == 0 ? "true" : "false")" tabindex="@(i == 0 ? "0" : "-1")"
+                    lang="@label.Lang" dir="@label.Dir">@label</button>
+          }
+        </div>
+      }
+      @foreach (var t in tabs)
+      {
+        var heading = Heading(t);
+        <div class="fl-reg-panel" id="panel-@t.Key">
+          <div class="fl-reg-intro" id="register-@t.Key">
+            <h3 lang="@heading.Lang" dir="@heading.Dir">@heading</h3>
+            @if (!t.Intro.IsEmpty)
+            {
+              <p lang="@t.Intro.Lang" dir="@t.Intro.Dir">@t.Intro</p>
+            }
+          </div>
+          <partial name="Blocks/_ForumRegisterForm" model="t" view-data='new ViewDataDictionary(ViewData) { ["ContactEmail"] = Model.ContactEmail }' />
+        </div>
+      }
+    </div>
+  </div>
+</section>
+}

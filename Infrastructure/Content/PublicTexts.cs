@@ -59,7 +59,7 @@ public static class PublicTexts
             F.StartupName, F.InvestorType, F.TicketSize, F.Sectors, F.Sector, F.FundingSought, F.WebsiteUrl, F.Pitch,
             F.CompanyName, F.Unit, F.Package, F.Opportunity, F.JobTitle, F.Organization, F.LinkedInUrl, F.Stage),
         .. In("messages",
-            M.RegistrationSuccess, M.ContactSuccess, M.ForumRegistrationSuccess, M.JoinSuccess, M.SponsorshipSuccess, M.InterestSuccess,
+            M.RegistrationSuccess, M.ContactSuccess, M.ForumRegistrationSuccess, M.ForumRegisterSuccess, M.JoinSuccess, M.SponsorshipSuccess, M.InterestSuccess,
             M.TooManyRequests, M.LeadFormFull, U.FormGenericError,
             M.Required, M.MaxLength, M.LengthRange, M.Range, M.Email, M.Phone, M.HttpsUrl, M.UnsafeHref, M.InvalidValue,
             M.ValueRequired, M.InvalidValueNoField, M.ValueRequiredNoField, M.InterestInvalid, M.OptionInvalid, M.ConsentRequired),

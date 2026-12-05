@@ -1,0 +1,107 @@
+@model InnovestHolding.Controllers.Admin.InboxDetailVm
+@using InnovestHolding.Infrastructure.Leads
+@using InnovestHolding.Models
+@{
+    // F13b — one submission of ONE form (its own table): /Admin/{Controller}/Details/{id}.
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    ViewData["Title"] = Model.Title;
+    var baseUrl = "/Admin/" + Model.Controller;
+    var backStatus = Model.Back.StatusKey;
+    var back = baseUrl + QueryString.Create(new[]
+    {
+        new KeyValuePair<string, string?>("read", Model.Back.Read),
+        new KeyValuePair<string, string?>("status", backStatus),
+        new KeyValuePair<string, string?>("page", Model.Page?.ToString(System.Globalization.CultureInfo.InvariantCulture)),
+    }.Where(p => p.Value is not null));
+}
+@functions {
+    private void BackFields()
+    {
+        <input type="hidden" name="read" value="@Model.Back.Read">
+        <input type="hidden" name="status" value="@Model.Back.StatusKey">
+        <input type="hidden" name="page" value="@Model.Page">
+    }
+}
+
+<p style="margin-bottom:16px;"><a href="@back" class="btn-admin btn-secondary btn-sm">→ العودة إلى @Model.Title</a></p>
+
+<div class="admin-card">
+    <div class="admin-card-header">
+        <span class="admin-card-title" dir="auto">@Model.Name</span>
+        <span>
+            <span class="lead-status lead-status-@LeadStatuses.Key(Model.Status)">@L[LeadStatuses.LabelKey(Model.Status)]</span>
+            @if (Model.IsRead)
+            {
+                <span class="badge-active">مقروء</span>
+            }
+            else
+            {
+                <span class="badge-new">غير مقروء</span>
+            }
+        </span>
+    </div>
+
+    <dl class="lead-detail">
+        <dt>النموذج</dt><dd>@Model.Title</dd>
+        <dt>تاريخ الإرسال</dt><dd>@TimeDisplay.Utc(Model.CreatedAt)</dd>
+        <dt>لغة الصفحة</dt><dd>@(Model.Culture == "en" ? "English" : "العربية")</dd>
+        <dt>الموافقة على التواصل</dt><dd>@TimeDisplay.Utc(Model.ConsentAt)</dd>
+        @foreach (var field in Model.Fields)
+        {
+            <dt>@field.Label</dt>
+            <dd class="@(field.Ltr ? "cell-ltr" : null)">@if (string.IsNullOrWhiteSpace(field.Value)) { <span class="form-hint">—</span> } else { <span class="lead-value" dir="auto">@field.Value</span> }</dd>
+        }
+    </dl>
+</div>
+
+@if (Model.Utm.Count > 0)
+{
+    <div class="admin-card" id="utm">
+        <div class="admin-card-header"><span class="admin-card-title">مصدر الزيارة (UTM)</span></div>
+        <dl class="lead-detail">
+            @foreach (var field in Model.Utm)
+            {
+                <dt dir="ltr">@field.Label</dt>
+                <dd class="cell-ltr"><span class="lead-value" dir="auto">@field.Value</span></dd>
+            }
+        </dl>
+    </div>
+}
+
+<div class="admin-card">
+    <div class="admin-card-header"><span class="admin-card-title">المتابعة (للإدارة فقط)</span></div>
+    <form method="post" asp-antiforgery="true" action="@baseUrl/Update" class="lead-update">
+        <input type="hidden" name="Id" value="@Model.Id">
+        <input type="hidden" name="ListRead" value="@Model.Back.Read">
+        <input type="hidden" name="ListStatus" value="@backStatus">
+        <input type="hidden" name="ListPage" value="@Model.Page">
+        <div class="form-group">
+            <label for="lead-status-select">الحالة</label>
+            <select id="lead-status-select" name="Status" class="form-control">
+                @foreach (var s in LeadStatuses.All)
+                {
+                    <option value="@LeadStatuses.Key(s)" selected="@(Model.Status == s)">@L[LeadStatuses.LabelKey(s)]</option>
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="lead-note">@L[K.Fields.AdminNote] <span class="form-hint">(لا تظهر للزائر أبداً — @LeadLimits.NoteMax حرف كحد أقصى)</span></label>
+            <textarea id="lead-note" name="AdminNote" class="form-control" maxlength="@LeadLimits.NoteMax" rows="4">@Model.AdminNote</textarea>
+        </div>
+        <button type="submit" class="btn-admin btn-primary">حفظ الحالة والملاحظة</button>
+    </form>
+
+    <div class="inline-actions" style="margin-top:20px;">
+        <form method="post" asp-antiforgery="true" action="@baseUrl/ToggleRead" style="display:inline;">
+            <input type="hidden" name="id" value="@Model.Id">
+            <input type="hidden" name="fromDetails" value="true">
+            @{ BackFields(); }
+            <button type="submit" class="btn-admin @(Model.IsRead ? "btn-secondary" : "btn-primary")">@(Model.IsRead ? "تعليم كغير مقروء" : "تعليم كمقروء ✓")</button>
+        </form>
+        <form method="post" asp-antiforgery="true" action="@baseUrl/Delete" style="display:inline;">
+            <input type="hidden" name="id" value="@Model.Id">
+            @{ BackFields(); }
+            <button type="submit" class="btn-admin btn-danger" onclick="return confirm('حذف هذا الطلب نهائياً؟')">حذف</button>
+        </form>
+    </div>
+</div>

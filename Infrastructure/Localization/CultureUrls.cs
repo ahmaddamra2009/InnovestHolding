@@ -13,7 +13,9 @@ public static class CultureUrls
 
     /// <summary>The form endpoints (POST only): /forms/{name} and /en/forms/{name}.</summary>
     public static readonly IReadOnlyList<string> FormNames =
-        ["register", "contact", "forum-registration", "join", "sponsorship", "opportunity-interest"];
+        ["register", "contact", "forum-registration", "join", "sponsorship", "opportunity-interest",
+         // F13b — the forum landing's four register forms
+         "forum-attend", "forum-exhibit", "forum-partner", "forum-startup"];
 
     public static string Home(bool english) => english ? EnglishHome : ArabicHome;
 

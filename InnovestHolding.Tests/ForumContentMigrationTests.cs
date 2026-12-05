@@ -366,7 +366,8 @@ public class ForumContentMigrationTests
             .Select(k => k.Key).Except(existing).Order(StringComparer.Ordinal);
         Assert.Equal(registry, AddForumContent.NewKeys.Select(k => k[0]).Order(StringComparer.Ordinal));
         // F13a's landing groups (AdminGroup set) belong to AddForumLanding (ForumLandingMigrationTests pins them).
-        Assert.Equal(ContentItemGroups.All.Where(g => g.Key.StartsWith("forum_", StringComparison.Ordinal) && g.Key != ContentItemGroups.ForumComponents && g.AdminGroup is null)
+        Assert.Equal(ContentItemGroups.All.Where(g => g.Key.StartsWith("forum_", StringComparison.Ordinal) && g.Key != ContentItemGroups.ForumComponents && g.AdminGroup is null
+                && !g.FormOptions)   // F13b: the register forms' option lists belong to AddForumRegisterForms
             .Select(g => g.Key).Order(StringComparer.Ordinal), AddForumContent.ItemGroups.Select(g => g.Group).Order(StringComparer.Ordinal));
         Assert.Equal(AddForumContent.Editions.Length, AddForumContent.Editions.Select(e => (e.Year, e.TitleAr)).Distinct().Count());
         Assert.Equal(AddForumContent.EditionsPageKey, PageKeys.ForumEditions);
