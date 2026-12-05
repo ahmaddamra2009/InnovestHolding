@@ -172,7 +172,10 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       const target = document.querySelector(targetId);
       if (target) {
-        const headerOffset = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 80;
+        // F13a: the forum landing's sticky section sub-nav sits under the header too.
+        const subnav = document.querySelector('.fl-subnav');
+        const headerOffset = (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 80)
+          + (subnav ? subnav.offsetHeight : 0);
         const elementPosition = target.getBoundingClientRect().top;
         const offsetPosition = elementPosition + window.scrollY - headerOffset;
 

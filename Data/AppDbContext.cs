@@ -180,6 +180,14 @@ public class AppDbContext : DbContext
             e.Property(i => i.CreatedAt).HasDefaultValueSql("SYSUTCDATETIME()");
         });
 
+        // FAQ scope (F13a): existing rows get "general" from the default, so Home/Contact are unchanged.
+        modelBuilder.Entity<Faq>(e =>
+        {
+            e.Property(f => f.Scope).HasDefaultValue(FaqScopes.General);
+            e.HasIndex(f => new { f.Scope, f.IsActive, f.SortOrder });
+            e.ToTable(t => t.HasCheckConstraint("CK_Faqs_Scope", "[Scope] IN (N'general', N'forum')"));
+        });
+
         // ── Ecosystem entities (speakers, TV, opportunities, packages) ──
         Person<Speaker>(modelBuilder);
         Person<TvGuest>(modelBuilder);
@@ -226,6 +234,8 @@ public class AppDbContext : DbContext
             e.HasIndex(x => new { x.Unit, x.IsActive, x.SortOrder });
             e.Property(x => x.Unit).IsUnicode(false);
             Timestamps(e);
+            e.ToTable(t => t.HasCheckConstraint("CK_SponsorshipPackages_Tone",
+                "[Tone] IS NULL OR [Tone] IN (N'strategic', N'gold', N'silver')"));
         });
 
         // ── Lead forms ──

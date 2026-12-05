@@ -46,6 +46,17 @@ public enum ContentRule
     Phone,
     /// <summary>An ISO 3166-1 alpha-2 country code, stored upper-case (<see cref="ContactFormats.CountryCode"/>).</summary>
     CountryCode,
+    /// <summary>
+    /// F13a: a moment typed in Cairo time (&lt;input type="datetime-local"&gt;), stored as UTC
+    /// (<see cref="CairoTime.StoredFormat"/>), neutral. A time that does not exist in Cairo (the summer-time gap) is refused.
+    /// </summary>
+    CairoDateTime,
+    /// <summary>
+    /// F13a: a <see cref="Link"/> value, or an in-page anchor of the forum landing (<see cref="Site.ForumLanding.Anchors"/>).
+    /// </summary>
+    LandingLink,
+    /// <summary>F13a: an email address, or empty (<see cref="ContactFormats.IsEmail"/>; the same check the page uses).</summary>
+    Email,
 }
 
 /// <param name="Key">SiteContents.SectionKey.</param>
@@ -125,6 +136,61 @@ public static class ContentKeys
         public const string ContactAddress = "forum_contact_address";
     }
 
+    /// <summary>F13a — the forum landing's texts (AddForumLanding inserts every one). Admin cards: <see cref="IsLandingGroup"/>.</summary>
+    public static class Landing
+    {
+        public const string HeroGroup = "forum_landing_hero";
+        public const string SectionsGroup = "forum_landing_sections";
+        public const string ListsGroup = "forum_landing_lists";
+
+        /// <summary>The admin editor's filter value that shows the three cards together.</summary>
+        public const string Filter = "forum_landing";
+
+        public const string HeroKicker = "forum_hero_kicker";
+        public const string HeroTagline = "forum_hero_tagline";
+        public const string CountdownStart = "forum_countdown_start_utc";
+        public const string CountdownEnd = "forum_countdown_end_utc";
+        public const string CountdownLabel = "forum_countdown_label";
+        public const string CountdownNote = "forum_countdown_note";
+        public const string CountdownLive = "forum_countdown_live";
+        public const string CountdownAfter = "forum_countdown_after";
+        public const string NavCtaLabel = "forum_nav_cta_label";
+        public const string OverviewText = "forum_overview_text";
+        public const string StartupsCta = "forum_startups_cta";
+        public const string TiersKicker = "forum_tiers_kicker";
+        public const string TiersTitle = "forum_tiers_title";
+        public const string TiersText = "forum_tiers_text";
+        public const string TiersCta = "forum_tiers_cta";
+        public const string TiersNote = "forum_tiers_note";
+        public const string VenuesMapLabel = "forum_venues_map_label";
+        public const string FaqKicker = "forum_faq_kicker";
+        public const string FaqTitle = "forum_faq_title";
+        public const string FinalTitle = "forum_final_title";
+        public const string FinalText = "forum_final_text";
+        public const string ContactEmail = "forum_contact_email";
+        public const string ContactPhone2 = "forum_contact_phone_2";
+        public const string ContactPhone3 = "forum_contact_phone_3";
+
+        /// <summary>The hero's buttons <c>forum_hero_cta{n}</c> (label + link).</summary>
+        public static string HeroCta(int n) => $"forum_hero_cta{n}";
+
+        public static string HeroChipDate(int n) => $"forum_hero_chip{n}_date";
+        public static string HeroChipPlace(int n) => $"forum_hero_chip{n}_place";
+
+        /// <summary>The sub-nav label of a landing anchor (empty = not in the sub-nav).</summary>
+        public static string NavLabel(string anchor) => $"forum_nav_label_{anchor}";
+
+        /// <summary>The anchors the sub-nav can list (in this order of keys; the page order decides the display).</summary>
+        public static readonly IReadOnlyList<string> NavAnchors = ["about", "program", "exhibit", "startups", "partners", "faq"];
+    }
+
+    /// <summary>The three admin cards of the landing (ContentController.Edit?group=forum_landing shows them together).</summary>
+    public static bool IsLandingGroup(string? group) => group is not null && group.StartsWith(Landing.Filter + "_", StringComparison.Ordinal);
+
+    /// <summary>A valid <see cref="ContentRule.LandingLink"/> value.</summary>
+    public static bool IsLandingLink(string? value) =>
+        IsLink(value) || Site.ForumLanding.IsAnchorLink(value?.Trim());
+
     /// <summary>Upper bound of the section counts above (Dana US-03).</summary>
     public const int SectionCountMax = 12;
 
@@ -190,6 +256,9 @@ public static class ContentKeys
         ("icons", "الأيقونات"),
         ("pages", "عناوين أقسام الصفحات"),
         (ForumGroup, "صفحات المنتدى"),
+        (Landing.HeroGroup, "صفحة المنتدى (الهبوط) — الواجهة والعدّاد"),
+        (Landing.SectionsGroup, "صفحة المنتدى (الهبوط) — نصوص الأقسام والقائمة العلوية"),
+        (Landing.ListsGroup, "صفحة المنتدى (الهبوط) — عناوين القوائم"),
         ("founder", "كلمة المؤسس (تُخفى ما دام نص الكلمة فارغاً)"),
         ("register", "قسم التسجيل"),
         ("forms", "نماذج الطلبات (الانضمام، الرعاية، الاهتمام بالفرص)"),
@@ -350,12 +419,17 @@ public static class ContentKeys
         new(Forum.ContactWebsite, ForumGroup, "طرق التواصل — الموقع الإلكتروني (https؛ فارغ = لا يظهر)", 200, Rule: ContentRule.HttpsUrl, Neutral: true, AllowEmpty: true),
         new(Forum.ContactAddress, ForumGroup, "طرق التواصل — العنوان البريدي (فارغ = لا يظهر)", 300, AllowEmpty: true),
 
+        // F13a — the forum landing (AddForumLanding). Buttons: a page, an https address or an in-page section (#…).
+        .. LandingKeys(),
+
         // Headings of the lists (ContentItems) on the pages: one title + optional lead sentence per group (+ an optional
         // closing paragraph for the F10 groups that have one). Forum lists sit in the «صفحات المنتدى» card.
         .. ContentItemGroups.All.Where(g => !g.FormOptions && g.TitleKey != "values_title").Select(g =>
             new ContentKey(g.TitleKey, g.ContentGroup, $"{g.Label} — العنوان (المميز بين {{ }})", 200, ContentFormat.Highlight)),
         .. ContentItemGroups.All.Where(g => !g.FormOptions).Select(g =>
             new ContentKey(g.IntroKey!, g.ContentGroup, $"{g.Label} — النص التمهيدي (اختياري)", 500, AllowEmpty: true)),
+        .. ContentItemGroups.All.Where(g => g.KickerKey is not null).Select(g =>
+            new ContentKey(g.KickerKey!, g.ContentGroup, $"{g.Label} — السطر الصغير فوق العنوان", 100, AllowEmpty: true)),
         .. ContentItemGroups.All.Where(g => g.NoteKey is not null).Select(g =>
             new ContentKey(g.NoteKey!, g.ContentGroup, $"{g.Label} — الفقرة الختامية (اختيارية)", 1000, ContentFormat.Lines, AllowEmpty: true, Multiline: true)),
 
@@ -369,6 +443,55 @@ public static class ContentKeys
         new("interest_form_title", "forms", "نموذج «أبدِ اهتمامك» (صفحة الفرص) — العنوان (المميز بين { })", 200, ContentFormat.Highlight),
         new("interest_form_text", "forms", "نموذج «أبدِ اهتمامك» — النص", 1000, Multiline: true),
     ];
+
+    private static IEnumerable<ContentKey> LandingKeys()
+    {
+        const string hero = Landing.HeroGroup, sec = Landing.SectionsGroup;
+        const string cairo = " (بتوقيت القاهرة؛ الحقلان معاً أو فارغان معاً = بلا عدّاد)";
+        yield return new(Landing.HeroKicker, hero, "الواجهة — السطر العلوي (النسخة)", 100);
+        yield return new(Landing.HeroTagline, hero, "الواجهة — الشعار تحت العنوان", 200);
+        for (var n = 1; n <= 2; n++)
+        {
+            yield return new(Landing.HeroChipDate(n), hero, $"الواجهة — البطاقة {n}: التاريخ (فارغ = لا تظهر)", 150, AllowEmpty: true);
+            yield return new(Landing.HeroChipPlace(n), hero, $"الواجهة — البطاقة {n}: المكان", 150, AllowEmpty: true);
+        }
+        for (var n = 1; n <= 3; n++)
+        {
+            yield return new(Landing.HeroCta(n) + "_label", hero, $"الواجهة — الزر {n}: النص (فارغ مع صفحة = عنوان الصفحة)", 100, AllowEmpty: true);
+            yield return new(Landing.HeroCta(n) + "_link", hero, $"الواجهة — الزر {n}: الوجهة (فارغ = لا يظهر)", 500,
+                Rule: ContentRule.LandingLink, Neutral: true, AllowEmpty: true, LabelKey: Landing.HeroCta(n) + "_label");
+        }
+        yield return new(Landing.CountdownStart, hero, "العدّاد — بداية المنتدى" + cairo, 25, Rule: ContentRule.CairoDateTime, Neutral: true, AllowEmpty: true);
+        yield return new(Landing.CountdownEnd, hero, "العدّاد — نهاية المنتدى" + cairo, 25, Rule: ContentRule.CairoDateTime, Neutral: true, AllowEmpty: true);
+        yield return new(Landing.CountdownLabel, hero, "العدّاد — العنوان", 300);
+        yield return new(Landing.CountdownNote, hero, "العدّاد — السطر تحت الأرقام", 300, AllowEmpty: true);
+        yield return new(Landing.CountdownLive, hero, "العدّاد — النص أثناء انعقاد المنتدى", 300);
+        yield return new(Landing.CountdownAfter, hero, "العدّاد — النص بعد انتهاء المنتدى", 300);
+
+        foreach (var (anchor, label) in new[] { ("about", "عن المنتدى"), ("program", "البرنامج"), ("exhibit", "المعرض"),
+                     ("startups", "الشركات الناشئة"), ("partners", "الشراكات"), ("faq", "الأسئلة الشائعة") })
+            yield return new(Landing.NavLabel(anchor), sec, $"القائمة العلوية — رابط «{label}» (فارغ = لا يظهر)", 60, AllowEmpty: true);
+        yield return new(Landing.NavCtaLabel, sec, "القائمة العلوية — نص زر التسجيل", 60);
+        yield return new(Landing.OverviewText, sec, "عن المنتدى — النص (سطر فارغ يبدأ فقرة جديدة)", 2000, ContentFormat.Lines, Multiline: true);
+        yield return new(Landing.StartupsCta + "_label", sec, "مسابقة الشركات الناشئة — نص الزر", 100, AllowEmpty: true);
+        yield return new(Landing.StartupsCta + "_link", sec, "مسابقة الشركات الناشئة — وجهة الزر (فارغ = لا يظهر)", 500,
+            Rule: ContentRule.LandingLink, Neutral: true, AllowEmpty: true, LabelKey: Landing.StartupsCta + "_label");
+        yield return new(Landing.TiersKicker, sec, "باقات الشراكة — السطر الصغير فوق العنوان", 100, AllowEmpty: true);
+        yield return new(Landing.TiersTitle, sec, "باقات الشراكة — العنوان (المميز بين { })", 200, ContentFormat.Highlight);
+        yield return new(Landing.TiersText, sec, "باقات الشراكة — النص التمهيدي", 500, AllowEmpty: true, Multiline: true);
+        yield return new(Landing.TiersCta + "_label", sec, "باقات الشراكة — نص الزر", 100, AllowEmpty: true);
+        yield return new(Landing.TiersCta + "_link", sec, "باقات الشراكة — وجهة الزر (فارغ = لا يظهر)", 500,
+            Rule: ContentRule.LandingLink, Neutral: true, AllowEmpty: true, LabelKey: Landing.TiersCta + "_label");
+        yield return new(Landing.TiersNote, sec, "باقات الشراكة — سطر ختامي (اختياري)", 300, AllowEmpty: true);
+        yield return new(Landing.VenuesMapLabel, sec, "الأماكن — نص زر الخريطة", 100);
+        yield return new(Landing.FaqKicker, sec, "الأسئلة الشائعة — السطر الصغير فوق العنوان", 100, AllowEmpty: true);
+        yield return new(Landing.FaqTitle, sec, "الأسئلة الشائعة — العنوان (المميز بين { })", 200, ContentFormat.Highlight);
+        yield return new(Landing.FinalTitle, sec, "الدعوة الختامية — العنوان (المميز بين { }؛ الأزرار = أزرار الواجهة)", 200, ContentFormat.Highlight);
+        yield return new(Landing.FinalText, sec, "الدعوة الختامية — النص", 500, AllowEmpty: true);
+        yield return new(Landing.ContactEmail, sec, "طرق التواصل — البريد الإلكتروني للمنتدى (فارغ = لا يظهر)", 200, Rule: ContentRule.Email, Neutral: true, AllowEmpty: true);
+        yield return new(Landing.ContactPhone2, sec, "طرق التواصل — هاتف إضافي (فارغ = لا يظهر)", 50, Rule: ContentRule.Phone, Neutral: true, AllowEmpty: true);
+        yield return new(Landing.ContactPhone3, sec, "طرق التواصل — هاتف إضافي ثانٍ (فارغ = لا يظهر)", 50, Rule: ContentRule.Phone, Neutral: true, AllowEmpty: true);
+    }
 
     private static readonly Dictionary<string, ContentKey> ByKey = All.ToDictionary(k => k.Key);
 

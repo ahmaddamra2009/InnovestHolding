@@ -1,5 +1,6 @@
 using InnovestHolding.Data;
 using InnovestHolding.Infrastructure.Localization;
+using InnovestHolding.Infrastructure.Site;
 using InnovestHolding.Models;
 using InnovestHolding.ViewModels.Admin;
 using Microsoft.AspNetCore.Mvc;
@@ -15,21 +16,32 @@ public class FaqController : AdminControllerBase
 
     public FaqController(AppDbContext db) => _db = db;
 
-    public async Task<IActionResult> Index() =>
-        View("~/Views/Admin/Faq/Index.cshtml",
-            await _db.Faqs.AsNoTracking().OrderBy(f => f.SortOrder).ToListAsync());
+    public const string ScopeFilterKey = "FaqScopeFilter";
 
-    public IActionResult Create() => View(CreateView, new FaqInput());
+    /// <summary>The list; <paramref name="scope"/> (a <see cref="FaqScopes"/> value) filters it, anything else = all.</summary>
+    public async Task<IActionResult> Index(string? scope)
+    {
+        var filter = FaqScopes.IsValid(scope) ? scope : null;
+        ViewData[ScopeFilterKey] = filter;
+        var query = _db.Faqs.AsNoTracking();
+        if (filter is not null) query = query.Where(f => f.Scope == filter);
+        return View("~/Views/Admin/Faq/Index.cshtml", await query.OrderBy(f => f.SortOrder).ToListAsync());
+    }
+
+    public IActionResult Create(string? scope) =>
+        View(CreateView, new FaqInput { Scope = FaqScopes.IsValid(scope) ? scope : FaqScopes.General });
 
     [HttpPost]
     public async Task<IActionResult> Create(FaqInput input)
     {
+        CheckScope(input);
         if (!ModelState.IsValid)
             return View(CreateView, input);
 
         var item = new Faq { SortOrder = (await _db.Faqs.MaxAsync(f => (int?)f.SortOrder) ?? 0) + 1 };
         Map(input, item);
         _db.Faqs.Add(item);
+        if (item.Scope == FaqScopes.Forum) await PageStamps.TouchAsync(_db, PageKeys.Forum);
         await _db.SaveChangesAsync();
         TempData["Success"] = L(MessageKeys.Admin.FaqAdded);
         return RedirectToAction(nameof(Index));
@@ -47,21 +59,25 @@ public class FaqController : AdminControllerBase
             AnswerAr = item.AnswerAr,
             AnswerEn = item.AnswerEn,
             IsActive = item.IsActive,
-            SortOrder = item.SortOrder
+            SortOrder = item.SortOrder,
+            Scope = item.Scope,
         });
     }
 
     [HttpPost]
     public async Task<IActionResult> Edit(FaqEditInput input)
     {
+        CheckScope(input);
         if (!ModelState.IsValid)
             return View(EditView, input);
 
         var item = await _db.Faqs.FindAsync(input.Id);
         if (item == null) return NotFound();
 
+        var wasForum = item.Scope == FaqScopes.Forum;
         Map(input, item);
         item.SortOrder = input.SortOrder;
+        if (wasForum || item.Scope == FaqScopes.Forum) await PageStamps.TouchAsync(_db, PageKeys.Forum);
 
         await _db.SaveChangesAsync();
         TempData["Success"] = L(MessageKeys.Admin.FaqUpdated);
@@ -75,6 +91,7 @@ public class FaqController : AdminControllerBase
         if (item != null)
         {
             _db.Faqs.Remove(item);
+            if (item.Scope == FaqScopes.Forum) await PageStamps.TouchAsync(_db, PageKeys.Forum);
             await _db.SaveChangesAsync();
             TempData["Success"] = L(MessageKeys.Admin.FaqDeleted);
         }
@@ -88,5 +105,13 @@ public class FaqController : AdminControllerBase
         item.AnswerAr = input.AnswerAr!.Trim();
         item.AnswerEn = Optional(input.AnswerEn);
         item.IsActive = input.IsActive;
+        item.Scope = string.IsNullOrWhiteSpace(input.Scope) ? FaqScopes.General : input.Scope.Trim();
+    }
+
+    /// <summary>A posted scope must be one of <see cref="FaqScopes.All"/> (a whitelist; empty = general).</summary>
+    private void CheckScope(FaqInput input)
+    {
+        if (!string.IsNullOrWhiteSpace(input.Scope) && !FaqScopes.IsValid(input.Scope.Trim()))
+            ModelState.AddModelError(nameof(input.Scope), L(MessageKeys.AdminLanding.FaqScopeInvalid));
     }
 }

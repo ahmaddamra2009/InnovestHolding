@@ -381,4 +381,36 @@
   <data name="Admin_EditionPhotoDeleted" xml:space="preserve"><value>تم حذف الصورة</value></data>
   <data name="Admin_EditionPhotoRequired" xml:space="preserve"><value>اختر صورة لرفعها</value></data>
   <data name="Admin_EditionPhotoLimit" xml:space="preserve"><value>بلغت هذه النسخة الحد الأقصى ({0} صورة). احذف صورة قبل إضافة غيرها.</value></data>
+  <data name="Ui_LandingNavAria" xml:space="preserve"><value>أقسام الصفحة</value></data>
+  <data name="Ui_LandingStickyAria" xml:space="preserve"><value>التسجيل في المنتدى</value></data>
+  <data name="Ui_CountdownDays" xml:space="preserve"><value>يوم</value></data>
+  <data name="Ui_CountdownHours" xml:space="preserve"><value>ساعة</value></data>
+  <data name="Ui_CountdownMinutes" xml:space="preserve"><value>دقيقة</value></data>
+  <data name="Ui_CountdownSeconds" xml:space="preserve"><value>ثانية</value></data>
+  <data name="Ui_CountdownSr" xml:space="preserve"><value>متبقٍ {0} يوماً و{1} ساعة على الافتتاح</value></data>
+  <data name="Admin_LandingCairoTimeInvalid" xml:space="preserve"><value>«{0}»: أدخل تاريخاً ووقتاً صحيحين بتوقيت القاهرة (هذا الوقت غير موجود في القاهرة بسبب التوقيت الصيفي، أو الصيغة غير صحيحة).</value></data>
+  <data name="Admin_LandingCairoZoneMissing" xml:space="preserve"><value>لا يعرف الخادم منطقة توقيت القاهرة، فلا يمكن حفظ مواعيد العدّاد. أبلغ المسؤول التقني.</value></data>
+  <data name="Admin_LandingCountdownBoth" xml:space="preserve"><value>العدّاد: أدخل البداية والنهاية معاً، أو اتركهما فارغين معاً لإخفاء العدّاد.</value></data>
+  <data name="Admin_LandingCountdownOrder" xml:space="preserve"><value>العدّاد: يجب أن تكون النهاية بعد البداية.</value></data>
+  <data name="Admin_LandingLinkInvalid" xml:space="preserve"><value>«{0}»: اختر صفحة من الموقع، أو رابطاً يبدأ بـ https://، أو قسماً من صفحة المنتدى (#about، #program، #exhibit، #startups، #partners، #faq، #venues، #register…).</value></data>
+  <data name="Admin_LandingMapLinkInvalid" xml:space="preserve"><value>رابط الخريطة يجب أن يبدأ بـ https:// وألا يحتوي على مسافات.</value></data>
+  <data name="Admin_LandingButtonLabelRequired" xml:space="preserve"><value>أدخل نص الزر بالعربية عندما تحدد وجهته.</value></data>
+  <data name="Admin_LandingFaqScopeInvalid" xml:space="preserve"><value>اختر مكان ظهور السؤال من القائمة.</value></data>
+  <data name="Admin_LandingToneInvalid" xml:space="preserve"><value>اختر نمط الباقة من القائمة.</value></data>
+  <data name="Field_Kicker" xml:space="preserve"><value>السطر العلوي</value></data>
+  <data name="Field_KickerEn" xml:space="preserve"><value>السطر العلوي (الإنجليزية)</value></data>
+  <data name="Field_Tag" xml:space="preserve"><value>الوسم</value></data>
+  <data name="Field_TagEn" xml:space="preserve"><value>الوسم (الإنجليزية)</value></data>
+  <data name="Field_LandingLink" xml:space="preserve"><value>الرابط / وجهة الزر</value></data>
+  <data name="Field_LinkTarget" xml:space="preserve"><value>وجهة الزر</value></data>
+  <data name="Field_LinkLabel" xml:space="preserve"><value>نص الزر</value></data>
+  <data name="Field_LinkLabelEn" xml:space="preserve"><value>نص الزر (الإنجليزية)</value></data>
+  <data name="Field_HideAfter" xml:space="preserve"><value>يختفي بعد</value></data>
+  <data name="Field_Badge" xml:space="preserve"><value>الشارة</value></data>
+  <data name="Field_BadgeEn" xml:space="preserve"><value>الشارة (الإنجليزية)</value></data>
+  <data name="Field_Locality" xml:space="preserve"><value>المدينة</value></data>
+  <data name="Field_LocalityEn" xml:space="preserve"><value>المدينة (الإنجليزية)</value></data>
+  <data name="Field_CountryCode" xml:space="preserve"><value>رمز الدولة</value></data>
+  <data name="Msg_ContentEmail" xml:space="preserve"><value>حقل {0}: بريد إلكتروني غير صالح (مثل info@example.com، بلا مسافات)</value></data>
+  <data name="Admin_LandingCairoTimeOutOfRange" xml:space="preserve"><value>«{0}»: اختر موعداً بين عامي {1} و{2} (بتوقيت القاهرة).</value></data>
 </root>

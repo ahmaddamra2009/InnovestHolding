@@ -71,6 +71,11 @@ public static class ContactFormats
          "TW TZ UA UG UM US UY UZ VA VC VE VG VI VN VU WF WS YE YT ZA ZM ZW").Split(' '),
         StringComparer.Ordinal);
 
+    /// <summary>A single email address exactly as typed (no whitespace, no display name; <c>MailAddress</c> round-trips it).</summary>
+    public static bool IsEmail(string? value) =>
+        value is { Length: > 0 } v && !v.Any(char.IsWhiteSpace)
+        && System.Net.Mail.MailAddress.TryCreate(v, out var mail) && mail.Address == v;
+
     /// <summary>The value upper-cased when it is an ISO 3166-1 alpha-2 code (<c>eg</c> → <c>EG</c>), else null.</summary>
     public static string? CountryCode(string? value)
     {

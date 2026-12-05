@@ -1,0 +1,41 @@
+@model ForumProgramBlock
+@* F13a: the programme — one <article> per day (date line, venue as h3, bullets, access chip), then the tracks as a list
+   of pills named by the tracks' heading. *@
+@{
+    var tone = ViewData["Tone"] as string;
+    var headId = "fl-h-" + Model.Anchor;
+}
+<section id="@Model.Anchor" class="fl-section fl-program @tone" aria-labelledby="@(Model.Head.Title.IsEmpty ? null : headId)">
+  <div class="container">
+    <partial name="Blocks/_LandingHead" model="Model.Head" view-data='new ViewDataDictionary(ViewData) { ["HeadId"] = headId, ["Center"] = true }' />
+    @if (Model.Days.Count > 0)
+    {
+      <div class="fl-days">
+        @foreach (var day in Model.Days)
+        {
+          <article class="fl-day">
+            <div class="fl-day-hd">
+              @if (!day.Kicker.IsEmpty) { <p class="fl-day-date" lang="@day.Kicker.Lang" dir="@day.Kicker.Dir">@day.Kicker</p> }
+              <h3 lang="@day.Title.Lang" dir="@day.Title.Dir">@day.Title</h3>
+            </div>
+            <div class="fl-day-bd">
+              @if (day.Lines.Count > 0)
+              {
+                <ul class="fl-bullets">
+                  @foreach (var line in day.Lines) { <li lang="@line.Lang" dir="@line.Dir">@line</li> }
+                </ul>
+              }
+              @if (!day.Tag.IsEmpty) { <span class="fl-tag" lang="@day.Tag.Lang" dir="@day.Tag.Dir">@day.Tag</span> }
+            </div>
+          </article>
+        }
+      </div>
+    }
+    @if (Model.Tracks.Count > 0)
+    {
+      <ul class="fl-tracks" aria-label="@(Model.TracksLabel.IsEmpty ? null : Model.TracksLabel.Value)">
+        @foreach (var t in Model.Tracks) { <li lang="@t.Lang" dir="@t.Dir">@t</li> }
+      </ul>
+    }
+  </div>
+</section>

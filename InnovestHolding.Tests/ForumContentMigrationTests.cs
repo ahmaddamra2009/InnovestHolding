@@ -219,7 +219,8 @@ public class ForumContentMigrationTests
         if (swapped)
         {
             Assert.Equal(AddForumContent.NewComponents.Select(c => c.TextEn), texts);
-            Assert.All(await db.ContentItems.Where(i => i.Group == "forum_components").ToListAsync(), i => Assert.False(string.IsNullOrEmpty(i.DescriptionAr)));
+            // Projected: the database is at AddForumContent, before F13a's ContentItems columns.
+            Assert.All(await db.ContentItems.Where(i => i.Group == "forum_components").Select(i => i.DescriptionAr).ToListAsync(), d => Assert.False(string.IsNullOrEmpty(d)));
         }
         else
         {
@@ -248,7 +249,9 @@ public class ForumContentMigrationTests
     // ── T4: frozen literals ──
 
     private static readonly string[] OldNames =
-        // Anas 2026-10-23: the forum is «منتدى الإبتكار والإستثمار العربي» / "Innovest Arab Forum" — every other form is old.
+        // Anas 2026-10-23: the forum is «منتدى الإبتكار والإستثمار العربي» / "Innovest Arab Forum" — every other form is old
+        // (2026-10-23; replaced on 2026-12-05 by ForumNames.Ar). This list checks AddForumContent's FROZEN literals, which
+        // were written before that change: the hamza-free spelling below (today's official name) was an old form then.
         ["هولدينغ", "منتدى إنوفست", "منتدى الابتكار والاستثمار العربي", "المنتدى العربي", "Innovest Forum", "INNOVEST FORUM", "[?]", "ملتقي ", "الإصنطاعي", "يوينو", "الأقليمية", "الإجتماعى", "الأولي ", "يُعكس",
          // COPY-F10 B1–B7: the PDF's hamza on these masdars — matched as STEMS, so prefixed forms («للإستثمار»,
          // «بالإبتكار», «والإقتصاد») are caught too (Hassan F10 🔵1).
@@ -362,7 +365,8 @@ public class ForumContentMigrationTests
         var registry = ContentKeys.All.Where(k => k.Group == ContentKeys.ForumGroup || k.Key == ContentKeys.ForumEditionsLimit)
             .Select(k => k.Key).Except(existing).Order(StringComparer.Ordinal);
         Assert.Equal(registry, AddForumContent.NewKeys.Select(k => k[0]).Order(StringComparer.Ordinal));
-        Assert.Equal(ContentItemGroups.All.Where(g => g.Key.StartsWith("forum_", StringComparison.Ordinal) && g.Key != ContentItemGroups.ForumComponents)
+        // F13a's landing groups (AdminGroup set) belong to AddForumLanding (ForumLandingMigrationTests pins them).
+        Assert.Equal(ContentItemGroups.All.Where(g => g.Key.StartsWith("forum_", StringComparison.Ordinal) && g.Key != ContentItemGroups.ForumComponents && g.AdminGroup is null)
             .Select(g => g.Key).Order(StringComparer.Ordinal), AddForumContent.ItemGroups.Select(g => g.Group).Order(StringComparer.Ordinal));
         Assert.Equal(AddForumContent.Editions.Length, AddForumContent.Editions.Select(e => (e.Year, e.TitleAr)).Distinct().Count());
         Assert.Equal(AddForumContent.EditionsPageKey, PageKeys.ForumEditions);

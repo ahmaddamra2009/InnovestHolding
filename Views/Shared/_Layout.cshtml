@@ -27,6 +27,7 @@
     <link rel="stylesheet" href="~/css/sections.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/pages.css" asp-append-version="true">
     @if (shell?.Forum is not null) { Write(await Component.InvokeAsync("ForumTheme")); }
+    @await RenderSectionAsync("Head", required: false)
 </head>
 <body class="@(shell?.OverHero == true ? "has-hero" : "has-solid-header")@(shell?.Forum is null ? "" : " theme-forum")">
     @if (shell is not null)
@@ -42,5 +43,6 @@
         <partial name="_Footer" model="shell" />
     }
     <script src="~/js/main.js" asp-append-version="true"></script>
+    @await RenderSectionAsync("Scripts", required: false)
 </body>
 </html>

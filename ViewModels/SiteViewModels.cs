@@ -236,6 +236,9 @@ public sealed class SitePageVm
     public LText UnitTitle { get; init; }
 
     public required IReadOnlyList<BlockVm> Blocks { get; init; }
+
+    /// <summary>F13a: the forum landing's section sub-nav (null on every other page).</summary>
+    public LandingNavVm? LandingNav { get; init; }
 }
 
 /// <summary>The branded 404 page.</summary>
@@ -319,7 +322,11 @@ public sealed record EntityGridBlock(string Kind, IReadOnlyList<EntityCardVm> Ca
 
 /// <summary>The sponsorship packages of a unit.</summary>
 public sealed record PackagesBlock(LText Title, IReadOnlyList<PackageVm> Packages) : BlockVm;
-public sealed record PackageVm(LText Title, LText Price, IReadOnlyList<LText> Benefits);
+public sealed record PackageVm(LText Title, LText Price, IReadOnlyList<LText> Benefits)
+{
+    /// <summary>F13a: an optional chip ("شريك واحد فقط").</summary>
+    public LText Badge { get; init; }
+}
 public sealed record FaqVm(LText Question, LText Answer);
 public sealed record InterestChoiceVm(int Id, LText Name);
 

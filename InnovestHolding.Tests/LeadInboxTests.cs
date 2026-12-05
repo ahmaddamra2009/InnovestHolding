@@ -625,7 +625,7 @@ public class LeadFormsMigrationTests
         // every content key of the registry exists after the migration
         var keys = await db.SiteContents.Select(c => c.SectionKey).ToListAsync();
         Assert.Empty(Infrastructure.Content.ContentKeys.All.Select(k => k.Key).Except(AdminLinksTests.AddedByAdminControl)
-            .Except(Migrations.AddForumContent.NewKeys.Select(k => k[0])).Except(keys));
+            .Except(Migrations.AddForumContent.NewKeys.Select(k => k[0])).Except(Migrations.AddForumLanding.NewKeys.Select(k => k[0])).Except(keys));
 
         var after = await StateAsync(db);
 

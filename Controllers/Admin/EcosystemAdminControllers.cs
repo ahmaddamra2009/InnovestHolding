@@ -3,6 +3,7 @@ using System.Linq.Expressions;
 using InnovestHolding.Data;
 using InnovestHolding.Infrastructure.Content;
 using InnovestHolding.Infrastructure.Localization;
+using InnovestHolding.Infrastructure.Site;
 using InnovestHolding.Models;
 using InnovestHolding.ViewModels.Admin;
 using Microsoft.AspNetCore.Mvc;
@@ -397,6 +398,7 @@ public sealed class SponsorshipPackagesController(AppDbContext db) : EcosystemAd
         var item = new SponsorshipPackage { SortOrder = (await Db.SponsorshipPackages.MaxAsync(x => (int?)x.SortOrder) ?? 0) + 1 };
         Map(input, item);
         Db.SponsorshipPackages.Add(item);
+        await TouchForumAsync(item.Unit);
         await Db.SaveChangesAsync();
         TempData["Success"] = L(MessageKeys.Admin.ItemAdded);
         return RedirectToAction(nameof(Index));
@@ -410,6 +412,7 @@ public sealed class SponsorshipPackagesController(AppDbContext db) : EcosystemAd
         {
             Id = p.Id, Unit = p.Unit, TitleAr = p.TitleAr, TitleEn = p.TitleEn, PriceTextAr = p.PriceTextAr, PriceTextEn = p.PriceTextEn,
             BenefitsAr = p.BenefitsAr, BenefitsEn = p.BenefitsEn, SortOrder = p.SortOrder, IsActive = p.IsActive,
+            BadgeAr = p.BadgeAr, BadgeEn = p.BadgeEn, Tone = p.Tone,
         });
     }
 
@@ -420,8 +423,10 @@ public sealed class SponsorshipPackagesController(AppDbContext db) : EcosystemAd
         if (item is null) return NotFound();
         CheckUnit(input);
         if (!ModelState.IsValid) return View(FormView, input);
+        var oldUnit = item.Unit;
         Map(input, item);
         item.SortOrder = input.SortOrder;
+        await TouchForumAsync(oldUnit, item.Unit);
         await Db.SaveChangesAsync();
         TempData["Success"] = L(MessageKeys.Admin.ItemUpdated);
         return RedirectToAction(nameof(Index));
@@ -434,6 +439,7 @@ public sealed class SponsorshipPackagesController(AppDbContext db) : EcosystemAd
         if (item is not null)
         {
             Db.SponsorshipPackages.Remove(item);
+            await TouchForumAsync(item.Unit);
             await Db.SaveChangesAsync();
             TempData["Success"] = L(MessageKeys.Admin.ItemDeleted);
         }
@@ -443,7 +449,13 @@ public sealed class SponsorshipPackagesController(AppDbContext db) : EcosystemAd
     private void CheckUnit(PackageInput input)
     {
         if (!SponsorshipUnits.IsKnown(input.Unit)) ModelState.AddModelError(nameof(input.Unit), L(MessageKeys.InvalidValueNoField));
+        if (!string.IsNullOrWhiteSpace(input.Tone) && !PackageTones.IsValid(input.Tone.Trim()))
+            ModelState.AddModelError(nameof(input.Tone), L(MessageKeys.AdminLanding.ToneInvalid));
     }
+
+    /// <summary>A forum package changed (before or after): the forum page's sitemap lastmod follows (F13a).</summary>
+    private Task TouchForumAsync(params string?[] units) =>
+        units.Contains(SponsorshipUnits.Forum) ? PageStamps.TouchAsync(Db, PageKeys.Forum) : Task.CompletedTask;
 
     private static void Map(PackageInput input, SponsorshipPackage item)
     {
@@ -455,6 +467,9 @@ public sealed class SponsorshipPackagesController(AppDbContext db) : EcosystemAd
         item.BenefitsAr = Lf(input.BenefitsAr) ?? "";
         item.BenefitsEn = Lf(input.BenefitsEn);
         item.IsActive = input.IsActive;
+        item.BadgeAr = Optional(input.BadgeAr);
+        item.BadgeEn = Optional(input.BadgeEn);
+        item.Tone = string.IsNullOrWhiteSpace(input.Tone) ? null : input.Tone.Trim();
         item.UpdatedAt = DateTime.UtcNow;
     }
 }

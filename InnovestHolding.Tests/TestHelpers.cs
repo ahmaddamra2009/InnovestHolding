@@ -102,4 +102,35 @@ public static partial class TestHelpers
         var m = Regex.Match(html, "<div class=\"login-error\">([^<]*)</div>");
         return m.Success ? WebUtility.HtmlDecode(m.Groups[1].Value) : null;
     }
+
+    /// <summary>
+    /// F13a: runs <paramref name="body"/> with /forum's legacy (F10 event-profile) sections visible in their pre-landing
+    /// order (AddForumLanding hides or moves them), then restores every forum section row as it was.
+    /// </summary>
+    public static async Task WithForumLegacyLayoutAsync(this TestAppFactory f, Func<Task> body)
+    {
+        var legacy = Migrations.AddForumLanding.HiddenLegacy.Select(h => (h.Section, h.Order))
+            .Concat(Migrations.AddForumContent.SectionRows.Where(r => r.Page == "forum" && Migrations.AddForumLanding.MovedLegacy.Any(m => m.Section == r.Section))
+                .Select(r => (r.Section, r.Order)))
+            .ToDictionary(x => x.Section, x => x.Order);
+        var saved = await f.DbAsync(db => Microsoft.EntityFrameworkCore.EntityFrameworkQueryableExtensions.ToListAsync(
+            db.PageSections.Where(r => r.PageKey == "forum").Select(r => new { r.SectionKey, r.IsVisible, r.SortOrder })));
+        async Task Apply(Action<PageSection> change) => await f.DbAsync(async db =>
+        {
+            foreach (var row in db.PageSections.Where(r => r.PageKey == "forum").ToList()) change(row);
+            return await db.SaveChangesAsync();
+        });
+        await Apply(row =>
+        {
+            if (legacy.TryGetValue(row.SectionKey, out var order)) { row.IsVisible = true; row.SortOrder = order; }
+        });
+        try { await body(); }
+        finally
+        {
+            await Apply(row =>
+            {
+                if (saved.FirstOrDefault(s => s.SectionKey == row.SectionKey) is { } s) { row.IsVisible = s.IsVisible; row.SortOrder = s.SortOrder; }
+            });
+        }
+    }
 }

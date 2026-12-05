@@ -148,6 +148,10 @@ html[dir="ltr"] :is(.page-title, .page-intro)[dir="rtl"] { width: fit-content; }
   border-bottom: 1px solid var(--border-color); box-shadow: var(--shadow-sm);
 }
 .unit-tabs-inner { overflow-x: auto; scrollbar-width: none; }
+/* Since the unit tabs stick (F13a QA-F13a-1), a form reached by its anchor (?opportunity=N#interest-section) lands below
+   them, not under them — the same offset the forum landing's sections use (forum-landing.css). Pages without unit tabs
+   are unchanged; a browser without :has keeps today's offset. */
+body:has(.unit-tabs) .lead-section { scroll-margin-top: calc(var(--header-height) + 56px); }
 .unit-tabs-inner::-webkit-scrollbar { display: none; }
 .unit-tabs ul { display: flex; gap: 4px; white-space: nowrap; }
 .unit-tabs a {
@@ -617,6 +621,7 @@ html[lang="en"] .page-body p { line-height: 1.8; }
 .package-card { position: relative; background: var(--white); border: 1px solid var(--border-color); border-block-start: 4px solid var(--accent); border-radius: var(--radius-lg); padding: 28px 26px; box-shadow: var(--shadow-sm); overflow-wrap: anywhere; }
 .package-card h3 { font-size: 1.2rem; font-weight: 800; color: var(--text-dark); margin-block-end: 6px; }
 .package-price { color: var(--accent-ink); font-weight: 800; font-size: 1.1rem; margin-block-end: 14px; }
+.package-badge { display: inline-block; margin-block-end: 10px; padding: 3px 12px; border-radius: 999px; background: var(--cream, #f5efe1); color: var(--text-dark); font-size: .85rem; font-weight: 700; }
 .package-benefits li { position: relative; padding-inline-start: 22px; margin-block-end: 8px; color: var(--text-body); line-height: 1.7; }
 .package-benefits li::before { content: ''; position: absolute; inset-inline-start: 0; inset-block-start: .7em; width: 8px; height: 8px; border-radius: 2px; background: var(--accent); transform: rotate(45deg); }
 .detail-figure.is-portrait { width: min(240px, 60%); aspect-ratio: 1; border-radius: 50%; margin-inline: 0 auto; }

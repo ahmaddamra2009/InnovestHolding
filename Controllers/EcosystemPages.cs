@@ -65,7 +65,7 @@ public abstract partial class PublicControllerBase
         if (rows.Count == 0) return null;
         return new PackagesBlock(Ui(MessageKeys.Ui.SponsorshipPackages),
             rows.Select(p => new PackageVm(v.P(p.TitleAr, p.TitleEn), v.P(p.PriceTextAr, p.PriceTextEn),
-                SiteViews.Lines(v.P(p.BenefitsAr, p.BenefitsEn)))).ToList());
+                SiteViews.Lines(v.P(p.BenefitsAr, p.BenefitsEn))) { Badge = v.P(p.BadgeAr, p.BadgeEn) }).ToList());
     }
 
     /// <summary>

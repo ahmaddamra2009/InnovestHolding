@@ -34,8 +34,10 @@ public static class SeoBuilder
 
     /// <param name="listedNames">The rows the page renders (one page of a paged list), with their detail URL when they
     /// have one; the JSON-LD ItemList describes exactly those.</param>
+    /// <param name="extraNodes">F13a: nodes the page adds to its graph (the forum landing's Event); the first one with an
+    /// @id becomes the WebPage's mainEntity when the page has no list.</param>
     public static SeoVm Build(SitePage page, SiteViews v, string? baseUrl, RobotsDecision? overrideRobots = null,
-        IReadOnlyList<(string Name, string? Url)>? listedNames = null)
+        IReadOnlyList<(string Name, string? Url)>? listedNames = null, IReadOnlyList<Dictionary<string, object>>? extraNodes = null)
     {
         var s = v.Snapshot;
         var english = v.English;
@@ -70,7 +72,7 @@ public static class SeoBuilder
             OgLocaleAlternate: alternates ? (english ? "ar_AR" : "en_US") : null,
             OgImage: og.Url,
             OgImageAlt: og.Alt ?? c.Text("seo_og_image_alt").Value,
-            JsonLd: BuildJsonLd(page, v, baseUrl, fullTitle, description, listedNames),
+            JsonLd: BuildJsonLd(page, v, baseUrl, fullTitle, description, listedNames, extraNodes),
             Robots: robots,
             TwitterCard: og.Width >= 1200 ? "summary_large_image" : "summary",
             OgImageWidth: og.Width,
@@ -192,6 +194,45 @@ public static class SeoBuilder
         return unit;
     }
 
+    /// <summary>
+    /// F13a — the forum landing's Event (SEO-SPEC §4, Khaled C6–C8): <c>{canonical}#event</c>, named by the page title,
+    /// dates DATE-ONLY in Cairo (the hour is not confirmed; the countdown keeps the instant), the visible venues as Places,
+    /// the forum as organizer, the page's share image. No offers (price open). Null without a base URL.
+    /// </summary>
+    /// <param name="venues">The venue cards shown: name, the first line of their address, and their own city and country.</param>
+    public static Dictionary<string, object>? ForumEvent(SiteViews v, string? baseUrl, DateOnly start, DateOnly end,
+        IReadOnlyList<(string Name, string Street, string Locality, string? Country)> venues)
+    {
+        if (baseUrl is null) return null;
+        var english = v.English;
+        var pageUrl = baseUrl + CultureUrls.Page(PageKeys.Forum, english);
+        var row = v.Snapshot.Page(PageKeys.Forum);
+        var node = new Dictionary<string, object> { ["@type"] = "Event", ["@id"] = pageUrl + "#event" };
+        Put(node, "name", v.Title(PageKeys.Forum).Value);
+        var summary = row is null ? "" : v.P(row.SummaryAr, row.SummaryEn).Value;
+        Put(node, "description", Shorten(summary.Length > 0 ? summary : row is null ? "" : v.P(row.IntroAr, row.IntroEn).Value, 300));
+        node["startDate"] = start.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        node["endDate"] = end.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+        node["eventStatus"] = "https://schema.org/EventScheduled";
+        node["eventAttendanceMode"] = "https://schema.org/OfflineEventAttendanceMode";
+        // Each venue's own city and country (ContentItems of forum_venues), never the company's address keys.
+        Put(node, "location", venues.Select(x =>
+        {
+            var place = new Dictionary<string, object> { ["@type"] = "Place", ["name"] = x.Name };
+            var address = new Dictionary<string, object> { ["@type"] = "PostalAddress" };
+            Put(address, "streetAddress", x.Street);
+            Put(address, "addressLocality", x.Locality);
+            Put(address, "addressCountry", x.Country);
+            Put(place, "address", address);
+            return place;
+        }).ToList());
+        Put(node, "image", ShareImage(v, baseUrl, true, row?.Image).Url);
+        Put(node, "organizer", ForumOrganizationRef(baseUrl, english));
+        node["url"] = pageUrl;
+        node["inLanguage"] = english ? "en" : "ar";
+        return node;
+    }
+
     /// <summary>A node reference ({"@id": …}) to the site's Organization, or null without a base URL.</summary>
     public static Dictionary<string, object>? OrganizationRef(string? baseUrl) =>
         baseUrl is null ? null : new Dictionary<string, object> { ["@id"] = baseUrl + "/#organization" };
@@ -254,10 +295,10 @@ public static class SeoBuilder
     /// &lt;/script&gt; cannot close the tag). Empty values are omitted; only what the page shows is described.
     /// </summary>
     public static string BuildJsonLd(SitePage page, SiteViews v, string? baseUrl, string fullTitle, string description,
-        IReadOnlyList<(string Name, string? Url)>? listedNames = null)
+        IReadOnlyList<(string Name, string? Url)>? listedNames = null, IReadOnlyList<Dictionary<string, object>>? extraNodes = null)
     {
         var graph = BaseGraph(v, baseUrl);
-        if (page.Key != PageKeys.Home) AddPageNodes(graph, page, v, baseUrl, fullTitle, description, listedNames);
+        if (page.Key != PageKeys.Home) AddPageNodes(graph, page, v, baseUrl, fullTitle, description, listedNames, extraNodes);
         return JsonSerializer.Serialize(new Dictionary<string, object> { ["@context"] = "https://schema.org", ["@graph"] = graph }, Json);
     }
 
@@ -316,7 +357,7 @@ public static class SeoBuilder
     }
 
     private static void AddPageNodes(List<object> graph, SitePage page, SiteViews v, string? baseUrl, string fullTitle,
-        string description, IReadOnlyList<(string Name, string? Url)>? listedNames)
+        string description, IReadOnlyList<(string Name, string? Url)>? listedNames, IReadOnlyList<Dictionary<string, object>>? extraNodes = null)
     {
         var english = v.English;
         string? Abs(string path) => baseUrl is null ? null : baseUrl + path;
@@ -367,7 +408,10 @@ public static class SeoBuilder
                 }).ToList(),
             };
         }
+        if (!webPage.ContainsKey("mainEntity") && extraNodes?.FirstOrDefault(n => n.ContainsKey("@id")) is { } main)
+            webPage["mainEntity"] = new Dictionary<string, object> { ["@id"] = main["@id"] };
         graph.Add(webPage);
+        if (extraNodes is not null) graph.AddRange(extraNodes);
 
         // The forum is a brand of the company: its node is on every forum page (so the events' organizer resolves).
         if (ForumIdentity.IsForumPage(page.Key) && ForumOrganization(v, baseUrl) is { } forumOrg) graph.Add(forumOrg);

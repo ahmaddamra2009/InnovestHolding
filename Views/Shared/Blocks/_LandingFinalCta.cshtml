@@ -1,0 +1,25 @@
+@model ForumFinalCtaBlock
+@using InnovestHolding.Infrastructure.Content
+@* F13a: the closing band (red); its buttons are the hero's. *@
+<section id="@Model.Anchor" class="fl-final" aria-labelledby="@(Model.Title.IsEmpty ? null : "fl-h-final")">
+  <div class="container fl-center">
+    @if (!Model.Title.IsEmpty)
+    {
+      <h2 class="fl-h2" id="fl-h-final" lang="@Model.Title.Lang" dir="@Model.Title.Dir">@ContentText.Highlight(Model.Title)</h2>
+    }
+    @if (!Model.Text.IsEmpty)
+    {
+      <p class="fl-lead" lang="@Model.Text.Lang" dir="@Model.Text.Dir">@Model.Text</p>
+    }
+    @if (Model.Buttons.Count > 0)
+    {
+      <div class="fl-ctas fl-ctas--center">
+        @for (var i = 0; i < Model.Buttons.Count; i++)
+        {
+          var b = Model.Buttons[i];
+          <a class="fl-btn @(i == 0 ? "fl-btn--gold" : "fl-btn--ghost")" href="@b.Href" rel="@b.Rel" target="@(b.External ? "_blank" : null)" lang="@b.Title.Lang" dir="@b.Title.Dir">@b.Title@if (b.External) {<span class="visually-hidden"> @L[K.Ui.OpensInNewTab]</span>}</a>
+        }
+      </div>
+    }
+  </div>
+</section>

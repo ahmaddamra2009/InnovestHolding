@@ -1,0 +1,38 @@
+@model LandingSplitBlock
+@* F13a: the overview and the startups competition — the text column (kicker, h2, paragraphs, optional button) beside the
+   numbered cards (h3 + text). *@
+@{
+    var tone = ViewData["Tone"] as string;
+    var headId = "fl-h-" + Model.Anchor;
+}
+<section id="@Model.Anchor" class="fl-section fl-split @tone" aria-labelledby="@(Model.Head.Title.IsEmpty ? null : headId)">
+  <div class="container fl-split-grid">
+    <div class="fl-split-text">
+      <partial name="Blocks/_LandingHead" model="Model.Head" view-data='new ViewDataDictionary(ViewData) { ["HeadId"] = headId }' />
+      @foreach (var p in Model.Paragraphs)
+      {
+        <p class="fl-lead" lang="@p.Lang" dir="@p.Dir">@p</p>
+      }
+      @if (Model.Cta is { } cta)
+      {
+        <p class="fl-split-cta"><a class="fl-btn fl-btn--red" href="@cta.Href" rel="@cta.Rel" target="@(cta.External ? "_blank" : null)" lang="@cta.Title.Lang" dir="@cta.Title.Dir">@cta.Title@if (cta.External) {<span class="visually-hidden"> @L[K.Ui.OpensInNewTab]</span>}</a></p>
+      }
+    </div>
+    @if (Model.Items.Count > 0)
+    {
+      <ol class="fl-pillars">
+        @for (var i = 0; i < Model.Items.Count; i++)
+        {
+          var item = Model.Items[i];
+          <li class="fl-pillar">
+            <span class="fl-pillar-n" aria-hidden="true">@(i + 1)</span>
+            <div>
+              <h3 lang="@item.Text.Lang" dir="@item.Text.Dir">@item.Text</h3>
+              @if (!item.Description.IsEmpty) { <p lang="@item.Description.Lang" dir="@item.Description.Dir">@item.Description</p> }
+            </div>
+          </li>
+        }
+      </ol>
+    }
+  </div>
+</section>

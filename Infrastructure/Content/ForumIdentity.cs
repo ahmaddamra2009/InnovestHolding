@@ -129,7 +129,7 @@ public static class ForumIdentity
             [ImageFormat.Png, ImageFormat.WebP], 120, 32, 1200, Square: false, RejectAlpha: false, MaxBytes: 1024 * BrandImages.KB,
             DefaultPath: ForumAssets.Symbol, DefaultSize: "152×80", HasAlt: true),
         new(LogoOnLight, "شعار المنتدى على خلفية فاتحة",
-            "شعار المنتدى الذي تقرؤه محركات البحث (بيانات المنتدى المنظَّمة). PNG أو WebP، مربع أو شبه مربع، من 112×112 بكسل حتى 1200 بكسل، حتى 1 MB. فارغ = شعار المنتدى المرفق. لا يُعرض في الصفحات، لذلك لا نص بديل له.",
+            "شعار المنتدى الذي تقرؤه محركات البحث (بيانات المنتدى المنظَّمة)، ويظهر أيضاً في بطاقة العدّاد في صفحة المنتدى الرئيسية بارتفاع 80 بكسل (نصه البديل اسم المنتدى). PNG أو WebP، مربع أو شبه مربع، من 112×112 بكسل حتى 1200 بكسل، حتى 1 MB؛ يُفضَّل نحو 172×160 بكسل وأقل من 30 KB، فالملف الأكبر يُبطئ أعلى الصفحة دون أن يظهر أوضح. فارغ = شعار المنتدى المرفق في بيانات البحث، ورمز المنتدى في بطاقة العدّاد.",
             [ImageFormat.Png, ImageFormat.WebP], 112, 112, 1200, Square: false, RejectAlpha: false, MaxBytes: 1024 * BrandImages.KB,
             DefaultPath: ForumAssets.LogoOnLight, DefaultSize: "480×449"),
         new(HeroImage, "صورة خلفية شريط العنوان",

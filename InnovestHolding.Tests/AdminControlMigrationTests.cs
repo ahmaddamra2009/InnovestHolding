@@ -199,13 +199,15 @@ public class AdminControlMigrationTests
         }
     }
 
-    [Fact] // T5.3 — the frozen section rows of the migrations (AddAdminControl ∪ AddForumContent) are exactly the registry's
+    [Fact] // T5.3 — the frozen section rows of the migrations (AddAdminControl ∪ AddForumContent ∪ AddForumLanding) are exactly the registry's
     public void Migration_section_rows_equal_the_registry()
     {
         // AddAdminControl wrote SortOrder 10, 20, …; AddForumContent (F10) interleaves its rows by their own SortOrder.
         var frozen = AddAdminControl.SectionRows
             .SelectMany(p => p.Sections.Select((s, i) => (p.Page, Section: s, Order: (i + 1) * 10)))
             .Concat(AddForumContent.SectionRows)
+            // F13a: the landing's sections (SortOrder 100…240, after every legacy row).
+            .Concat(AddForumLanding.SectionRows.Select(r => (Page: PageKeys.Forum, r.Section, r.Order)))
             .GroupBy(r => r.Page)
             .ToDictionary(g => g.Key, g => string.Join(",", g.OrderBy(r => r.Order).Select(r => r.Section)));
         var registry = PageSectionRegistry.Pages.ToDictionary(p => p.Key, p => string.Join(",", p.Value.Select(d => d.Key)));

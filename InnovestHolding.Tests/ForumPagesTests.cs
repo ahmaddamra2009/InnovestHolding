@@ -91,7 +91,10 @@ public class ForumPagesTests(TestAppFactory f)
     [Theory]
     [InlineData("/forum", false)]
     [InlineData("/en/forum", true)]
-    public async Task Hub_renders_every_forum_block_from_the_database_in_registry_order(string path, bool english)
+    public async Task Hub_renders_every_forum_block_from_the_database_in_registry_order(string path, bool english) =>
+        await f.WithForumLegacyLayoutAsync(() => HubRendersAsync(path, english)); // F13a: the legacy blocks are hidden by default
+
+    private async Task HubRendersAsync(string path, bool english)
     {
         var html = await PageAsync(path);
         Assert.Equal(HubIds, Ids(html, HubIds));
@@ -129,7 +132,7 @@ public class ForumPagesTests(TestAppFactory f)
     }
 
     [Fact]
-    public async Task Hub_sections_hide_and_move_as_the_admin_sets_them()
+    public async Task Hub_sections_hide_and_move_as_the_admin_sets_them() => await f.WithForumLegacyLayoutAsync(async () =>
     {
         await WithSectionsRestoredAsync(PageKeys.Forum, async () =>
         {
@@ -145,10 +148,20 @@ public class ForumPagesTests(TestAppFactory f)
         });
         // Restored: the default order again (negative control of the assertion above).
         Assert.Equal(HubIds, Ids(await PageAsync("/forum"), HubIds));
+    });
+
+    [Fact] // F13a: AddForumLanding hides the legacy blocks but patronage, editions and contact (moved between the landing's)
+    public async Task Landing_hides_the_legacy_blocks_but_three()
+    {
+        var ids = Ids(await PageAsync("/forum"), HubIds);
+        Assert.Equal(["sec-forum-patronage", "sec-forum-editions", "sec-forum-contact"], ids);
     }
 
     [Fact]
-    public async Task An_empty_forum_list_renders_nothing_and_the_registration_page_shows_the_contact_block()
+    public async Task An_empty_forum_list_renders_nothing_and_the_registration_page_shows_the_contact_block() =>
+        await f.WithForumLegacyLayoutAsync(EmptyListRendersNothingAsync);
+
+    private async Task EmptyListRendersNothingAsync()
     {
         var goals = await f.DbAsync(db => db.ContentItems.Where(i => i.Group == ContentItemGroups.ForumGoals && i.IsActive).Select(i => i.Id).ToListAsync());
         Assert.NotEmpty(goals);

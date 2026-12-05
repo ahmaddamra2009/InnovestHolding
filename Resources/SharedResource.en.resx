@@ -381,4 +381,36 @@
   <data name="Admin_EditionPhotoDeleted" xml:space="preserve"><value>Photo deleted</value></data>
   <data name="Admin_EditionPhotoRequired" xml:space="preserve"><value>Choose a photo to upload</value></data>
   <data name="Admin_EditionPhotoLimit" xml:space="preserve"><value>This edition has the maximum number of photos ({0}). Delete one before adding another.</value></data>
+  <data name="Ui_LandingNavAria" xml:space="preserve"><value>Page sections</value></data>
+  <data name="Ui_LandingStickyAria" xml:space="preserve"><value>Forum registration</value></data>
+  <data name="Ui_CountdownDays" xml:space="preserve"><value>Days</value></data>
+  <data name="Ui_CountdownHours" xml:space="preserve"><value>Hours</value></data>
+  <data name="Ui_CountdownMinutes" xml:space="preserve"><value>Minutes</value></data>
+  <data name="Ui_CountdownSeconds" xml:space="preserve"><value>Seconds</value></data>
+  <data name="Ui_CountdownSr" xml:space="preserve"><value>{0} days and {1} hours until the opening</value></data>
+  <data name="Admin_LandingCairoTimeInvalid" xml:space="preserve"><value>“{0}”: enter a valid Cairo date and time (this time does not exist in Cairo because of summer time, or the format is wrong).</value></data>
+  <data name="Admin_LandingCairoZoneMissing" xml:space="preserve"><value>The server does not know the Cairo time zone, so the countdown dates cannot be saved. Tell the technical team.</value></data>
+  <data name="Admin_LandingCountdownBoth" xml:space="preserve"><value>Countdown: enter both the start and the end, or leave both empty to hide the countdown.</value></data>
+  <data name="Admin_LandingCountdownOrder" xml:space="preserve"><value>Countdown: the end must be after the start.</value></data>
+  <data name="Admin_LandingLinkInvalid" xml:space="preserve"><value>“{0}”: choose a page of the site, an https:// address or a section of the forum page (#about, #program, #exhibit, #startups, #partners, #faq, #venues, #register…).</value></data>
+  <data name="Admin_LandingMapLinkInvalid" xml:space="preserve"><value>The map link must start with https:// and contain no spaces.</value></data>
+  <data name="Admin_LandingButtonLabelRequired" xml:space="preserve"><value>Enter the button's Arabic text when you set its target.</value></data>
+  <data name="Admin_LandingFaqScopeInvalid" xml:space="preserve"><value>Choose where the question is shown from the list.</value></data>
+  <data name="Admin_LandingToneInvalid" xml:space="preserve"><value>Choose the package style from the list.</value></data>
+  <data name="Field_Kicker" xml:space="preserve"><value>Top line</value></data>
+  <data name="Field_KickerEn" xml:space="preserve"><value>Top line (English)</value></data>
+  <data name="Field_Tag" xml:space="preserve"><value>Tag</value></data>
+  <data name="Field_TagEn" xml:space="preserve"><value>Tag (English)</value></data>
+  <data name="Field_LandingLink" xml:space="preserve"><value>Link / button target</value></data>
+  <data name="Field_LinkTarget" xml:space="preserve"><value>Button target</value></data>
+  <data name="Field_LinkLabel" xml:space="preserve"><value>Button text</value></data>
+  <data name="Field_LinkLabelEn" xml:space="preserve"><value>Button text (English)</value></data>
+  <data name="Field_HideAfter" xml:space="preserve"><value>Hide after</value></data>
+  <data name="Field_Badge" xml:space="preserve"><value>Badge</value></data>
+  <data name="Field_BadgeEn" xml:space="preserve"><value>Badge (English)</value></data>
+  <data name="Field_Locality" xml:space="preserve"><value>City</value></data>
+  <data name="Field_LocalityEn" xml:space="preserve"><value>City (English)</value></data>
+  <data name="Field_CountryCode" xml:space="preserve"><value>Country code</value></data>
+  <data name="Msg_ContentEmail" xml:space="preserve"><value>{0}: not a valid email address (e.g. info@example.com, no spaces)</value></data>
+  <data name="Admin_LandingCairoTimeOutOfRange" xml:space="preserve"><value>«{0}»: choose a date and time between the years {1} and {2} (Cairo time).</value></data>
 </root>

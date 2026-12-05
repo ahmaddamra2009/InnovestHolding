@@ -1,0 +1,58 @@
+@model LandingFiguresBlock
+@* F13a: figures as the admin stored them (digits, "+", "$" included; <bdi dir="ltr"> keeps them in one piece in RTL).
+   Strip = the stats band (its title is the strip's accessible name, no visible heading); Dates = the key-date tiles;
+   Feature = the dark split of the Arab Angel Investors Network. *@
+@{
+    var tone = ViewData["Tone"] as string;
+    var headId = "fl-h-" + Model.Anchor;
+}
+@switch (Model.Variant)
+{
+  case LandingFiguresVariant.Strip:
+    <section id="@Model.Anchor" class="fl-stats" aria-label="@(Model.Head.Title.IsEmpty ? null : Model.Head.Title.Value)">
+      <div class="container">
+        <ul class="fl-stats-list">
+          @foreach (var f in Model.Figures)
+          {
+            <li class="fl-stat">
+              <b lang="@f.Figure.Lang"><bdi dir="ltr">@f.Figure</bdi></b>
+              @if (!f.Label.IsEmpty) { <span lang="@f.Label.Lang" dir="@f.Label.Dir">@f.Label</span> }
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+    break;
+  case LandingFiguresVariant.Feature:
+    <section id="@Model.Anchor" class="fl-section fl-feature" aria-labelledby="@(Model.Head.Title.IsEmpty ? null : headId)">
+      <div class="container fl-feature-grid">
+        <partial name="Blocks/_LandingHead" model="Model.Head" view-data='new ViewDataDictionary(ViewData) { ["HeadId"] = headId }' />
+        <ul class="fl-big">
+          @foreach (var f in Model.Figures)
+          {
+            <li>
+              <b lang="@f.Figure.Lang"><bdi dir="ltr">@f.Figure</bdi></b>
+              @if (!f.Label.IsEmpty) { <span lang="@f.Label.Lang" dir="@f.Label.Dir">@f.Label</span> }
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+    break;
+  default:
+    <section id="@Model.Anchor" class="fl-section fl-dates @tone" aria-labelledby="@(Model.Head.Title.IsEmpty ? null : headId)">
+      <div class="container">
+        <partial name="Blocks/_LandingHead" model="Model.Head" view-data='new ViewDataDictionary(ViewData) { ["HeadId"] = headId, ["Center"] = true }' />
+        <ul class="fl-dates-list">
+          @foreach (var f in Model.Figures)
+          {
+            <li class="fl-date">
+              <b lang="@f.Figure.Lang" dir="@f.Figure.Dir">@f.Figure</b>
+              @if (!f.Label.IsEmpty) { <span lang="@f.Label.Lang" dir="@f.Label.Dir">@f.Label</span> }
+            </li>
+          }
+        </ul>
+      </div>
+    </section>
+    break;
+}

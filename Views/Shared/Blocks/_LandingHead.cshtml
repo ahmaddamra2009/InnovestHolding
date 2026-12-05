@@ -1,0 +1,25 @@
+@model LandingHeadVm
+@using InnovestHolding.Infrastructure.Content
+@* F13a: a landing section's head — the small kicker (a <p>, never a heading), the <h2> (its {…} part highlighted) and the
+   lead. ViewData: HeadId (the h2's id, for aria-labelledby), Center (centred head). *@
+@{
+    var id = ViewData["HeadId"] as string;
+    var center = ViewData["Center"] is true;
+}
+@if (!Model.IsEmpty)
+{
+  <div class="fl-head@(center ? " fl-head--center" : "")">
+    @if (!Model.Kicker.IsEmpty)
+    {
+      <p class="fl-kicker" lang="@Model.Kicker.Lang" dir="@Model.Kicker.Dir">@Model.Kicker</p>
+    }
+    @if (!Model.Title.IsEmpty)
+    {
+      <h2 class="fl-h2" id="@id" lang="@Model.Title.Lang" dir="@Model.Title.Dir">@ContentText.Highlight(Model.Title)</h2>
+    }
+    @if (!Model.Lead.IsEmpty)
+    {
+      <p class="fl-lead" lang="@Model.Lead.Lang" dir="@Model.Lead.Dir">@Model.Lead</p>
+    }
+  </div>
+}

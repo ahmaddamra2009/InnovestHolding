@@ -49,6 +49,8 @@ public static class MessageKeys
     /// <summary>Content editor: contact_phone / org_address_country (C5 final, SEO-C5 §7).</summary>
     public const string ContentPhone = "Msg_ContentPhone";
     public const string ContentCountryCode = "Msg_ContentCountryCode";
+    /// <summary>{0} = the field's label (F13a: ContentRule.Email).</summary>
+    public const string ContentEmail = "Msg_ContentEmail";
     public const string SlugTaken = "Msg_SlugTaken";
     public const string SlugReserved = "Msg_SlugReserved";
     public const string SlugInvalid = "Msg_SlugInvalid";
@@ -164,6 +166,21 @@ public static class MessageKeys
         public const string PriceEn = "Field_PriceEn";
         public const string Benefits = "Field_Benefits";
         public const string BenefitsEn = "Field_BenefitsEn";
+        // F13a fix round 1 — the landing list rows and the tier badge (ContentItemInput, PackageInput).
+        public const string Kicker = "Field_Kicker";
+        public const string KickerEn = "Field_KickerEn";
+        public const string Tag = "Field_Tag";
+        public const string TagEn = "Field_TagEn";
+        public const string LandingLink = "Field_LandingLink";
+        public const string LinkTarget = "Field_LinkTarget";
+        public const string LinkLabel = "Field_LinkLabel";
+        public const string LinkLabelEn = "Field_LinkLabelEn";
+        public const string HideAfter = "Field_HideAfter";
+        public const string Badge = "Field_Badge";
+        public const string BadgeEn = "Field_BadgeEn";
+        public const string Locality = "Field_Locality";
+        public const string LocalityEn = "Field_LocalityEn";
+        public const string CountryCode = "Field_CountryCode";
     }
 
     public static class Admin
@@ -367,6 +384,36 @@ public static class MessageKeys
         public const string ExternalLink = "Ui_ExternalLink";
         /// <summary>Visually hidden after the privacy link of a consent box (it opens in a new tab).</summary>
         public const string OpensInNewTab = "Ui_OpensInNewTab";
+
+        // F13a — the forum landing.
+        /// <summary>The accessible name of the landing's section sub-nav.</summary>
+        public const string LandingNavAria = "Ui_LandingNavAria";
+        /// <summary>The accessible name of the mobile registration bar.</summary>
+        public const string LandingStickyAria = "Ui_LandingStickyAria";
+        public const string CountdownDays = "Ui_CountdownDays";
+        public const string CountdownHours = "Ui_CountdownHours";
+        public const string CountdownMinutes = "Ui_CountdownMinutes";
+        public const string CountdownSeconds = "Ui_CountdownSeconds";
+        /// <summary>The screen-reader sentence of the countdown ({0} = days, {1} = hours; Latin digits).</summary>
+        public const string CountdownSr = "Ui_CountdownSr";
+    }
+
+    /// <summary>F13a admin: the landing's content rules, list fields, FAQ scope and package tone (Arabic admin).</summary>
+    public static class AdminLanding
+    {
+        /// <summary>{0} = the field's label.</summary>
+        public const string CairoTimeInvalid = "Admin_LandingCairoTimeInvalid";
+        public const string CairoZoneMissing = "Admin_LandingCairoZoneMissing";
+        /// <summary>{0} = the field's label; {1}/{2} = the first and last allowed year.</summary>
+        public const string CairoTimeOutOfRange = "Admin_LandingCairoTimeOutOfRange";
+        public const string CountdownBoth = "Admin_LandingCountdownBoth";
+        public const string CountdownOrder = "Admin_LandingCountdownOrder";
+        /// <summary>{0} = the field's label.</summary>
+        public const string LinkInvalid = "Admin_LandingLinkInvalid";
+        public const string MapLinkInvalid = "Admin_LandingMapLinkInvalid";
+        public const string ButtonLabelRequired = "Admin_LandingButtonLabelRequired";
+        public const string FaqScopeInvalid = "Admin_LandingFaqScopeInvalid";
+        public const string ToneInvalid = "Admin_LandingToneInvalid";
     }
 
     /// <summary>C5 list screens (Nav/footer, services, social links): admin messages, Arabic admin.</summary>

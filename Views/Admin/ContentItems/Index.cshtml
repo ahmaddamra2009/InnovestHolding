@@ -22,7 +22,8 @@
     private static string TextLabel(ContentItemGroup g) => g.Kind switch
     {
         ContentItemKind.Figures => "الرقم كما يظهر (بالعربية: «+2000»، بالإنجليزية: 2000+)",
-        ContentItemKind.Bullets => "عنوان البطاقة",
+        ContentItemKind.Bullets or ContentItemKind.Cards => "عنوان البطاقة",
+        _ when g.Key == ContentItemGroups.ForumKeyDates => "التاريخ كما يظهر (مثال: 18 ديسمبر)",
         _ => "النص",
     };
 
@@ -30,12 +31,14 @@
     {
         ContentItemKind.Figures => "الوصف (ما يعنيه الرقم)",
         ContentItemKind.Bullets => "النقاط — سطر لكل نقطة",
+        ContentItemKind.Cards when g.Key == ContentItemGroups.ForumVenues => "العنوان — سطر لكل سطر (السطر الأخير: ملاحظة الوصول)",
+        ContentItemKind.Cards => "النقاط — سطر لكل نقطة",
         _ when g.Key == ContentItemGroups.ForumComponents => "الوصف (فقرة؛ في بند الجوائز: جائزة في كل سطر — اختياري)",
         _ => "الوصف (اختياري)",
     };
 
     private static int DescriptionRows(ContentItemGroup g) =>
-        g.Kind == ContentItemKind.Bullets || g.Key == ContentItemGroups.ForumComponents ? 5 : 2;
+        g.Kind is ContentItemKind.Bullets or ContentItemKind.Cards || g.Key == ContentItemGroups.ForumComponents ? 5 : 2;
 }
 <nav class="group-tabs" aria-label="القوائم">
     @foreach (var group in ContentItemGroups.All)
@@ -43,7 +46,11 @@
         <a href="/Admin/ContentItems?group=@group.Key" class="@(group.Key == g.Key ? "active" : null)">@group.Label (@(Model.Counts.GetValueOrDefault(group.Key)))</a>
     }
 </nav>
-@if (g.ContentGroup == ContentKeys.ForumGroup)
+@if (ContentKeys.IsLandingGroup(g.ContentGroup))
+{
+    <p class="form-hint" style="margin-bottom:12px;">قائمة من صفحة المنتدى ‎/forum‎. عنوان القسم ونصه التمهيدي@(g.KickerKey is null ? "" : " وسطره الصغير") تُعدّل من <a href="/Admin/Content/Edit?group=@ContentKeys.Landing.Filter#group-@g.ContentGroup">«صفحة المنتدى (الهبوط)»</a>.@(g.Numbered ? " تُرقَّم العناصر في الصفحة 01، 02… بترتيبها هنا." : "")</p>
+}
+else if (g.ContentGroup == ContentKeys.ForumGroup)
 {
     <p class="form-hint" style="margin-bottom:12px;">عنوان هذه القائمة ونصها التمهيدي@(g.NoteKey is null ? "" : " وملاحظتها الختامية") تُعدّل من <a href="/Admin/Content/Edit#group-@ContentKeys.ForumGroup">«النصوص العامة» ← «صفحات المنتدى»</a>.@(g.Numbered ? " تُرقَّم العناصر في الصفحة 01، 02… بترتيبها هنا." : "")</p>
 }
@@ -65,6 +72,7 @@ else
         {
             <div class="form-group"><label for="new-icon">الأيقونة</label>@IconSelect("new-icon", null)</div>
         }
+        <partial name="~/Views/Admin/ContentItems/_LandingItemFields.cshtml" model="@(new InnovestHolding.Controllers.Admin.LandingItemFieldsVm(g, null, "new-"))" />
         <button type="submit" class="btn-admin btn-primary">إضافة</button>
     </form>
 </div>
@@ -91,6 +99,7 @@ else
             {
                 <lang-pair label="@DescriptionLabel(g)" name-ar="DescriptionAr" name-en="DescriptionEn" value-ar="@item.DescriptionAr" value-en="@item.DescriptionEn" max="2000" rows="@DescriptionRows(g)" id-prefix="@prefix" />
             }
+            <partial name="~/Views/Admin/ContentItems/_LandingItemFields.cshtml" model="@(new InnovestHolding.Controllers.Admin.LandingItemFieldsVm(g, item, prefix))" />
             <div class="inline-form">
                 @if (g.UsesIcon)
                 {

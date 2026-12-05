@@ -67,7 +67,15 @@ public class MigrationTests(TestAppFactory f)
         all.AddRange((await db.Partners.AsNoTracking().Where(p => !forumPartners.Contains(p.NameAr)).OrderBy(n => n.Id).Take(10).ToListAsync()).Select(p => $"Pa|{p.NameAr}|{p.NameEn}|{p.IsActive}"));
         all.AddRange((await db.Partners.AsNoTracking().Where(p => forumPartners.Contains(p.NameAr)).OrderBy(p => p.NameAr).ToListAsync())
             .Select(p => $"Pa|{p.NameAr}|{p.NameEn}|{p.IsActive}|{p.ShowOnHome}|{p.PartnerGroupId is not null}"));
-        all.AddRange((await db.Faqs.AsNoTracking().Where(n => n.Id <= 6).OrderBy(n => n.Id).ToListAsync()).Select(q => $"Fq|{q.QuestionAr}|{q.QuestionEn}|{q.AnswerAr}|{q.AnswerEn}"));
+        // F13a: the general FAQ (first six by Id) and the forum FAQ (AddForumLanding, by order): a fresh install inserts the
+        // forum rows before the seeder's, an upgrade after the old rows, so the Ids differ. Told apart by the migration's
+        // questions (not by Scope: this snapshot is also taken before the column exists).
+        var forumQuestions = Migrations.AddForumLanding.ForumFaqs.Select(q => q.QuestionAr).ToList();
+        all.AddRange((await db.Faqs.AsNoTracking().Where(n => !forumQuestions.Contains(n.QuestionAr)).OrderBy(n => n.Id).Take(6)
+            .Select(q => new { q.QuestionAr, q.QuestionEn, q.AnswerAr, q.AnswerEn }).ToListAsync()).Select(q => $"Fq|{q.QuestionAr}|{q.QuestionEn}|{q.AnswerAr}|{q.AnswerEn}"));
+        all.AddRange((await db.Faqs.AsNoTracking().Where(n => forumQuestions.Contains(n.QuestionAr)).OrderBy(n => n.SortOrder).ThenBy(n => n.QuestionAr)
+            .Select(q => new { q.QuestionAr, q.QuestionEn, q.AnswerAr, q.AnswerEn, q.SortOrder, q.IsActive }).ToListAsync())
+            .Select(q => $"Ff|{q.QuestionAr}|{q.QuestionEn}|{q.AnswerAr}|{q.AnswerEn}|{q.SortOrder}|{q.IsActive}"));
         all.AddRange((await db.SiteContents.AsNoTracking().Where(c => c.SectionKey != ContentKeys.TimestampsUtcMarker && c.SectionKey != ContentKeys.MediaInstance && c.SectionKey != ForumMediaImport.Marker).OrderBy(c => c.SectionKey).ToListAsync())
             .Select(c => $"Sc|{c.SectionKey}|{c.ContentAr}|{c.ContentEn}"));
         all.AddRange((await db.InterestOptions.AsNoTracking().Where(o => o.Id <= 6).OrderBy(o => o.Id).ToListAsync()).Select(o => $"Io|{o.NameAr}|{o.NameEn}|{o.SortOrder}"));
@@ -75,7 +83,9 @@ public class MigrationTests(TestAppFactory f)
         all.AddRange((await db.SocialLinks.AsNoTracking().OrderBy(o => o.Id).ToListAsync()).Select(o => $"So|{o.Network}|{o.Url}"));
         all.AddRange((await db.Pages.AsNoTracking().OrderBy(o => o.Key).ToListAsync()).Select(p =>
             $"Pg|{p.Key}|{p.TitleAr}|{p.TitleEn}|{p.SummaryAr}|{p.SummaryEn}|{p.IntroAr}|{p.IntroEn}|{p.BodyAr}|{p.BodyEn}|{p.EmptyTextAr}|{p.EmptyTextEn}|{p.MetaTitleAr}|{p.MetaTitleEn}|{p.MetaDescriptionAr}|{p.MetaDescriptionEn}|{p.ShowInMenu}|{p.SortOrder}"));
-        all.AddRange((await db.ContentItems.AsNoTracking().OrderBy(o => o.Id).ToListAsync()).Select(i =>
+        // Projected (the snapshot is also taken before F13a's ContentItems columns exist).
+        all.AddRange((await db.ContentItems.AsNoTracking().OrderBy(o => o.Id)
+            .Select(i => new { i.Group, i.TextAr, i.TextEn, i.DescriptionAr, i.DescriptionEn, i.IconKey, i.SortOrder, i.IsActive }).ToListAsync()).Select(i =>
             $"Ci|{i.Group}|{i.TextAr}|{i.TextEn}|{i.DescriptionAr}|{i.DescriptionEn}|{i.IconKey}|{i.SortOrder}|{i.IsActive}"));
         return all;
     }
@@ -113,10 +123,11 @@ public class MigrationTests(TestAppFactory f)
         Assert.Equal(arabicBefore.OrderBy(x => x, StringComparer.Ordinal), arabicAfter.OrderBy(x => x, StringComparer.Ordinal));
 
         // English only where the Arabic is still the seed text.
-        var faq2 = await db.Faqs.AsNoTracking().SingleAsync(q => q.Id == 2);
+        // Projected: the database is at AddForumContent, before F13a's Faqs.Scope column.
+        var faq2 = await db.Faqs.AsNoTracking().Where(q => q.Id == 2).Select(q => new { q.QuestionEn, q.AnswerEn }).SingleAsync();
         Assert.Null(faq2.QuestionEn);
         Assert.NotNull(faq2.AnswerEn);
-        Assert.Equal("What is Innovest Holding?", (await db.Faqs.AsNoTracking().SingleAsync(q => q.Id == 1)).QuestionEn);
+        Assert.Equal("What is Innovest Holding?", await db.Faqs.AsNoTracking().Where(q => q.Id == 1).Select(q => q.QuestionEn).SingleAsync());
 
         // Keys: none duplicated, none overwritten, all registry keys present, hero keys renamed.
         var keys = await db.SiteContents.AsNoTracking().ToListAsync();
@@ -130,6 +141,7 @@ public class MigrationTests(TestAppFactory f)
             "sponsorship_form_text", "interest_form_title", "interest_form_text"];
         Assert.Empty(ContentKeys.All.Select(k => k.Key)
             .Where(k => !later.Contains(k) && !AdminLinksTests.AddedByAdminControl.Contains(k) && !k.StartsWith("section_") && !k.StartsWith("founder_")
+                        && !Migrations.AddForumLanding.NewKeys.Any(n => n[0] == k) // F13a (AddForumLanding, later)
                         && !Migrations.AddForumContent.NewKeys.Any(n => n[0] == k))
             .Except(keys.Select(k => k.SectionKey)));
         var cta = keys.Single(k => k.SectionKey == "cta_register");
@@ -160,7 +172,7 @@ public class MigrationTests(TestAppFactory f)
         Assert.Equal(["20261022152940_AddSiteStructure", "20261022153329_ApplyCompanyProfile", "20261022172550_RefineSiteStructure",
             "20261022200000_CorrectCoreValuesEnglish", "20261022202359_AddMediaAndDetailPages", "20261022213309_AddEcosystemEntities",
             "20261022221815_AddLeadForms", "20261023011038_AddAdminControl", "20261023141145_RenameHoldingAndForum",
-            "20261023144143_AddForumContent"], await db.Database.GetPendingMigrationsAsync());
+            "20261023144143_AddForumContent", "20261205134615_AddForumLanding"], await db.Database.GetPendingMigrationsAsync());
     }
 
     [Fact] // a fresh install (migration + DbSeeder) equals an upgraded old install, row by row
@@ -230,7 +242,7 @@ public class MigrationTests(TestAppFactory f)
 
         const string q = """
             SELECT CONCAT(TABLE_NAME, '.', COLUMN_NAME, ' ', DATA_TYPE, '(', CHARACTER_MAXIMUM_LENGTH, ') ', IS_NULLABLE) AS [Value]
-            FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME NOT IN ('__EFMigrationsHistory', '__RenameHoldingAndForumLog') ORDER BY TABLE_NAME, COLUMN_NAME
+            FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME NOT IN ('__EFMigrationsHistory', '__RenameHoldingAndForumLog', '__AddForumLandingLog') ORDER BY TABLE_NAME, COLUMN_NAME
             """;
         var a = await Rows(model, q);
         var b = await Rows(migrated, q);

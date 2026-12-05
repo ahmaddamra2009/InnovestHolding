@@ -40,7 +40,8 @@ namespace InnovestHolding.Migrations
         /// <summary>Migration-owned log of the values Up changed (read by Down, then dropped). Not an EF model table.</summary>
         public const string LogTable = "__RenameHoldingAndForumLog";
 
-        /// <summary>The forum's official Arabic name, spelt as on its logo (Anas, 2026-10-23).</summary>
+        /// <summary>The forum's official Arabic name, spelt as on its logo (Anas, 2026-10-23; replaced on 2026-12-05 by
+        /// ForumNames.Ar — this frozen literal is what this migration wrote, AddForumLanding renames it).</summary>
         public const string ForumNameAr = "منتدى الإبتكار والإستثمار العربي";
 
         /// <summary>Find → replace, applied in this order (longest phrase first, so no rule consumes part of another).</summary>

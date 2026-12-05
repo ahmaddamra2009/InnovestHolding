@@ -1,0 +1,122 @@
+@model SitePageVm
+@using InnovestHolding.Infrastructure.Content
+@* F13a — /forum as the INNOVEST 2027 landing (Layla, UX-SPEC option A: the site's header and footer stay). The hero is the
+   page's only <h1> (the page title) and always comes first; without it, the title band of every page. Then the unit
+   tabs (not sticky here), the sticky section sub-nav, the sections in the admin's order (PageSections), the mobile bar
+   last. Landing sections alternate their light backgrounds by POSITION among the visible ones (fl-tone-a / -b), so
+   hiding one never leaves two equal neighbours. Every text is the snapshot's, resolved for the page language. *@
+@{
+    ViewData["Seo"] = Model.Seo;
+    ViewData["Shell"] = Model.Shell;
+    var crumbs = Model.Shell.Breadcrumbs;
+    var hero = Model.Blocks.OfType<ForumHeroBlock>().FirstOrDefault();
+    var sticky = Model.Blocks.OfType<ForumStickyBlock>().FirstOrDefault();
+    var tone = 0;
+    ViewData["LandingTitle"] = Model.Title;
+    ViewData["LandingIntro"] = Model.Intro;
+}
+@section Head {
+    <link rel="stylesheet" href="~/css/forum-landing.css" asp-append-version="true">
+}
+@section Scripts {
+    <script src="~/js/forum-landing.js" defer asp-append-version="true"></script>
+}
+<div class="forum-landing">
+@if (hero is not null)
+{
+  <partial name="Blocks/_LandingHero" model="hero" view-data="ViewData" />
+}
+else
+{
+  <section class="page-hero">
+    <div class="container">
+      <partial name="~/Views/Site/_Breadcrumb.cshtml" model="crumbs" />
+      <h1 class="page-title" lang="@Model.Title.Lang" dir="@Model.Title.Dir">@Model.Title</h1>
+      @if (!Model.Intro.IsEmpty)
+      {
+        <p class="page-intro" lang="@Model.Intro.Lang" dir="@Model.Intro.Dir">@Model.Intro</p>
+      }
+    </div>
+  </section>
+}
+
+@if (Model.UnitTabs.Count > 0)
+{
+  <nav class="unit-tabs fl-unit-tabs" aria-label="@Model.UnitTitle">
+    <div class="container unit-tabs-inner">
+      <ul>
+        @foreach (var tab in Model.UnitTabs)
+        {
+          <li><a href="@tab.Href" class="@(tab.Active ? "active" : null)" aria-current="@(tab.Active ? "page" : null)" lang="@tab.Title.Lang" dir="@tab.Title.Dir">@tab.Title</a></li>
+        }
+      </ul>
+    </div>
+  </nav>
+}
+
+@if (Model.LandingNav is { } nav)
+{
+  <nav class="fl-subnav" aria-label="@L[K.Ui.LandingNavAria]">
+    <div class="container fl-subnav-inner">
+      @if (nav.Links.Count > 0)
+      {
+        <ul class="fl-subnav-list">
+          @foreach (var link in nav.Links)
+          {
+            <li><a href="@link.Href" lang="@link.Title.Lang" dir="@link.Title.Dir">@link.Title</a></li>
+          }
+        </ul>
+      }
+      @if (nav.Cta is { } cta)
+      {
+        <a class="fl-btn fl-btn--red fl-subnav-cta" href="@cta.Href" rel="@cta.Rel" lang="@cta.Title.Lang" dir="@cta.Title.Dir">@cta.Title</a>
+      }
+    </div>
+  </nav>
+}
+
+@foreach (var block in Model.Blocks)
+{
+  if (block is ForumHeroBlock or ForumStickyBlock) { continue; }
+  var light = block is LandingSplitBlock or ForumProgramBlock or LandingCardsBlock or ForumTiersBlock or LandingFaqBlock
+              || block is LandingFiguresBlock { Variant: not LandingFiguresVariant.Feature };
+  ViewData["Tone"] = light ? (tone++ % 2 == 0 ? "fl-tone-a" : "fl-tone-b") : null;
+  switch (block)
+  {
+    case LandingFiguresBlock figures:
+      <partial name="Blocks/_LandingFigures" model="figures" view-data="ViewData" />
+      break;
+    case LandingSplitBlock split:
+      <partial name="Blocks/_LandingSplit" model="split" view-data="ViewData" />
+      break;
+    case ForumProgramBlock program:
+      <partial name="Blocks/_LandingProgram" model="program" view-data="ViewData" />
+      break;
+    case LandingCardsBlock cards:
+      <partial name="Blocks/_LandingCards" model="cards" view-data="ViewData" />
+      break;
+    case ForumTiersBlock tiers:
+      <partial name="Blocks/_LandingTiers" model="tiers" view-data="ViewData" />
+      break;
+    case LandingFaqBlock faq:
+      <section id="@faq.Anchor" class="fl-section fl-faq @ViewData["Tone"]" aria-labelledby="fl-h-@faq.Anchor">
+        <div class="container fl-narrow">
+          <partial name="Blocks/_LandingHead" model="faq.Head" view-data='new ViewDataDictionary(ViewData) { ["HeadId"] = "fl-h-" + faq.Anchor, ["Center"] = true }' />
+          <partial name="Blocks/_Faq" model="faq.Faqs" />
+        </div>
+      </section>
+      break;
+    case ForumFinalCtaBlock final:
+      <partial name="Blocks/_LandingFinalCta" model="final" />
+      break;
+    default:
+      <partial name="~/Views/Site/_BlockSwitch.cshtml" model="block" />
+      break;
+  }
+}
+
+@if (sticky is not null)
+{
+  <partial name="Blocks/_LandingSticky" model="sticky" />
+}
+</div>

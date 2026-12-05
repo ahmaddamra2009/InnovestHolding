@@ -16,7 +16,9 @@ public sealed record OpportunityRow(string Slug, string TitleAr, string? TitleEn
 
 /// <summary>A sponsorship package as its page lists it (cached in the snapshot: a short list). The id feeds the
 /// enquiry form's package select on GET; the POST re-validates against the database (<c>ILeadReferences</c>).</summary>
-public sealed record PackageRow(int Id, string Unit, string TitleAr, string? TitleEn, string PriceTextAr, string? PriceTextEn, string BenefitsAr, string? BenefitsEn);
+/// <param name="Tone">Models.PackageTones or null (F13a: styles the forum landing's tier card).</param>
+public sealed record PackageRow(int Id, string Unit, string TitleAr, string? TitleEn, string PriceTextAr, string? PriceTextEn, string BenefitsAr, string? BenefitsEn,
+    string? BadgeAr = null, string? BadgeEn = null, string? Tone = null);
 
 /// <summary>
 /// The orderings, projections and "English page complete" rules of the ecosystem entities, shared by the snapshot

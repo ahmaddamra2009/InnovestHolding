@@ -268,6 +268,17 @@ public class SponsorshipPackage
     [MaxLength(3370)]
     public string? BenefitsEn { get; set; }
 
+    /// <summary>Optional chip on the card ("شريك واحد فقط").</summary>
+    [MaxLength(100)]
+    public string? BadgeAr { get; set; }
+
+    [MaxLength(100)]
+    public string? BadgeEn { get; set; }
+
+    /// <summary><see cref="PackageTones"/> or null; styles the forum landing's tier card only.</summary>
+    [MaxLength(20)]
+    public string? Tone { get; set; }
+
     public int SortOrder { get; set; }
 
     public bool IsActive { get; set; } = true;
@@ -286,4 +297,16 @@ public static class SponsorshipUnits
     public static readonly IReadOnlyList<string> All = [Forum, Tv];
 
     public static bool IsKnown(string? unit) => unit is Forum or Tv;
+}
+
+/// <summary>Tier styles of a forum package on the landing. Pinned by CK_SponsorshipPackages_Tone.</summary>
+public static class PackageTones
+{
+    public const string Strategic = "strategic";
+    public const string Gold = "gold";
+    public const string Silver = "silver";
+
+    public static readonly IReadOnlyList<string> All = [Strategic, Gold, Silver];
+
+    public static bool IsValid(string? tone) => tone is Strategic or Gold or Silver;
 }

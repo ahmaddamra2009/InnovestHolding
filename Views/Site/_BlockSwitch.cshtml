@@ -1,0 +1,86 @@
+@model BlockVm
+@using InnovestHolding.Infrastructure.Content
+@* The block switch of every public page (Views/Site/Page.cshtml and, F13a, Views/Site/ForumLanding.cshtml): moved here
+   verbatim from Page.cshtml; the landing's own blocks are rendered by ForumLanding before falling back to this switch. *@
+@{
+    var block = Model;
+}
+@switch (block)
+{
+  case ItemsBlock items:
+    <partial name="Blocks/_Items" model="items" />
+    break;
+  case CardsBlock cards:
+    <partial name="Blocks/_Cards" model="cards" />
+    break;
+  case EventsBlock events:
+    <section class="page-section">
+      <div class="container">
+        <partial name="Blocks/_EventList" model="events" />
+      </div>
+    </section>
+    break;
+  case EntityGridBlock grid:
+    <section class="page-section">
+      <div class="container">
+        <partial name="Blocks/_EntityGrid" model="grid" />
+      </div>
+    </section>
+    break;
+  case NewsBlock news:
+    <section class="page-section is-cream">
+      <div class="container">
+        <partial name="Blocks/_NewsGrid" model="news" />
+      </div>
+    </section>
+    break;
+  case RegisterBlock register:
+    <section class="registration-section page-form">
+      <div class="container">
+        <partial name="Blocks/_RegisterForm" model="register.Form" />
+      </div>
+    </section>
+    break;
+  case ContactBlock contact:
+    <section class="contact-section page-form">
+      <div class="container">
+        <partial name="Blocks/_ContactBlock" model="contact.Form" />
+      </div>
+    </section>
+    break;
+  case LeadFormBlock lead:
+    <partial name="Blocks/_LeadForm" model="lead" />
+    break;
+  case FaqBlock faq:
+    <section class="faq-section">
+      <div class="container">
+        <partial name="_SectionHeader" model="faq.Header" />
+        <partial name="Blocks/_Faq" model="faq.Faqs" />
+      </div>
+    </section>
+    break;
+  case ForumAboutBlock about:
+    <partial name="Blocks/_ForumAbout" model="about" />
+    break;
+  case FiguresBlock figures:
+    <partial name="Blocks/_Figures" model="figures" />
+    break;
+  case BulletCardsBlock bullets:
+    <partial name="Blocks/_BulletCards" model="bullets" />
+    break;
+  case NumberedItemsBlock numbered:
+    <partial name="Blocks/_Numbered" model="numbered" />
+    break;
+  case EditionsBlock editions:
+    <partial name="Blocks/_Editions" model="editions" />
+    break;
+  case PatronageBlock patronage:
+    <partial name="Blocks/_Patronage" model="patronage" />
+    break;
+  case FactsBlock facts:
+    <partial name="Blocks/_Facts" model="facts" />
+    break;
+  default:
+    <partial name="Blocks/_Misc" model="block" />
+    break;
+}

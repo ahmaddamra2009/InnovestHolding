@@ -104,7 +104,11 @@ html {
      serves RTL and LTR. --dir flips the few translateX values that cannot be logical. */
   scroll-padding-top: var(--header-height);
   font-size: 16px;
+  /* Clip sideways without making a scroll container (F13a QA-F13a-1): with "hidden" on html AND body, body became its
+     own scroll container that never scrolls, so no position:sticky inside it ever stuck (/forum sub-nav, /forum/partners
+     unit tabs). A browser without "clip" (Safari < 16) ignores the second line and keeps "hidden" — as before. */
   overflow-x: hidden;
+  overflow-x: clip;
 }
 
 html[dir="rtl"] { --dir: 1; }
@@ -124,7 +128,8 @@ body {
   line-height: 1.7;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
-  overflow-x: hidden;
+  overflow-x: hidden; /* fallback; see html above */
+  overflow-x: clip;
   max-width: 100vw;
 }
 

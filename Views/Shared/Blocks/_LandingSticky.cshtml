@@ -1,0 +1,10 @@
+@model ForumStickyBlock
+@* F13a: the mobile registration bar (≤640 px): the hero's first two buttons. Rendered hidden; forum-landing.js shows it
+   once the hero has left the viewport and hides it again over the register section and the footer. *@
+<div class="fl-sticky" role="region" aria-label="@L[K.Ui.LandingStickyAria]" hidden>
+  <a class="fl-btn fl-btn--red" href="@Model.Primary.Href" rel="@Model.Primary.Rel" target="@(Model.Primary.External ? "_blank" : null)" lang="@Model.Primary.Title.Lang" dir="@Model.Primary.Title.Dir">@Model.Primary.Title</a>
+  @if (Model.Secondary is { } second)
+  {
+    <a class="fl-btn fl-btn--line" href="@second.Href" rel="@second.Rel" target="@(second.External ? "_blank" : null)" lang="@second.Title.Lang" dir="@second.Title.Dir">@second.Title</a>
+  }
+</div>

@@ -236,4 +236,17 @@ public sealed class PackageInput
     public int SortOrder { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    // F13a — the forum landing's tier card: a small badge and a colour tone (Models.PackageTones, checked by the
+    // controller); the badge's limit is the model's.
+    [Display(Name = F.Badge)]
+    [StringLength(100, ErrorMessage = K.MaxLength)]
+    public string? BadgeAr { get; set; }
+
+    [Display(Name = F.BadgeEn)]
+    [StringLength(100, ErrorMessage = K.MaxLength)]
+    public string? BadgeEn { get; set; }
+
+    [StringLength(20, ErrorMessage = K.MaxLength)]
+    public string? Tone { get; set; }
 }

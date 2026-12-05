@@ -1,8 +1,32 @@
 @model ContentEditInput
 @using InnovestHolding.Infrastructure.Content
-@{ Layout = "~/Views/Shared/_AdminLayout.cshtml"; ViewData["Title"] = "تعديل المحتوى"; }
+@using InnovestHolding.Infrastructure.Site
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var filter = ViewData[InnovestHolding.Controllers.Admin.ContentController.GroupFilterKey] as string;
+    ViewData["Title"] = filter is null ? "تعديل المحتوى" : "صفحة المنتدى (الهبوط) — النصوص";
+}
 
-@if (ViewData[InnovestHolding.Controllers.Admin.ContentController.SiteImagesKey] is List<(SiteImage Image, SiteImageInput Input)> siteImages)
+@if (filter is not null)
+{
+    @* F13a: the landing's texts alone, with the other places its content is edited. *@
+    <div class="admin-card">
+        <p class="field-hint">نصوص صفحة المنتدى ‎/forum‎ (الواجهة والعدّاد والأقسام). مواعيد العدّاد بتوقيت القاهرة. القوائم والأسئلة والباقات وترتيب الأقسام تُعدَّل من:</p>
+        <ul class="field-hint">
+            <li><a href="/Admin/ContentItems">قوائم الصفحات (مجموعات «صفحة المنتدى — …»)</a></li>
+            <li><a href="/Admin/Faq?scope=@FaqScopes.Forum">الأسئلة الشائعة — صفحة المنتدى</a></li>
+            <li><a href="/Admin/SponsorshipPackages">باقات الرعاية (وحدة المنتدى)</a></li>
+            <li><a href="/Admin/PageSections?id=@PageKeys.Forum">أقسام صفحة المنتدى وترتيبها</a></li>
+            <li><a href="/Admin/Content/Edit">كل نصوص الموقع</a></li>
+        </ul>
+        @* SEO-SPEC §8: the page is edition-specific; without this routine its title and meta go stale after the event. *@
+        <p class="field-hint"><strong>بعد انتهاء النسخة (موعد «نهاية المنتدى» في العدّاد):</strong> عدّل عنوان الصفحة ووصفها للبحث من <a href="/Admin/Pages/Edit/@PageKeys.Forum">صفحة المنتدى</a>،
+            وحدّث العدّاد (مواعيد النسخة القادمة، أو اتركه ليعرض نص «بعد الانتهاء»، أو أفرغ الحقلين لإخفائه — بلا عدّاد لا تُنشر بيانات «الحدث» للبحث)،
+            وأضف هذه النسخة إلى «النسخ السابقة». الرابط ‎/forum‎ يبقى نفسه لكل نسخة.</p>
+    </div>
+}
+
+@if (filter is null && ViewData[InnovestHolding.Controllers.Admin.ContentController.SiteImagesKey] is List<(SiteImage Image, SiteImageInput Input)> siteImages)
 {
     @* One small form (multipart) per site image: logos, home hero image, founder photo. *@
     <details class="admin-card" open="@siteImages.Any(x => x.Input.Current is null)">
@@ -20,10 +44,13 @@
     </details>
 }
 
-<form method="post" asp-action="Edit" asp-controller="Content" class="content-editor">
+@* The filter is in the action URL too (QA N3): a refused save re-renders at /Admin/Content/Edit?group=… (the URL the
+   admin sees), not at the bare editor URL. *@
+<form method="post" asp-action="Edit" asp-controller="Content" asp-route-group="@filter" class="content-editor">
     @if (!ViewData.ModelState.IsValid) { <div class="form-errors" asp-validation-summary="All"></div> }
+    @if (filter is not null) { <input type="hidden" name="group" value="@filter" /> }
 
-    @foreach (var (groupId, groupTitle) in ContentKeys.Groups)
+    @foreach (var (groupId, groupTitle) in ContentKeys.Groups.Where(g => filter is null || ContentKeys.IsLandingGroup(g.Id)))
     {
         var keys = ContentKeys.All.Where(k => k.Group == groupId).ToList();
         var translatable = keys.Where(k => !k.Neutral).ToList();
@@ -40,7 +67,55 @@
             {
                 var value = Model.Content.GetValueOrDefault(key.Key) ?? new BilingualValueInput();
                 var rows = key.Multiline ? 3 : 0;
-                if (key.Rule == ContentRule.Link)
+                if (key.Rule == ContentRule.LandingLink)
+                {
+                    @* F13a: a site page, a section of the forum page (#…) or an external https address. *@
+                    var choices = ViewData[InnovestHolding.Controllers.Admin.ContentController.PageChoicesKey] as IReadOnlyList<KeyValuePair<string, string>> ?? [];
+                    var id = "content-" + key.Key.Replace('_', '-');
+                    var current = value.Ar?.Trim() ?? "";
+                    var isPage = choices.Any(c => c.Key == current);
+                    var isAnchor = ForumLanding.IsAnchorLink(current);
+                    var isExternal = !isPage && !isAnchor && current.Length > 0 && ContentKeys.IsExternalLink(current);
+                    <div class="form-group">
+                        <label for="@id">@key.Label</label>
+                        <select id="@id" name="content[@key.Key].Ar" class="form-control">
+                            <option value="" selected="@(current.Length == 0)">بلا زر</option>
+                            @if (current.Length > 0 && !isPage && !isAnchor && !isExternal)
+                            {
+                                <option value="@current" selected>@current</option>
+                            }
+                            <optgroup label="قسم في صفحة المنتدى">
+                                @foreach (var anchor in ForumLanding.LinkAnchors)
+                                {
+                                    <option value="#@anchor" selected="@(current == "#" + anchor)" dir="ltr">#@anchor</option>
+                                }
+                            </optgroup>
+                            <optgroup label="صفحة من الموقع">
+                                @foreach (var choice in choices)
+                                {
+                                    <option value="@choice.Key" selected="@(choice.Key == current)">@choice.Value</option>
+                                }
+                            </optgroup>
+                            <option value="@ContentKeys.ExternalLinkChoice" selected="@isExternal">رابط خارجي… (https)</option>
+                        </select>
+                        <input type="url" dir="ltr" class="form-control" name="@InnovestHolding.Controllers.Admin.ContentController.ExternalField(key.Key)"
+                               value="@(isExternal ? current : null)" placeholder="https://" maxlength="@key.MaxLength" aria-label="@key.Label — رابط خارجي" />
+                        <p class="form-hint">القسم أو الرابط الخارجي يلزمه نص الزر بالعربية؛ مع صفحة من الموقع يكفي عنوانها. الزر الذي يشير إلى قسم غير ظاهر في الصفحة لا يظهر.</p>
+                    </div>
+                }
+                else if (key.Rule == ContentRule.CairoDateTime)
+                {
+                    @* Cairo wall-clock time; the server stores UTC. A value re-posted after an error is shown as typed. *@
+                    var id = "content-" + key.Key.Replace('_', '-');
+                    var raw = value.Ar?.Trim() ?? "";
+                    var local = CairoTime.ParseStored(raw) is { } utc ? CairoTime.ToLocalInput(utc) : raw;
+                    <div class="form-group">
+                        <label for="@id">@key.Label</label>
+                        <input type="datetime-local" id="@id" name="content[@key.Key].Ar" value="@local" class="form-control" dir="ltr" />
+                        <p class="form-hint">@(CairoTime.Zone is null ? "تنبيه: الخادم لا يعرف منطقة توقيت القاهرة، فلا يمكن حفظ هذا الحقل." : "بتوقيت القاهرة (يتبع التوقيت الصيفي تلقائياً).")</p>
+                    </div>
+                }
+                else if (key.Rule == ContentRule.Link)
                 {
                     @* A page picker (route table) with «رابط خارجي…»: the https address goes in the box beside it. *@
                     var choices = ViewData[InnovestHolding.Controllers.Admin.ContentController.PageChoicesKey] as IReadOnlyList<KeyValuePair<string, string>> ?? [];
@@ -130,7 +205,7 @@
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
             حفظ التعديلات
         </button>
-        <a href="/" target="_blank" rel="noopener" class="btn-admin btn-secondary">معاينة العربية</a>
-        <a href="/en" target="_blank" rel="noopener" class="btn-admin btn-secondary">معاينة الإنجليزية</a>
+        <a href="@(filter is null ? "/" : "/forum")" target="_blank" rel="noopener" class="btn-admin btn-secondary">معاينة العربية</a>
+        <a href="@(filter is null ? "/en" : "/en/forum")" target="_blank" rel="noopener" class="btn-admin btn-secondary">معاينة الإنجليزية</a>
     </div>
 </form>

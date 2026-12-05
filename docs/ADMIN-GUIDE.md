@@ -2,8 +2,8 @@
 
 العربية أولاً، ثم English. / Arabic first, then English.
 
-يصف هذا الدليل الموقع حتى فرع `feature/10-forum-content` (الأسماء الجديدة N8، وهوية المنتدى F9، ومحتوى المنتدى F10 فوق المرحلة C5) قبل دمجه في `master`.
-This guide describes the site up to branch `feature/10-forum-content` (the new names N8, the forum identity F9 and the forum content F10, on top of phase C5) before it is merged into `master`.
+يصف هذا الدليل الموقع حتى فرع `feature/10-forum-content` (الأسماء الجديدة N8، وهوية المنتدى F9، ومحتوى المنتدى F10 فوق المرحلة C5) قبل دمجه في `master`. ويشمل أيضاً فرع `feature/13-forum-landing` (F13a: صفحة المنتدى الهبوط، القسم 9هـ)، وهو قبل دمجه.
+This guide describes the site up to branch `feature/10-forum-content` (the new names N8, the forum identity F9 and the forum content F10, on top of phase C5) before it is merged into `master`. It also covers branch `feature/13-forum-landing` (F13a: the forum landing page, section 9e), which is not merged yet.
 
 ---
 
@@ -28,12 +28,12 @@ This guide describes the site up to branch `feature/10-forum-content` (the new n
 - **الروابط:** روابط التواصل الاجتماعي ورابط الجهة المطوّرة يجب أن تبدأ بـ `https://`. روابط القائمة والخدمات
   والأخبار تقبل `#قسم` أو `/مسار` أو `https://…`، وتُرفض `javascript:` وما شابهه. اتركوا الحقل فارغاً إن لم يوجد رابط.
 - لا تكتبوا كلمات مرور أو بيانات سرية في أي حقل: كل ما يُكتب في المحتوى يظهر للعامة.
-- **الأسماء الجديدة:** الاسم العربي للشركة صار **«إنوفست القابضة»** (بدل «إنوفست هولدينغ»)، واسم المنتدى **«منتدى الإبتكار والإستثمار العربي»** (بهمزة القطع كما في شعار المنتدى) / **"Innovest Arab Forum"**
+- **الأسماء الجديدة:** الاسم العربي للشركة صار **«إنوفست القابضة»** (بدل «إنوفست هولدينغ»)، واسم المنتدى **«منتدى الابتكار والاستثمار العربي»** (بلا همزة، كما في صفحة المنتدى الجديدة) / **"Innovest Arab Forum"**
   (بدل «منتدى إنوفست العربي»؛ الاسم الإنجليزي لم يتغير). الاسم الإنجليزي للشركة "Innovest Holding" لم يتغير. استبدل الترحيل `RenameHoldingAndForum` الاسمين القديمين
   في نصوص الموقع المحفوظة (الصفحات والنصوص العامة والأخبار والفعاليات والشركاء والأسئلة الشائعة وغيرها)، بما فيها ما عدّلتموه يدوياً إن احتوى العبارة القديمة نفسها. لا يغيّر الروابط
   ولا النطاق ولا الطلبات المستلمة. **نص تكتبونه بعد ذلك بالاسم القديم لا يُصحَّح تلقائياً**: استعملوا الأسماء الجديدة.
-- **القائمة الجانبية مجمّعة:** «نظرة عامة»، «الموقع»، «منتدى الإبتكار والإستثمار العربي»، «شبكة المستثمرين الملائكيين»، «البرنامج
-  التلفزيوني»، «الأخبار»، «الوارد». اضغطوا عنوان المجموعة لطيّها أو فتحها؛ يتذكر المتصفح اختياركم. مجموعة «منتدى الإبتكار والإستثمار العربي» تضم:
+- **القائمة الجانبية مجمّعة:** «نظرة عامة»، «الموقع»، «منتدى الابتكار والاستثمار العربي»، «شبكة المستثمرين الملائكيين»، «البرنامج
+  التلفزيوني»، «الأخبار»، «الوارد». اضغطوا عنوان المجموعة لطيّها أو فتحها؛ يتذكر المتصفح اختياركم. مجموعة «منتدى الابتكار والاستثمار العربي» تضم:
   الفعاليات، المتحدثون، الشركاء والرعاة، خيارات مجال الاهتمام، مزايا التسجيل، **هوية المنتدى**، **النسخ السابقة**، **محتوى صفحة المنتدى**
   (اختصار إلى بطاقة «صفحات المنتدى» في «النصوص العامة»). مجموعة «الموقع» تضم:
   صفحات الموقع، النصوص العامة، القوائم، الخدمات، أرقام الأثر، الأسئلة الشائعة، روابط التواصل الاجتماعي، أقسام الصفحات،
@@ -50,7 +50,7 @@ This guide describes the site up to branch `feature/10-forum-content` (the new n
 | الرئيسية | `/` | `/en` |
 | من نحن | `/about` | `/en/about` |
 | منظومتنا | `/ecosystem` | `/en/ecosystem` |
-| منتدى الإبتكار والإستثمار العربي | `/forum` | `/en/forum` |
+| منتدى الابتكار والاستثمار العربي | `/forum` | `/en/forum` |
 | ↳ الفعاليات | `/forum/events` | `/en/forum/events` |
 | ↳ المتحدثون | `/forum/speakers` | `/en/forum/speakers` |
 | ↳ الشركاء والرعاة | `/forum/partners` | `/en/forum/partners` |
@@ -160,9 +160,7 @@ This guide describes the site up to branch `feature/10-forum-content` (the new n
   الرئيسية (1–12، الافتراضي 3)، وعدد الأخبار على الرئيسية (1–50، الافتراضي 6)، وعدد الفعاليات في صفحة المنتدى (1–12،
   الافتراضي 3)، وعدد النسخ السابقة في صفحة المنتدى (1–12، الافتراضي 3). قيمة خارج المدى تُرفض برسالة ولا يتغير شيء. هذه القيم نفسها في «النصوص العامة» ← «عناوين أقسام الصفحة
   الرئيسية».
-- **أقسام صفحة المنتدى (`/forum`)** ثلاثة عشر: عن المنتدى، الوحدات، الأرقام، التأثير على الأطراف الرئيسية، القطاعات الرئيسية (الركائز)، أهداف النسخة،
-  المحاور والقطاعات، مكونات المنتدى، الفعاليات، النسخ السابقة، الجهات المنظمة، طرق التواصل، شريط الدعوة. كلها تُخفى وتُحرَّك من هذه الشاشة، والقسم بلا محتوى يُخفى تلقائياً
-  (مثل «النسخ السابقة» حين لا نسخة ظاهرة، و«طرق التواصل» حين تكون قيمها كلها فارغة). في صفحة «التسجيل» قسم «طرق التواصل» بعد النموذج (النموذج ثابت). صفحة «النسخ السابقة» (`/forum/editions`)
+- **أقسام صفحة المنتدى (`/forum`)** ثلاثة عشر قسماً للهبوط (F13a): الواجهة والعدّاد (ثابت، أولاً)، شريط الأرقام، عن المنتدى (صفحة الهبوط)، شبكة الملائكة العرب، البرنامج والمحاور، المواعيد المهمة، المعرض، مسابقة الشركات الناشئة، باقات الشراكة، الأماكن، الأسئلة الشائعة (المنتدى)، الدعوة الختامية، وشريط التسجيل الثابت (الجوال، ثابت، أخيراً). الأقسام القديمة (عن المنتدى، الوحدات، الأرقام، التأثير على الأطراف الرئيسية، القطاعات الرئيسية (الركائز)، أهداف النسخة، المحاور والقطاعات، مكونات المنتدى، الفعاليات، شريط الدعوة) **مخفية** بعد الترحيل `AddForumLanding`، و**الجهات المنظمة** و**النسخ السابقة** و**طرق التواصل** تبقى **ظاهرة** مع أقسام الهبوط. كل قسم يُخفى ويُحرَّك من هذه الشاشة، والقسم بلا محتوى يُخفى تلقائياً (القسم 9هـ). في صفحة «التسجيل» قسم «طرق التواصل» بعد النموذج (النموذج ثابت). صفحة «النسخ السابقة» (`/forum/editions`)
   قسمها الوحيد «القائمة» ثابت.
 - الأقسام وأسماؤها ثابتة في الكود: لا تُضاف ولا تُحذف من اللوحة.
 
@@ -281,14 +279,14 @@ This guide describes the site up to branch `feature/10-forum-content` (the new n
 
 ## 6هـ. هوية المنتدى (`/Admin/ForumIdentity`)
 
-«منتدى الإبتكار والإستثمار العربي» ← «هوية المنتدى». تغيّر شكل **صفحة المنتدى وكل الصفحات تحتها** (الفعاليات، المتحدثون، الشركاء، التسجيل، النسخ السابقة، وصفحات تفاصيل الفعالية والمتحدث)
+«منتدى الابتكار والاستثمار العربي» ← «هوية المنتدى». تغيّر شكل **صفحة المنتدى وكل الصفحات تحتها** (الفعاليات، المتحدثون، الشركاء، التسجيل، النسخ السابقة، وصفحات تفاصيل الفعالية والمتحدث)
 بالعربية والإنجليزية؛ بقية الموقع تبقى بهوية إنوفست، ورأس الصفحة (كحلي) وتذييلها يبقيان بألوان إنوفست. صفحة «غير موجودة» ليست منها. الحقل الفارغ = القيمة الافتراضية المرفقة. هوية إنوفست نفسها في «الهوية البصرية» (القسم 6د).
 يظهر التغيير في الطلب التالي. تُقدَّم الأنماط من العنوان `/forum-theme.css`، ورقم نسخته في الرابط يتغير عند كل حفظ فلا يبقى في المتصفحات شكل قديم.
 
 **الصور** (أربع بطاقات، لكل منها معاينة للصورة الحالية أو للملف المرفق؛ تُفحص الامتدادات والنوع والمحتوى معاً، والملف المرفوض تظهر رسالته ولا يُحفظ شيء؛ لا SVG):
 - **شعار المنتدى على خلفية داكنة:** يظهر في رأس صفحات المنتدى بجانب شعار إنوفست. PNG أو WebP، من 120×32 بكسل، أطول ضلع حتى 1200، حتى 1 MB. له نص بديل بالعربية والإنجليزية
   (فارغ = اسم المنتدى). المساحة محدودة (حتى 110×40 بكسل على الحاسوب) فيُفضَّل شعار أفقي مختصر. فارغ = رمز المنتدى المرفق.
-- **شعار المنتدى على خلفية فاتحة:** تقرؤه محركات البحث فقط (بيانات المنتدى المنظَّمة) ولا يُعرض في الصفحات، فلا نص بديل له. PNG أو WebP، مربع أو شبه مربع، من 112×112 حتى 1200 بكسل، حتى 1 MB. فارغ = شعار المنتدى المرفق.
+- **شعار المنتدى على خلفية فاتحة:** تقرؤه محركات البحث (بيانات المنتدى المنظَّمة)، ويظهر منذ F13a في بطاقة العدّاد في صفحة المنتدى الرئيسية بارتفاع 80 بكسل (نصه البديل اسم المنتدى). PNG أو WebP، مربع أو شبه مربع، من 112×112 حتى 1200 بكسل، حتى 1 MB؛ يُفضَّل نحو 172×160 بكسل وأقل من 30 KB. فارغ = شعار المنتدى المرفق لمحركات البحث، ورمز المنتدى في بطاقة العدّاد.
 - **صورة خلفية شريط العنوان:** تظهر خلف عنوان كل صفحة من صفحات المنتدى تحت طبقة من اللون الأساسي الداكن. صورة زخرفية بلا نص بديل. JPG أو PNG أو WebP، من 1200×400، أطول ضلع حتى 4000 بكسل وحتى 12 ميغابكسل، حتى 5 MB. فارغ = بلا صورة.
 - **صورة مشاركة المنتدى (og:image):** تُستعمل عند مشاركة صفحات المنتدى التي ليست لها صورة خاصة بها، **قبل** صورة المشاركة العامة للموقع (صورة الفعالية أو المتحدث تسبقها). JPG أو PNG، من 1200×630، أطول ضلع حتى 4000 بكسل وحتى 12 ميغابكسل، حتى 5 MB (يُفضَّل أقل من 300 KB). لها نص بديل بالعربية والإنجليزية (فارغ = اسم المنتدى).
 - للاستبدال: اختاروا ملفاً جديداً ثم «حفظ». للإزالة والعودة إلى الافتراضي: علّموا «حذف والعودة إلى الافتراضي» ثم «حفظ».
@@ -369,7 +367,7 @@ This guide describes the site up to branch `feature/10-forum-content` (the new n
   في صفحة الخبر)، **صورة الخبر**، وعنوان ووصف محركات البحث. «الترتيب»: الرقم الأصغر أولاً. «مفعّل» يخفي الخبر دون حذفه.
   الخبر الجديد يظهر أولاً. تظهر الأخبار في `/news` مرقّمة، وفي الرئيسية أول **عدد الأخبار المعروضة في الصفحة الرئيسية** (النصوص
   العامة ← «عناوين أقسام الصفحة الرئيسية»، رقم من 1 إلى 50، الافتراضي 6).
-- **«الفعاليات»** (ضمن «منتدى الإبتكار والإستثمار العربي»): العنوان، **الرابط المختصر**، الملخص، **الوصف** (نص صفحة الفعالية)، **الموعد**:
+- **«الفعاليات»** (ضمن «منتدى الابتكار والاستثمار العربي»): العنوان، **الرابط المختصر**، الملخص، **الوصف** (نص صفحة الفعالية)، **الموعد**:
   البدء (بتوقيت مكان الفعالية) والانتهاء (اختياري) و**فرق التوقيت عن UTC** (الافتراضي `+02:00`)، **الحالة** (في موعدها / مؤجلة
   / ملغاة)، **طريقة الحضور** (حضوري / عن بُعد / حضوري وعن بُعد)، اسم المكان والمدينة والعنوان، **رابط الحضور عن بُعد**
   (`https://`)، **«التسجيل مفتوح»**، **صورة الفعالية**، ومحركات البحث. اليوم والشهر والوقت النصية حقول بديلة للفعاليات القديمة
@@ -412,7 +410,7 @@ This guide describes the site up to branch `feature/10-forum-content` (the new n
 
 ## 9ب. المتحدثون وضيوف البرنامج والحلقات والفرص وباقات الرعاية
 
-في القائمة الجانبية: مجموعة «منتدى الإبتكار والإستثمار العربي» ← **المتحدثون**؛ مجموعة «شبكة المستثمرين الملائكيين» ← **الفرص الاستثمارية**؛ مجموعة
+في القائمة الجانبية: مجموعة «منتدى الابتكار والاستثمار العربي» ← **المتحدثون**؛ مجموعة «شبكة المستثمرين الملائكيين» ← **الفرص الاستثمارية**؛ مجموعة
 «البرنامج التلفزيوني» ← **الحلقات** و**الضيوف** و**باقات الرعاية**. تحل هذه الشاشات محل نص «قريباً» في صفحات `/forum/speakers`
 و`/tv/episodes` و`/tv/guests` و`/angel-network/opportunities` (وتحت `/en`)، ولكل عنصر صفحة خاصة بالرابط المختصر.
 
@@ -447,7 +445,7 @@ This guide describes the site up to branch `feature/10-forum-content` (the new n
 
 ## 9ج. النسخ السابقة (`/Admin/ForumEditions`)
 
-«منتدى الإبتكار والإستثمار العربي» ← «النسخ السابقة». سجلّ نسخ المنتدى السابقة بصورها. تظهر في صفحة **«النسخ السابقة»** (`/forum/editions`، كل النسخ الظاهرة بكل صورها)، وفي صفحة المنتدى قسم
+«منتدى الابتكار والاستثمار العربي» ← «النسخ السابقة». سجلّ نسخ المنتدى السابقة بصورها. تظهر في صفحة **«النسخ السابقة»** (`/forum/editions`، كل النسخ الظاهرة بكل صورها)، وفي صفحة المنتدى قسم
 **«النسخ السابقة»** يعرض أوائل النسخ بترتيبها (العدد من «أقسام الصفحات»، الافتراضي 3، من 1 إلى 12) بصورة الغلاف فقط ورابط «كل النسخ» (نصه وعنوان القسم من «صفحات المنتدى»).
 - **إضافة نسخة:** السنة (2000–2100)، وتسمية النسخة (اختياري، حتى 60 حرفاً، مثل «النسخة الرابعة»)، والعنوان (مطلوب بالعربية). بعد الإضافة تنتقلون إلى صفحة النسخة.
 - **تعديل النسخة:** السنة، التسمية، العنوان، المكان (اختياري)، النص (اختياري؛ سطر فارغ = فقرة)، وخانة «ظاهرة في الموقع»؛ كلها بالعربية والإنجليزية. في القائمة: الغلاف، السنة، العنوان، عدد الصور من 12، شارة EN
@@ -462,7 +460,7 @@ This guide describes the site up to branch `feature/10-forum-content` (the new n
 
 ## 9د. محتوى صفحة المنتدى (النصوص والقوائم)
 
-«منتدى الإبتكار والإستثمار العربي» ← «محتوى صفحة المنتدى» يفتح بطاقة **«صفحات المنتدى»** في «النصوص العامة» (القسم 6)؛ والقوائم من «القوائم» (القسم 4). كل ما يظهر في `/forum` ثنائي اللغة، والقسم الذي لا محتوى له يُخفى.
+«منتدى الابتكار والاستثمار العربي» ← «نصوص المنتدى العامة» يفتح بطاقة **«صفحات المنتدى»** في «النصوص العامة» (القسم 6)؛ والقوائم من «القوائم» (القسم 4). كل ما يظهر في `/forum` ثنائي اللغة، والقسم الذي لا محتوى له يُخفى.
 - **بطاقة «صفحات المنتدى»:** شعار المنتدى (عنوان «عن المنتدى»)، والنسخة الحالية (مثل «النسخة الخامسة»)، وسطر الإطلاق، ونص «عن المنتدى» (سطر فارغ يبدأ فقرة)، وعنوان ونص «التعريف بالمنتدى»،
   وعنوان ونص «الربط الاستراتيجي» (سطر لكل نقطة)، وعنوان قسم «النسخ السابقة» ونص رابط «كل النسخ»، وعنوان «الجهات المنظمة»، وعناوين القوائم وتمهيدها وفقراتها الختامية،
   و**طرق التواصل**: العنوان، والهاتف (7–15 رقماً، ويصير رابط اتصال `tel:`)، واسم حساب التواصل الاجتماعي (**نص فقط وليس رابطاً**)، والموقع الإلكتروني (`https://` فقط، رابط)، والعنوان البريدي. القيمة الفارغة لا تظهر، وإن فرغت كلها يختفي القسم.
@@ -474,6 +472,59 @@ This guide describes the site up to branch `feature/10-forum-content` (the new n
   - **مكونات المنتدى:** سبعة مكونات ليوم المنتدى (عنوان القسم «مكونات اليوم»)، لكل مكوّن وصف بفقرة، وفي بند الجوائز **جائزة في كل سطر**، وفقرة ختامية. حلّت محل البنود الثمانية القديمة **فقط إذا كانت باقية كما هي دون أي تعديل منكم**؛ وإن كنتم عدّلتم القائمة تُركت كما هي.
 - **الفعاليات:** تسع فعاليات لعام 2026 بالشهر فقط (القسم 9). **الجهات المنظمة:** مجموعات الشركاء وشعاراتها (القسم 9)؛
   وزارات البرنامج الأربع أُضيفت **مخفية** وتُظهرونها من «الشركاء والرعاة».
+
+## 9هـ. صفحة المنتدى الهبوط (`/forum`): العدّاد والأزرار والقوائم والأسئلة
+
+حالة هذا القسم: موصوف من الشيفرة وشاشات اللوحة في فرع `feature/13-forum-landing` (F13a)، ولم يُختبر في المتصفح بعد (مرحلة QA). يُحدَّث إن تغيّر شيء عند الاختبار.
+
+**أين تجدونها:** القائمة الجانبية ← مجموعة «منتدى الابتكار والاستثمار العربي» ← **«محتوى صفحة المنتدى»**. تفتح `/Admin/Content/Edit?group=forum_landing`، وفيها ثلاث بطاقات فقط: «صفحة المنتدى (الهبوط) — الواجهة والعدّاد»، و«— نصوص الأقسام والقائمة العلوية»، و«— عناوين القوائم». أسفل الشاشة روابط إلى: قوائم الصفحات، والأسئلة الشائعة — صفحة المنتدى، وباقات الرعاية، وأقسام صفحة المنتدى وترتيبها، وكل نصوص الموقع. زرّا «معاينة العربية» و«معاينة الإنجليزية» يفتحان `/forum` و`/en/forum` في نافذة جديدة. (بطاقة «صفحات المنتدى» الأقدم، القسم 9د، لها اختصار مستقل في القائمة الجانبية: «نصوص المنتدى العامة» — نصوصها ما زالت تظهر في أقسام الرعاة والنسخ السابقة والتواصل وفي صفحات المنتدى الأخرى.)
+
+كل حقل له قيمة عربية وإنجليزية كالمعتاد، والإنجليزية اختيارية إلا ما يُذكر أدناه.
+
+### العدّاد (بطاقة «الواجهة والعدّاد»)
+- **«العدّاد — بداية المنتدى»** و**«العدّاد — نهاية المنتدى»**: بتوقيت **القاهرة**. اكتبوا التاريخ والوقت كما يُقرآن في القاهرة؛ الخادم يحفظهما بالتوقيت العالمي (UTC)، والتوقيت الصيفي يُحسب تلقائياً.
+- **الحقلان معاً أو فارغان معاً.** إن ملأتم أحدهما فقط يُرفض الحفظ برسالة «العدّاد: أدخل البداية والنهاية معاً، أو اتركهما فارغين معاً لإخفاء العدّاد.» فارغان = بلا عدّاد: تظهر البطاقة بالشعار والسطر التمهيدي فقط.
+- **النهاية بعد البداية.** وإلا يُرفض الحفظ برسالة «العدّاد: يجب أن تكون النهاية بعد البداية.»
+- **وقت لا وجود له في القاهرة** (في ليلة بداية التوقيت الصيفي) يُرفض برسالة تطلب تاريخاً ووقتاً صحيحين بتوقيت القاهرة.
+- **النصوص:** «العدّاد — العنوان»؛ «العدّاد — السطر تحت الأرقام» (اختياري)؛ «العدّاد — النص أثناء انعقاد المنتدى» (من بداية المنتدى حتى نهايته)؛ «العدّاد — النص بعد انتهاء المنتدى». قبل البداية يعدّ العدّاد الأيام والساعات والدقائق والثواني، وبعد النهاية يظهر النص الأخير.
+
+### أزرار الواجهة والروابط
+الأزرار الثلاثة في بطاقة «الواجهة والعدّاد»: «الواجهة — الزر 1 / 2 / 3: النص» و«… الوجهة (فارغ = لا يظهر)».
+- **الوجهة** قائمة فيها: «بلا زر»؛ **«قسم في صفحة المنتدى»** (`#about` و`#program` و`#exhibit` و`#startups` و`#partners` و`#faq` و`#venues` و`#register`…)؛ **«صفحة من الموقع»**؛ **«رابط خارجي… (https)»** فيُكتب الرابط في المربع المجاور ويبدأ بـ `https://`.
+- **القسم الذي يشير إليه الزر يجب أن يكون ظاهراً في الصفحة**، وإلا لا يظهر الزر. الأهداف `#register…` لا يظهر لها زر قبل نشر قسم التسجيل (مرحلة F13b).
+- **القسم والرابط الخارجي يلزمهما نص الزر بالعربية** وإلا يُرفض الحفظ برسالة «أدخل نص الزر بالعربية عندما تحدد وجهته.» مع صفحة من الموقع يكفي عنوانها: **النص الفارغ = عنوان الصفحة** بلغة الصفحة.
+- **«نص زر الواجهة»** الفارغ مع صفحة = عنوان تلك الصفحة. عند الخطأ في الوجهة تظهر رسالة تذكر الخيارات المقبولة.
+
+### نصوص الأقسام والقائمة العلوية (بطاقة «— نصوص الأقسام والقائمة العلوية»)
+روابط القائمة العلوية (البرنامج، المعرض، الشركات الناشئة، الشراكات، الأسئلة الشائعة، عن المنتدى) — **الفارغ = الرابط لا يظهر**؛ نص زر التسجيل في القائمة؛ نص «عن المنتدى» (سطر فارغ يبدأ فقرة جديدة)؛ نص زر مسابقة الشركات الناشئة ووجهته.
+
+### القوائم (قوائم الصفحات `/Admin/ContentItems`)
+كل قائمة لها مجموعة باسم «صفحة المنتدى — …»، والحقول الإضافية تظهر فيها وحدها:
+- **«البرنامج (الأيام)»:** السطر العلوي (التاريخ)، والوسم (شارة صغيرة، اختياري).
+- **«المعرض (الأجنحة)»:** الوسم، و**وجهة الزر** (`#…`، أو مفتاح صفحة من الموقع، أو `https://`؛ فارغ = بلا زر) و**نص الزر**.
+- **«الأماكن»:** السطر العلوي (المدينة / اليوم)، و**رابط الخريطة** (`https://` بلا مسافات؛ فارغ = بلا زر خريطة).
+- **«المواعيد المهمة»:** التاريخ كما يظهر (مثل «18 ديسمبر»)، و**«يختفي بعد»** (بتوقيت القاهرة؛ فارغ = يظهر دائماً). يختفي العنصر عند بلوغ هذا الوقت بالضبط.
+- العناصر **المخفية** (خانة «ظاهر/مخفي») لا تظهر في أي مكان، والإخفاء يبقى ما دام العنصر محفوظاً.
+
+### الأسئلة الشائعة لصفحة المنتدى
+في نموذج السؤال (إضافة أو تعديل) حقل **«مكان الظهور»**: «الصفحة الرئيسية وصفحة التواصل» أو **«صفحة المنتدى»**. تبويبات قائمة الأسئلة: «الكل»، «الرئيسية والتواصل»، «صفحة المنتدى». السؤال يظهر في مكان واحد يحدده هذا الحقل: أسئلة المنتدى تظهر في قسم «الأسئلة الشائعة (المنتدى)» في `/forum` فقط، والعامة في الرئيسية و«تواصل معنا». تغيير المكان ينقل السؤال.
+
+### باقات الرعاية (وحدة المنتدى)
+في «باقات الرعاية» (القسم 9ب) حقلان جديدان:
+- **«الشارة»** (اختياري، مثل «الأعلى قيمة»): تظهر حيث تُعرض الباقة.
+- **«نمط البطاقة (صفحة المنتدى)»**: **عادي** (شريط علوي ونقطة حمراوان)، أو **استراتيجي** (إطار ذهبي وخلفية كريمية)، أو **ذهبي** (شريط علوي ونقطة ذهبيان)، أو **فضي** (نقطة حمراء داكنة). يلوّن بطاقة الباقة في قسم «باقات الشراكة» في `/forum` فقط.
+- إن لم يكن للمنتدى باقات عند الترحيل أضاف النظام ثلاث باقات مبدئية، وباقاتكم التي تضيفونها تُعرض بدلاً منها.
+
+### الأقسام والترتيب
+الأقسام الثلاثة عشر وترتيبها وإخفاؤها من «أقسام صفحة المنتدى» (القسم 3ب). تنبيه: عمود **«المحتوى»** للأقسام «المواعيد المهمة» و«المعرض» و«الأماكن» يعدّ العناصر **المفعّلة** ولا يحسب «يختفي بعد»، فقد يعرض «3» والقسم مخفي تلقائياً بعد انتهاء كل المواعيد.
+
+### الفهرسة: النسخة الإنجليزية `/en/forum`
+تظهر `/en/forum` في محركات البحث **فقط** إذا اكتملت هذه الحقول الثلاثة في «صفحات الموقع» ← «تعديل» لصفحة المنتدى (القسم 3):
+1. **«عنوان محركات البحث»** بالإنجليزية.
+2. **«وصف محركات البحث»** بالإنجليزية.
+3. **«النص التمهيدي (تحت العنوان)»** أو **«النص الرئيسي»** بالإنجليزية (يكفي أحدهما).
+
+إن نقص أي منها تصبح الصفحة الإنجليزية `noindex, follow`: تبقى متاحة للزوار، ولا يطلب منها محرك البحث الفهرسة (`noindex`). الصفحة العربية لا تتأثر بهذه القاعدة.
 
 ## 10. الأسئلة الشائعة
 
@@ -581,13 +632,13 @@ which language you are typing.
   links accept `#section`, `/path` or `https://…`; `javascript:` and similar are refused. Leave the field empty when
   there is no link.
 - Never type passwords or secrets into any field: whatever is entered as content is public.
-- **The new names:** the company's Arabic name is now **«إنوفست القابضة»** (instead of «إنوفست هولدينغ»), and the forum is **«منتدى الإبتكار والإستثمار العربي»** (with the hamza spelling of the forum's logo) / **"Innovest Arab Forum"**
+- **The new names:** the company's Arabic name is now **«إنوفست القابضة»** (instead of «إنوفست هولدينغ»), and the forum is **«منتدى الابتكار والاستثمار العربي»** (without the hamza, as on the new forum page) / **"Innovest Arab Forum"**
   (instead of «منتدى إنوفست العربي»; the English name did not change). The English company name "Innovest Holding" did not change. The migration `RenameHoldingAndForum` replaced the two old names
   in the saved site texts (pages, general texts, news, events, partners, FAQ and so on), including text you edited by hand when it contained the same old phrase. It does not touch links,
   the domain or the requests already received. **Text you type afterwards with an old name is not corrected automatically:** use the new names.
-- **The sidebar is grouped:** «نظرة عامة», «الموقع», «منتدى الإبتكار والإستثمار العربي», «شبكة المستثمرين الملائكيين», «البرنامج
+- **The sidebar is grouped:** «نظرة عامة», «الموقع», «منتدى الابتكار والاستثمار العربي», «شبكة المستثمرين الملائكيين», «البرنامج
   التلفزيوني», «الأخبار», «الوارد». Click a group title to collapse or open it; the browser remembers your choice. The
-  «منتدى الإبتكار والإستثمار العربي» group holds: events, speakers, partners and sponsors, interest options, register benefits, **forum identity** («هوية المنتدى»), **past editions** («النسخ السابقة»)
+  «منتدى الابتكار والاستثمار العربي» group holds: events, speakers, partners and sponsors, interest options, register benefits, **forum identity** («هوية المنتدى»), **past editions** («النسخ السابقة»)
   and **forum page content** («محتوى صفحة المنتدى», a shortcut to the «صفحات المنتدى» card of the general texts). The
   «الموقع» group holds: site pages, general texts, lists, services, impact figures, FAQ, social links, page sections («أقسام الصفحات»),
   site messages and buttons, menu and footer, brand identity, settings.
@@ -714,9 +765,7 @@ The table: # · section · content · status · order.
   events on the home page (1–12, default 3), how many news items on the home page (1–50, default 6), how many events on the
   Forum page (1–12, default 3), and how many past editions on the Forum page (1–12, default 3). A value out of range is refused with a message and nothing changes. The same values are in
   «النصوص العامة» → «عناوين أقسام الصفحة الرئيسية».
-- **The Forum page (`/forum`) has thirteen sections:** about the forum, units, figures, multi-stakeholder impact, core pillars, goals of the edition, focus areas and sectors, forum components, events,
-  past editions, organising bodies, contact details, call-to-action band. All can be hidden and moved from this screen, and a section with no content is hidden automatically
-  (e.g. «past editions» when no edition is visible, «contact details» when all its values are empty). The «Registration» page has a «contact details» section after the form (the form itself is fixed). The
+- **The Forum page (`/forum`) has thirteen landing sections (F13a):** the hero and countdown (fixed, first), the figures strip, about the forum (landing), the Arab angels network, programme and tracks, key dates, exhibit, startup competition, sponsorship tiers, venues, FAQ (forum), closing call to action, and the mobile sticky bar (fixed, last). The older sections (about, units, figures, audiences, pillars, goals, sectors, components, events, call-to-action band) are **hidden** by the `AddForumLanding` migration; organising bodies, past editions and contact details stay **visible** in the landing order. Each section can be hidden and moved from this screen, and a section with no content is hidden automatically (section 9e). The «Registration» page has a «contact details» section after the form (the form itself is fixed). The
   «Past editions» page (`/forum/editions`) has one fixed section, the list.
 - The sections and their names are fixed in code: they cannot be added or removed from the panel.
 
@@ -847,14 +896,14 @@ and content are checked together, as in «Uploading images»).
 
 ## 6e. Forum identity (`/Admin/ForumIdentity`)
 
-«منتدى الإبتكار والإستثمار العربي» → «هوية المنتدى». It changes the look of **the Forum page and every page under it** (events, speakers, partners, registration, past editions, and the event and speaker detail pages)
+«منتدى الابتكار والاستثمار العربي» → «هوية المنتدى». It changes the look of **the Forum page and every page under it** (events, speakers, partners, registration, past editions, and the event and speaker detail pages)
 in both languages. The rest of the site keeps the Innovest identity, and the page header (navy) and footer keep Innovest colours. The "page not found" page is not part of it. An empty field = the bundled default. Innovest's own identity is in «الهوية البصرية» (section 6d).
 A change shows on the next request. The styles are served from `/forum-theme.css`, and the version number in its link changes on every save, so browsers never keep an old look.
 
 **Images** (four cards, each with a preview of the current image or of the bundled file; extension, type and content are checked together, a refused file shows its message and nothing is saved; no SVG):
 - **Forum logo on a dark background:** shown in the header of forum pages next to the Innovest logo. PNG or WebP, at least 120×32 px, longest side up to 1200, up to 1 MB. It has alt text in Arabic and English
   (empty = the forum name). Space is limited (up to 110×40 px on desktop), so a short horizontal logo works best. Empty = the bundled forum symbol.
-- **Forum logo on a light background:** read by search engines only (the forum's structured data); it is not shown on the pages, so it has no alt text. PNG or WebP, square or nearly square, from 112×112 up to 1200 px, up to 1 MB. Empty = the bundled forum logo.
+- **Forum logo on a light background:** read by search engines (the forum's structured data) and, since F13a, shown in the countdown card of the forum landing at 80 px high (its alt text is the forum's name). PNG or WebP, square or nearly square, from 112×112 up to 1200 px, up to 1 MB; about 172×160 px and under 30 KB is recommended. Empty = the bundled forum logo for search engines, the forum symbol in the countdown card.
 - **Title band background image:** shown behind the title of every forum page, under a layer of the dark primary colour. Decorative, no alt text. JPG, PNG or WebP, at least 1200×400, longest side up to 4000 px and up to 12 megapixels, up to 5 MB. Empty = no image.
 - **Forum share image (og:image):** used when forum pages with no image of their own are shared, **before** the site's general share image (an event or speaker photo comes first). JPG or PNG, at least 1200×630, longest side up to 4000 px and up to 12 megapixels, up to 5 MB (under 300 KB is best). It has alt text in Arabic and English (empty = the forum name).
 - To replace: choose a new file and «حفظ». To remove and go back to the default: tick «حذف والعودة إلى الافتراضي» and «حفظ».
@@ -937,7 +986,7 @@ cards in the lists and on the home page link to these pages.
   «Order»: lower number first. «Active» hides an item without deleting it. A new item appears first. News is listed on
   `/news` with paging, and the home page shows the first **number of news items on the home page** (General texts →
   «عناوين أقسام الصفحة الرئيسية», a whole number from 1 to 50, default 6).
-- **«الفعاليات»** (under «منتدى الإبتكار والإستثمار العربي»): title, **slug**, summary, **description** (the event page text), **date and
+- **«الفعاليات»** (under «منتدى الابتكار والاستثمار العربي»): title, **slug**, summary, **description** (the event page text), **date and
   time**: start (in the event's local time), optional end and the **UTC offset** (default `+02:00`), **status** (scheduled /
   postponed / cancelled), **attendance mode** (in person / online / mixed), venue name, city and address, **online link**
   (`https://`), **«registration open»**, **event image**, and search engines. The day, month and time text fields remain
@@ -984,7 +1033,7 @@ founder's photo (General texts).
 
 ## 9b. Speakers, TV guests, episodes, opportunities and sponsorship packages
 
-In the sidebar: group «منتدى الإبتكار والإستثمار العربي» → **المتحدثون** (speakers); group «شبكة المستثمرين الملائكيين» → **الفرص الاستثمارية**
+In the sidebar: group «منتدى الابتكار والاستثمار العربي» → **المتحدثون** (speakers); group «شبكة المستثمرين الملائكيين» → **الفرص الاستثمارية**
 (opportunities); group «البرنامج التلفزيوني» → **الحلقات** (episodes), **الضيوف** (guests) and **باقات الرعاية** (sponsorship
 packages). These screens fill the former «coming soon» pages `/forum/speakers`, `/tv/episodes`, `/tv/guests` and
 `/angel-network/opportunities` (and the `/en` twins); every item also has its own page at its slug.
@@ -1029,7 +1078,7 @@ packages). These screens fill the former «coming soon» pages `/forum/speakers`
 
 ## 9c. Past editions (`/Admin/ForumEditions`)
 
-«منتدى الإبتكار والإستثمار العربي» → «النسخ السابقة». The register of the forum's past editions with their photos. They appear on the **«Past editions»** page (`/forum/editions`: every visible edition with all its photos) and, on the Forum page, in the
+«منتدى الابتكار والاستثمار العربي» → «النسخ السابقة». The register of the forum's past editions with their photos. They appear on the **«Past editions»** page (`/forum/editions`: every visible edition with all its photos) and, on the Forum page, in the
 **«Past editions»** section, which shows the first editions in their order (how many: «أقسام الصفحات», default 3, from 1 to 12) with the cover photo only and a «view all editions» link (its text and the section heading come from «صفحات المنتدى»).
 - **Add an edition:** year (2000–2100), edition label (optional, up to 60 characters, e.g. «النسخة الرابعة») and title (required in Arabic). After adding you land on the edition's page.
 - **Edit an edition:** year, label, title, place (optional), text (optional; a blank line = a new paragraph) and the «ظاهرة في الموقع» box; all in Arabic and English. The list shows: cover, year, title, photo count out of 12, an EN chip
@@ -1044,7 +1093,7 @@ packages). These screens fill the former «coming soon» pages `/forum/speakers`
 
 ## 9d. Forum page content (texts and lists)
 
-«منتدى الإبتكار والإستثمار العربي» → «محتوى صفحة المنتدى» opens the **«صفحات المنتدى»** card in the general texts (section 6); the lists are under «القوائم» (section 4). Everything on `/forum` is bilingual, and a section with no content is hidden.
+«منتدى الابتكار والاستثمار العربي» → «نصوص المنتدى العامة» opens the **«صفحات المنتدى»** card in the general texts (section 6); the lists are under «القوائم» (section 4). Everything on `/forum` is bilingual, and a section with no content is hidden.
 - **The «صفحات المنتدى» card:** forum tagline (the heading of «about the forum»), current edition (e.g. «النسخة الخامسة»), launch line, «about the forum» text (a blank line starts a paragraph), title and text of «introducing the forum»,
   title and text of the «strategic link» (a line per point), the heading of the «past editions» section and the text of its «all editions» link, the heading «الجهات المنظمة», the headings, leads and closing paragraphs of the lists,
   and the **contact details**: title, phone (7–15 digits, becomes a `tel:` link), social account name (**text only, not a link**), website (`https://` only, a link) and postal address. An empty value is not shown, and when all are empty the section disappears.
@@ -1056,6 +1105,50 @@ packages). These screens fill the former «coming soon» pages `/forum/speakers`
   - **Forum components:** seven components of the forum day (section heading «مكونات اليوم»), each with a one-paragraph description, with **one award per line** in the awards item, and a closing paragraph. They replaced the eight old items **only if those were still exactly as shipped, untouched by you**; if you had edited the list it was left as it is.
 - **Events:** nine 2026 events, month only (section 9). **Organising bodies:** partner groups and their logos (section 9);
   the four programme ministries were added **hidden**, and you show them from «الشركاء والرعاة».
+
+## 9e. The forum landing page (`/forum`): countdown, buttons, lists and FAQ
+
+Status of this section: described from the code and the admin screens on branch `feature/13-forum-landing` (F13a). It has not been checked in a browser yet (QA stage); it will be updated if anything changes then.
+
+**Where:** sidebar ← group «منتدى الابتكار والاستثمار العربي» ← **«محتوى صفحة المنتدى»** (`/Admin/Content/Edit?group=forum_landing`). It shows three cards only: the hero and countdown, the section texts and top-menu links, and the list headings. Below them: links to the lists, the forum FAQ, the sponsorship packages, the forum's sections, and all the site texts. «معاينة العربية» and «معاينة الإنجليزية» open `/forum` and `/en/forum`. (The older forum card of the general texts, section 9d, has its own sidebar entry, «نصوص المنتدى العامة»: its texts still feed the patronage, past-editions and contact blocks and the forum's other pages.)
+
+Field labels are in Arabic in the panel; each has an Arabic and an English box.
+
+### Countdown (the «hero and countdown» card)
+- **Start and end** are entered in **Cairo time**. The server stores UTC and follows summer time automatically.
+- **Both or neither.** One filled without the other is refused: «العدّاد: أدخل البداية والنهاية معاً، أو اتركهما فارغين معاً لإخفاء العدّاد.» Both empty = no countdown: the card shows the logo and the short line only.
+- **End after start,** or the save is refused: «العدّاد: يجب أن تكون النهاية بعد البداية.»
+- A time that does not exist in Cairo (the spring-forward gap) is refused.
+- Texts: the countdown title; the line under the figures (optional); the text during the forum; the text after the forum.
+
+### Buttons
+The hero buttons (1–3) have a **label** and a **target**. The target is a list: «بلا زر»; **a section of the forum page** (`#about`, `#program`, `#exhibit`, `#startups`, `#partners`, `#faq`, `#venues`, `#register`…); **a site page**; or **«رابط خارجي… (https)»** with the address typed beside it.
+- A section target must be **visible** on the page, or the button does not show. `#register…` targets show no button until the registration section is published (F13b).
+- A section or external target needs an **Arabic label**, or the save is refused. With a site page, an empty label uses the page title in the page's language.
+
+### Lists (`/Admin/ContentItems`, groups «صفحة المنتدى — …»)
+- **Programme days:** top line (date), tag.
+- **Exhibit booths:** tag, button target and label.
+- **Venues:** top line (city / day), map link (https, no spaces; empty = no map button).
+- **Key dates:** the date as shown, and **«يختفي بعد»** (Cairo time; empty = always shown). The item disappears at that exact instant.
+- Hidden items (the ظاهر/مخفي switch) show nowhere.
+
+### FAQ scope
+The FAQ form has **«مكان الظهور»**: «الصفحة الرئيسية وصفحة التواصل» or **«صفحة المنتدى»**. The list tabs are «الكل», «الرئيسية والتواصل» and «صفحة المنتدى». A question shows in one place only: forum questions in the forum's FAQ section, general ones on the home and contact pages. Changing the scope moves the question.
+
+### Sponsorship packages
+Two new fields in «باقات الرعاية» (section 9b): a **badge** (optional; shown wherever the package is listed) and a **card style for the forum page** (عادي: red top bar and dot; استراتيجي: gold frame on a cream gradient; ذهبي: gold top bar and dot; فضي: dark-red dot), which colours the card in the forum's tiers section only. If the forum had no packages at migration time, three starter packages were added; your own packages take their place.
+
+### Sections
+The forum's sections, their order and visibility are in section 3b (`/Admin/PageSections`). The counts for the key dates, exhibit and venues count **active** items and ignore «يختفي بعد», so a count can show while the section is hidden automatically.
+
+### English indexing
+`/en/forum` is indexed by search engines **only when all of these are filled** in «صفحات الموقع» → «تعديل» for the forum page (section 3):
+1. the English **«عنوان محركات البحث»** (search title);
+2. the English **«وصف محركات البحث»** (search description);
+3. the English **«النص التمهيدي (تحت العنوان)»** or the English **«النص الرئيسي»** (one of them is enough).
+
+If any is missing, the English page is `noindex, follow`: visitors still see it, but search engines are asked not to index it (`noindex`). The Arabic page is not affected by this rule.
 
 ## 10. FAQ
 
