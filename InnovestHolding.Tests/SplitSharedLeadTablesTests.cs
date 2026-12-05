@@ -221,6 +221,41 @@ public class SplitSharedLeadTablesTests
         Assert.Equal(schemaUp, await SchemaAsync(db));
     }
 
+    [Fact] // F14 delta review: Ahmed's rollback is the generated script (sqlcmd), not MigrateAsync — it must run as written
+    public async Task Rollback_script_runs_as_generated_and_restores_exactly()
+    {
+        await using var db = await AtBeforeAsync();
+        var (before, target) = Ids(db);
+        var columns = await AdminControlMigrationTests.ColumnsAsync(db);
+        var rowsBefore = await OldTablesAsync(db, columns);
+        var schemaBefore = await SchemaAsync(db);
+        await db.GetService<IMigrator>().MigrateAsync(target);
+
+        // The same script as `dotnet ef migrations script SplitSharedLeadTables AddForumRegisterForms --idempotent`,
+        // sent batch by batch as sqlcmd does (split on GO lines only).
+        var script = db.GetService<IMigrator>().GenerateScript(target, before, MigrationsSqlGenerationOptions.Idempotent);
+        var batches = System.Text.RegularExpressions.Regex.Split(script, @"^\s*GO\s*$", System.Text.RegularExpressions.RegexOptions.Multiline)
+            .Where(b => !string.IsNullOrWhiteSpace(b)).ToList();
+        Assert.Single(batches);   // one transaction, one batch: every hand-written block must compile inside it
+        await using (var cn = new SqlConnection(db.Database.GetConnectionString()))
+        {
+            await cn.OpenAsync();
+            foreach (var batch in batches)
+            {
+                await using var cmd = cn.CreateCommand();
+                cmd.CommandText = batch;
+                await cmd.ExecuteNonQueryAsync();
+            }
+            await using var again = cn.CreateCommand();   // idempotent: a second run changes nothing
+            again.CommandText = batches[0];
+            await again.ExecuteNonQueryAsync();
+        }
+
+        Assert.Equal(before, (await db.Database.GetAppliedMigrationsAsync()).Last());
+        Assert.Equal(rowsBefore, await OldTablesAsync(db, columns));
+        Assert.Equal(schemaBefore, await SchemaAsync(db));
+    }
+
     [Fact] // Down never loses a row: an id taken in the old table since Up gets a new id, logged; every other id is kept
     public async Task Down_re_ids_a_row_whose_id_was_taken_and_logs_it()
     {
@@ -301,7 +336,7 @@ public class SplitSharedLeadTablesTests
     /// Runs a probe from a SECOND connection when the migration reaches a given batch: a locking read of each old table
     /// with a short lock timeout. 1222 = blocked by the migration's lock; 0 = the read went through.
     /// </summary>
-    private sealed class LockProbe(string connectionString, params string[] markers) : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+    private sealed class LockProbe(string connectionString, string[] tables, params string[] markers) : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
     {
         public readonly List<string> Results = [];
         private readonly HashSet<string> done = [];
@@ -313,7 +348,7 @@ public class SplitSharedLeadTablesTests
             done.Add(marker);
             await using var other = new SqlConnection(connectionString);
             await other.OpenAsync();
-            foreach (var table in new[] { "Registrations", "NetworkApplications", "SponsorshipEnquiries" })
+            foreach (var table in tables)
             {
                 await using var cmd = other.CreateCommand();
                 cmd.CommandText = $"SET LOCK_TIMEOUT 300; SELECT COUNT(*) FROM [{table}] WITH (READCOMMITTEDLOCK);";
@@ -349,7 +384,7 @@ public class SplitSharedLeadTablesTests
             target = Ids(setup).Target;
         }
         // Two windows of the security review: the move (stash → DELETE) and the scaffold's DropColumn of the discriminator.
-        var probe = new LockProbe(cs, "THROW 50101", "INTO [" + SplitSharedLeadTables.StashPrefix + "ForumRegistrations]", "DROP COLUMN [Kind]");
+        var probe = new LockProbe(cs, OldTables, "THROW 50101", "INTO [" + SplitSharedLeadTables.StashPrefix + "ForumRegistrations]", "DROP COLUMN [Kind]");
         await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(cs).AddInterceptors(probe).Options);
         await db.GetService<IMigrator>().MigrateAsync(target);
 
@@ -362,6 +397,37 @@ public class SplitSharedLeadTablesTests
         await using var read = after.CreateCommand();
         read.CommandText = "SET LOCK_TIMEOUT 300; SELECT COUNT(*) FROM [Registrations] WITH (READCOMMITTEDLOCK);";
         Assert.Equal(3, (int)(await read.ExecuteScalarAsync())!);
+    }
+
+    private static readonly string[] OldTables = ["Registrations", "NetworkApplications", "SponsorshipEnquiries"];
+    private static readonly string[] NewTables = ["ForumRegistrations", "StartupApplications", "ForumSponsorshipEnquiries"];
+
+    [Fact] // F14 delta review D-M1: Down locks the new tables (and the old ones) from its first statement until commit
+    public async Task Down_locks_the_new_and_old_tables_until_commit()
+    {
+        string cs, before, target;
+        await using (var setup = await AtBeforeAsync())
+        {
+            cs = setup.Database.GetConnectionString()!;
+            (before, target) = Ids(setup);
+            await setup.GetService<IMigrator>().MigrateAsync(target);
+        }
+        // Windows: the stash of the new rows, the scaffold's DROP TABLE of a new table, the rows going back (DownAfter).
+        var probe = new LockProbe(cs, [.. NewTables, .. OldTables],
+            "INTO [" + SplitSharedLeadTables.StashPrefix + "ForumRegistrations] FROM [ForumRegistrations]",
+            "DROP TABLE [ForumRegistrations]",
+            "SET IDENTITY_INSERT [Registrations] ON");
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(cs).AddInterceptors(probe).Options);
+        await db.GetService<IMigrator>().MigrateAsync(before);
+
+        Assert.Equal(18, probe.Results.Count);   // 3 windows × 6 tables (the probe ran at every window)
+        Assert.All(probe.Results, r => Assert.EndsWith("|1222", r));
+        Assert.Equal(before, (await db.Database.GetAppliedMigrationsAsync()).Last());
+        await using var after = new SqlConnection(cs);
+        await after.OpenAsync();
+        await using var read = after.CreateCommand();
+        read.CommandText = "SET LOCK_TIMEOUT 300; SELECT COUNT(*) FROM [Registrations] WITH (READCOMMITTEDLOCK);";
+        Assert.Equal(6, (int)(await read.ExecuteScalarAsync())!);
     }
 
     [Fact] // the guards pass on the clean fixture (so the refusals above are about the contamination, not the fixture)

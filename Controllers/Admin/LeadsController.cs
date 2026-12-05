@@ -12,8 +12,10 @@ namespace InnovestHolding.Controllers.Admin;
 /// is missing or unknown. Only the validated filter values travel (never a URL from the request). The old POST actions
 /// are gone: the screens post to their own controller. Admin-only like every admin screen. GET only.
 /// Before F14 <c>?type=sponsorship</c> covered both sponsorship units: an old link to a Forum enquiry's details is sent to
-/// «استفسار رعاية — المنتدى» when the id is in that table and not in the TV table (the ids came from ONE table, so an id
-/// is in at most one of the two). The only data this controller reads is that existence check.
+/// «استفسار رعاية — المنتدى» when the id is in that table and not in the TV table. For a pre-F14 id that is exact: the
+/// ids came from ONE table, so a pre-F14 id is in at most one of the two. After F14 the two identities move on
+/// independently, so a new id can exist in both; then the TV table is preferred (checked first, as
+/// for every id). The only data this controller reads is that existence check.
 /// </summary>
 public class LeadsController(AppDbContext db) : AdminControllerBase
 {

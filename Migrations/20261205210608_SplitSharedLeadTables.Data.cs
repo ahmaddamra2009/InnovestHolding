@@ -20,8 +20,9 @@ namespace InnovestHolding.Migrations
     //   (scaffold) the discriminator and the dropped columns go, the three new tables are created.
     //   UpAfter   3. the stash goes into the new table with its ids (IDENTITY_INSERT); count checked against the log; the
     //                stash is dropped; the log keeps (Split, Moved, HighWaterId).
-    // Down (never refuses, never loses a row):
-    //   DownBefore the new tables' rows are copied to a stash.
+    // Down (no up-front guards; stops with 50107 and rolls back if a row cannot go back — never loses a row):
+    //   DownBefore 0. the three new AND the three old tables are locked (TABLOCKX, HOLDLOCK) until commit;
+    //              1. the new tables' rows are copied to a stash.
     //   (scaffold) the new tables go; the discriminator and the dropped columns come back (NULL / the default).
     //   DownAfter  the remaining rows get the staying value; every stashed row goes back with the moved value — with its
     //              own id when that id is free in the old table, otherwise with a new id, the pair (old id → new id) being
@@ -87,6 +88,16 @@ namespace InnovestHolding.Migrations
 
         private static string AnySet(string[] columns) => string.Join(" OR ", columns.Select(c => $"[{c}] IS NOT NULL"));
 
+        /// <summary>
+        /// F14 delta review: every hand-written block runs as <c>EXEC(N'…')</c>. Through <c>MigrateAsync</c> each
+        /// <c>Sql()</c> is already its own command; in a <c>dotnet ef migrations script</c> (Ahmed's rollback.sql) the whole
+        /// migration is ONE batch, which SQL Server compiles at once: a repeated <c>DECLARE</c> (error 134) or a column
+        /// the scaffold adds earlier in the same batch (error 207) would stop the script before it starts. EXEC compiles
+        /// each block when it runs, in the same transaction; a THROW inside still stops the migration with its number.
+        /// </summary>
+        private static void Run(MigrationBuilder migrationBuilder, string sql) =>
+            migrationBuilder.Sql("EXEC(N'" + sql.Replace("'", "''") + "');");
+
         private static string Fail(int number, string message) =>
             $"BEGIN THROW {number}, N'SplitSharedLeadTables: {message.Replace("'", "''")} Nothing was changed.', 1; END;";
 
@@ -114,17 +125,27 @@ namespace InnovestHolding.Migrations
         /// between the DELETE and the DropColumn (stripped of its discriminator). The deploy note also asks for the site to
         /// be stopped (app_offline.htm) for the first start.
         /// </summary>
-        public static string LockSql() =>
-            string.Concat(Splits.Select(s => $"SELECT TOP (0) 1 FROM [{s.OldTable}] WITH (TABLOCKX, HOLDLOCK);\n"));
+        public static string LockSql() => Lock(Splits.Select(s => s.OldTable));
+
+        /// <summary>
+        /// F14 delta review D-M1: Down takes the same exclusive locks FIRST, on the three new tables (an F14 process could
+        /// write a lead between the stash and the DROP TABLE, and that row would be lost) and on the three old tables (the
+        /// F14 code still writes quick registrations, investors and TV enquiries there while their columns come back).
+        /// Held until Down's transaction commits. The deploy note also asks for app_offline.htm before the rollback.
+        /// </summary>
+        public static string DownLockSql() => Lock(Splits.Select(s => s.NewTable).Concat(Splits.Select(s => s.OldTable)));
+
+        private static string Lock(IEnumerable<string> tables) =>
+            string.Concat(tables.Select(t => $"SELECT TOP (0) 1 FROM [{t}] WITH (TABLOCKX, HOLDLOCK);\n"));
 
         internal static void UpBefore(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.Sql(LockSql());   // inside EF's migration transaction (never suppressTransaction): held to commit
-            foreach (var sql in GuardSql()) migrationBuilder.Sql(sql);
+            foreach (var sql in GuardSql()) Run(migrationBuilder, sql);
 
-            migrationBuilder.Sql($"CREATE TABLE [{LogTable}] ([Split] nvarchar(40) NOT NULL CONSTRAINT [PK_{LogTable}] PRIMARY KEY, [Moved] int NOT NULL, [HighWaterId] int NULL);");
+            Run(migrationBuilder, $"CREATE TABLE [{LogTable}] ([Split] nvarchar(40) NOT NULL CONSTRAINT [PK_{LogTable}] PRIMARY KEY, [Moved] int NOT NULL, [HighWaterId] int NULL);");
             foreach (var s in Splits)
-                migrationBuilder.Sql($"""
+                Run(migrationBuilder, $"""
                     SELECT {Cols(s.Columns.Select(c => c.Old))} INTO [{Stash(s)}] FROM [{s.OldTable}] WHERE {Is(s, s.MovedValue)};
                     INSERT INTO [{LogTable}] ([Split], [Moved]) SELECT N'{s.Key}', COUNT(*) FROM [{Stash(s)}];
                     DELETE FROM [{s.OldTable}] WHERE {Is(s, s.MovedValue)};
@@ -135,7 +156,7 @@ namespace InnovestHolding.Migrations
         internal static void UpAfter(MigrationBuilder migrationBuilder)
         {
             foreach (var s in Splits)
-                migrationBuilder.Sql($"""
+                Run(migrationBuilder, $"""
                     SET IDENTITY_INSERT [{s.NewTable}] ON;
                     INSERT INTO [{s.NewTable}] ({Cols(s.Columns.Select(c => c.New))})
                     SELECT {Cols(s.Columns.Select(c => c.Old))} FROM [{Stash(s)}] ORDER BY [Id];
@@ -148,8 +169,9 @@ namespace InnovestHolding.Migrations
 
         internal static void DownBefore(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql(DownLockSql());   // inside EF's migration transaction: held to commit
             foreach (var s in Splits)
-                migrationBuilder.Sql($"SELECT {Cols(s.Columns.Select(c => c.New))} INTO [{Stash(s)}] FROM [{s.NewTable}];");
+                Run(migrationBuilder, $"SELECT {Cols(s.Columns.Select(c => c.New))} INTO [{Stash(s)}] FROM [{s.NewTable}];");
         }
 
         internal static void DownAfter(MigrationBuilder migrationBuilder)
@@ -162,9 +184,9 @@ namespace InnovestHolding.Migrations
                 var taken = Stash(s) + "_Taken";
 
                 // The rows that stayed get the staying value (the scaffold's AddColumn gave them its default).
-                migrationBuilder.Sql($"UPDATE [{s.OldTable}] SET [{s.Discriminator}] = '{s.StayingValue}';");
+                Run(migrationBuilder, $"UPDATE [{s.OldTable}] SET [{s.Discriminator}] = '{s.StayingValue}';");
                 if (s.DropDefaultOnDown)
-                    migrationBuilder.Sql($"""
+                    Run(migrationBuilder, $"""
                         DECLARE @df sysname = (SELECT d.[name] FROM sys.default_constraints d
                             JOIN sys.columns c ON c.[object_id] = d.parent_object_id AND c.column_id = d.parent_column_id
                             WHERE d.parent_object_id = OBJECT_ID(N'[{s.OldTable}]') AND c.[name] = N'{s.Discriminator}');
@@ -172,13 +194,13 @@ namespace InnovestHolding.Migrations
                         """);
 
                 // Ids taken in the old table since Up (both identities moved on independently).
-                migrationBuilder.Sql($"SELECT s.[Id] INTO [{taken}] FROM [{Stash(s)}] s WHERE EXISTS (SELECT 1 FROM [{s.OldTable}] o WHERE o.[Id] = s.[Id]);");
-                migrationBuilder.Sql($"""
+                Run(migrationBuilder, $"SELECT s.[Id] INTO [{taken}] FROM [{Stash(s)}] s WHERE EXISTS (SELECT 1 FROM [{s.OldTable}] o WHERE o.[Id] = s.[Id]);");
+                Run(migrationBuilder, $"""
                     IF EXISTS (SELECT 1 FROM [{taken}]) AND OBJECT_ID(N'[{ReIdTable}]') IS NULL
                         CREATE TABLE [{ReIdTable}] ([Split] nvarchar(40) NOT NULL, [OldId] int NOT NULL, [NewId] int NOT NULL,
                             [At] datetime2 NOT NULL DEFAULT SYSUTCDATETIME());
                     """);
-                migrationBuilder.Sql($"""
+                Run(migrationBuilder, $"""
                     DECLARE @moved int, @old int, @new int;
                     SET IDENTITY_INSERT [{s.OldTable}] ON;
                     INSERT INTO [{s.OldTable}] ([{s.Discriminator}], {oldCols})
@@ -205,7 +227,7 @@ namespace InnovestHolding.Migrations
                     DROP TABLE [{Stash(s)}];
                     """);
             }
-            migrationBuilder.Sql($"DROP TABLE IF EXISTS [{LogTable}];");
+            Run(migrationBuilder, $"DROP TABLE IF EXISTS [{LogTable}];");
         }
     }
 }

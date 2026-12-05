@@ -40,7 +40,7 @@ public sealed class ForumRegistrationsController(AppDbContext db) : FormInboxCon
     protected override IReadOnlyList<LeadField> OwnFields(ForumRegistration r) =>
     [
         new(L(F.Organization), r.Organization, false), new(L(F.JobTitle), r.JobTitle, false), new(L(F.Country), r.Country, false),
-        new(L(F.Interest), r.Interest, false), new(L(F.Event), r.EventTitle ?? "أي فعالية", false),
+        new(L(F.Interest), r.Interest, false), new(L(F.Event), r.EventTitle ?? L(U.FormEventAny), false),
         new(L(A.CsvEventId), ReferenceText(r.EventId, r.EventTitle), true),
     ];
 
@@ -153,7 +153,7 @@ public sealed class OpportunityInterestsController(AppDbContext db) : FormInboxC
 
     protected override IReadOnlyList<LeadField> OwnFields(OpportunityInterest i) =>
     [
-        new(L(F.Opportunity), i.OpportunityTitle ?? "الفرص الاستثمارية عموماً", false),
+        new(L(F.Opportunity), i.OpportunityTitle ?? L(U.FormOpportunityAny), false),
         new(L(A.CsvOpportunityId), ReferenceText(i.OpportunityId, i.OpportunityTitle), true), new(L(F.Message), i.Message, false),
     ];
 
