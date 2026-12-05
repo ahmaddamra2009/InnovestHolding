@@ -4,13 +4,17 @@ using InnovestHolding.Data;
 using InnovestHolding.Models;
 using Microsoft.EntityFrameworkCore;
 using A = InnovestHolding.Infrastructure.Localization.MessageKeys.Admin;
+using F = InnovestHolding.Infrastructure.Localization.MessageKeys.Fields;
+using FF = InnovestHolding.Infrastructure.Localization.MessageKeys.ForumForms;
+using U = InnovestHolding.Infrastructure.Localization.MessageKeys.Ui;
 
 namespace InnovestHolding.Controllers.Admin;
 
 // F14 — the older public forms' own admin screens (Anas, 2026-12-05: every form has its own table and its own screen,
 // nothing shared). Each reads ONLY its own table (FormInboxController.Set) and exports only that table with its own
 // columns. Titles and the pre-F14 /Admin/Leads?type=… keys that redirect here: Infrastructure/Leads/FormInboxes. Labels
-// are the admin's Arabic labels these screens had in the shared inbox.
+// are the public forms' own resx labels (as ForumFormInboxes.cs does), so the screen and the form never drift; the id rows
+// use the CSV headers' resx keys.
 
 /// <summary>«تسجيل سريع (الرئيسية)» — Registrations (the home page's register section; no consent box).</summary>
 public sealed class QuickRegistrationsController(AppDbContext db) : FormInboxController<Registration>(db)
@@ -18,9 +22,9 @@ public sealed class QuickRegistrationsController(AppDbContext db) : FormInboxCon
     protected override DbSet<Registration> Set => Db.Registrations;
     protected override string CsvPrefix => "quick-registrations";
     protected override Expression<Func<Registration, string>> Summary => r => r.Interest;
-    protected override string NameLabel => "الاسم";
+    protected override string NameLabel => L(F.FullName);
 
-    protected override IReadOnlyList<LeadField> OwnFields(Registration r) => [new("مجال الاهتمام", r.Interest, false)];
+    protected override IReadOnlyList<LeadField> OwnFields(Registration r) => [new(L(F.Interest), r.Interest, false)];
 
     protected override IReadOnlyList<(string HeaderKey, Func<Registration, string?> Value)> OwnCsv => [(A.CsvInterest, r => r.Interest)];
 }
@@ -31,13 +35,13 @@ public sealed class ForumRegistrationsController(AppDbContext db) : FormInboxCon
     protected override DbSet<ForumRegistration> Set => Db.ForumRegistrations;
     protected override string CsvPrefix => "forum-registrations";
     protected override Expression<Func<ForumRegistration, string>> Summary => r => r.EventTitle ?? r.Organization ?? r.Interest;
-    protected override string NameLabel => "الاسم";
+    protected override string NameLabel => L(F.FullName);
 
     protected override IReadOnlyList<LeadField> OwnFields(ForumRegistration r) =>
     [
-        new("الجهة", r.Organization, false), new("المسمى الوظيفي", r.JobTitle, false), new("الدولة", r.Country, false),
-        new("مجال الاهتمام", r.Interest, false), new("الفعالية", r.EventTitle ?? "أي فعالية", false),
-        new("رقم الفعالية", ReferenceText(r.EventId, r.EventTitle), true),
+        new(L(F.Organization), r.Organization, false), new(L(F.JobTitle), r.JobTitle, false), new(L(F.Country), r.Country, false),
+        new(L(F.Interest), r.Interest, false), new(L(F.Event), r.EventTitle ?? "أي فعالية", false),
+        new(L(A.CsvEventId), ReferenceText(r.EventId, r.EventTitle), true),
     ];
 
     protected override IReadOnlyList<(string HeaderKey, Func<ForumRegistration, string?> Value)> OwnCsv =>
@@ -55,13 +59,13 @@ public sealed class InvestorApplicationsController(AppDbContext db) : FormInboxC
     protected override DbSet<NetworkApplication> Set => Db.NetworkApplications;
     protected override string CsvPrefix => "investor-applications";
     protected override Expression<Func<NetworkApplication, string>> Summary => a => a.Organization ?? a.InvestorType ?? "";
-    protected override string NameLabel => "الاسم";
+    protected override string NameLabel => L(F.FullName);
 
     protected override IReadOnlyList<LeadField> OwnFields(NetworkApplication a) =>
     [
-        new("الدولة", a.Country, false), new("الجهة", a.Organization, false), new("نوع المستثمر", a.InvestorType, false),
-        new("حجم الاستثمار", a.TicketSize, false), new("القطاعات التي تهمه", a.Sectors, false),
-        new("رابط LinkedIn أو الموقع", a.LinkedInUrl, true), new("الرسالة", a.Message, false),
+        new(L(F.Country), a.Country, false), new(L(F.Organization), a.Organization, false), new(L(F.InvestorType), a.InvestorType, false),
+        new(L(F.TicketSize), a.TicketSize, false), new(L(F.Sectors), a.Sectors, false),
+        new(L(F.LinkedInUrl), a.LinkedInUrl, true), new(L(F.Message), a.Message, false),
     ];
 
     protected override IReadOnlyList<(string HeaderKey, Func<NetworkApplication, string?> Value)> OwnCsv =>
@@ -78,13 +82,13 @@ public sealed class StartupApplicationsController(AppDbContext db) : FormInboxCo
     protected override DbSet<StartupApplication> Set => Db.StartupApplications;
     protected override string CsvPrefix => "startup-applications";
     protected override Expression<Func<StartupApplication, string>> Summary => a => a.StartupName ?? "";
-    protected override string NameLabel => "اسم المؤسس";
+    protected override string NameLabel => L(FF.FounderName);
 
     protected override IReadOnlyList<LeadField> OwnFields(StartupApplication a) =>
     [
-        new("الدولة", a.Country, false), new("اسم الشركة الناشئة", a.StartupName, false), new("القطاع", a.Sector, false),
-        new("المرحلة", a.Stage, false), new("التمويل المطلوب", a.FundingSought, false),
-        new("الموقع أو العرض التقديمي", a.WebsiteUrl, true), new("النبذة", a.Pitch, false),
+        new(L(F.Country), a.Country, false), new(L(F.StartupName), a.StartupName, false), new(L(F.Sector), a.Sector, false),
+        new(L(F.Stage), a.Stage, false), new(L(F.FundingSought), a.FundingSought, false),
+        new(L(F.WebsiteUrl), a.WebsiteUrl, true), new(L(F.Pitch), a.Pitch, false),
     ];
 
     protected override IReadOnlyList<(string HeaderKey, Func<StartupApplication, string?> Value)> OwnCsv =>
@@ -101,13 +105,13 @@ public sealed class TvSponsorshipController(AppDbContext db) : FormInboxControll
     protected override DbSet<SponsorshipEnquiry> Set => Db.SponsorshipEnquiries;
     protected override string CsvPrefix => "tv-sponsorship";
     protected override Expression<Func<SponsorshipEnquiry, string>> Summary => s => s.CompanyName;
-    protected override string NameLabel => "مسؤول التواصل";
+    protected override string NameLabel => L(U.FormContactName);
     protected override string NameProperty => nameof(SponsorshipEnquiry.ContactName);
 
     protected override IReadOnlyList<LeadField> OwnFields(SponsorshipEnquiry s) =>
     [
-        new("الشركة", s.CompanyName, false), new("الباقة", s.PackageTitle, false),
-        new("رقم الباقة", ReferenceText(s.PackageId, s.PackageTitle), true), new("الرسالة", s.Message, false),
+        new(L(F.CompanyName), s.CompanyName, false), new(L(F.Package), s.PackageTitle, false),
+        new(L(A.CsvPackageId), ReferenceText(s.PackageId, s.PackageTitle), true), new(L(F.Message), s.Message, false),
     ];
 
     protected override IReadOnlyList<(string HeaderKey, Func<SponsorshipEnquiry, string?> Value)> OwnCsv =>
@@ -123,13 +127,13 @@ public sealed class ForumSponsorshipController(AppDbContext db) : FormInboxContr
     protected override DbSet<ForumSponsorshipEnquiry> Set => Db.ForumSponsorshipEnquiries;
     protected override string CsvPrefix => "forum-sponsorship";
     protected override Expression<Func<ForumSponsorshipEnquiry, string>> Summary => s => s.CompanyName;
-    protected override string NameLabel => "مسؤول التواصل";
+    protected override string NameLabel => L(U.FormContactName);
     protected override string NameProperty => nameof(ForumSponsorshipEnquiry.ContactName);
 
     protected override IReadOnlyList<LeadField> OwnFields(ForumSponsorshipEnquiry s) =>
     [
-        new("الشركة", s.CompanyName, false), new("الباقة", s.PackageTitle, false),
-        new("رقم الباقة", ReferenceText(s.PackageId, s.PackageTitle), true), new("الرسالة", s.Message, false),
+        new(L(F.CompanyName), s.CompanyName, false), new(L(F.Package), s.PackageTitle, false),
+        new(L(A.CsvPackageId), ReferenceText(s.PackageId, s.PackageTitle), true), new(L(F.Message), s.Message, false),
     ];
 
     protected override IReadOnlyList<(string HeaderKey, Func<ForumSponsorshipEnquiry, string?> Value)> OwnCsv =>
@@ -145,12 +149,12 @@ public sealed class OpportunityInterestsController(AppDbContext db) : FormInboxC
     protected override DbSet<OpportunityInterest> Set => Db.OpportunityInterests;
     protected override string CsvPrefix => "opportunity-interests";
     protected override Expression<Func<OpportunityInterest, string>> Summary => i => i.OpportunityTitle ?? "";
-    protected override string NameLabel => "الاسم";
+    protected override string NameLabel => L(F.FullName);
 
     protected override IReadOnlyList<LeadField> OwnFields(OpportunityInterest i) =>
     [
-        new("الفرصة", i.OpportunityTitle ?? "الفرص الاستثمارية عموماً", false),
-        new("رقم الفرصة", ReferenceText(i.OpportunityId, i.OpportunityTitle), true), new("الرسالة", i.Message, false),
+        new(L(F.Opportunity), i.OpportunityTitle ?? "الفرص الاستثمارية عموماً", false),
+        new(L(A.CsvOpportunityId), ReferenceText(i.OpportunityId, i.OpportunityTitle), true), new(L(F.Message), i.Message, false),
     ];
 
     protected override IReadOnlyList<(string HeaderKey, Func<OpportunityInterest, string?> Value)> OwnCsv =>

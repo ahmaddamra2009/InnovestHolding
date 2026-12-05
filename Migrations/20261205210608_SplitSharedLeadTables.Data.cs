@@ -11,7 +11,8 @@ namespace InnovestHolding.Migrations
     // Up() must call UpBefore() FIRST and UpAfter() LAST; Down() calls DownBefore() FIRST and DownAfter() LAST.
     //
     // Up (inside EF's migration transaction; any THROW rolls everything back, nothing half-moved):
-    //   UpBefore  1. guards — every discriminator value is known; the STAYING kind holds nothing in a column that is about
+    //   UpBefore  0. the three old tables are locked (TABLOCKX, HOLDLOCK) until commit (concurrent writes wait).
+    //             1. guards — every discriminator value is known; the STAYING kind holds nothing in a column that is about
     //                to be dropped; the MOVED kind holds nothing in a column its new table does not have, and a value in
     //                every column the new table makes NOT NULL.
     //             2. the moved rows are copied (every column, unchanged) to a stash table and deleted from the old table;
@@ -74,9 +75,11 @@ namespace InnovestHolding.Migrations
                 DropDefaultOnDown: true),
         ];
 
-        // The discriminator is compared byte for byte: «Forum» or «forum » is not a known value and stops the migration
-        // (instead of being moved or kept by a case-insensitive collation).
-        private static string Is(Split s, string value) => $"[{s.Discriminator}] COLLATE Latin1_General_100_BIN2 = '{value}'";
+        // The discriminator is compared byte for byte: «Forum» (binary collation) or «forum » (DATALENGTH: SQL Server's `=`
+        // ignores trailing spaces under every collation) is not a known value and stops the migration (50101) instead of
+        // being moved or kept. The discriminators are varchar, so DATALENGTH counts one byte per ASCII character.
+        private static string Is(Split s, string value) =>
+            $"([{s.Discriminator}] COLLATE Latin1_General_100_BIN2 = '{value}' AND DATALENGTH([{s.Discriminator}]) = {value.Length})";
 
         private static string Stash(Split s) => StashPrefix + s.NewTable;
 
@@ -104,8 +107,19 @@ namespace InnovestHolding.Migrations
             return sql;
         }).ToList();
 
+        /// <summary>
+        /// F14 security M1: the three old tables are locked exclusively until the migration's transaction commits, BEFORE the
+        /// guards. An old worker process that writes a lead while the migration runs then waits (and fails after commit,
+        /// visibly, because the column is gone) instead of slipping a row between the stash and the DELETE (deleted) or
+        /// between the DELETE and the DropColumn (stripped of its discriminator). The deploy note also asks for the site to
+        /// be stopped (app_offline.htm) for the first start.
+        /// </summary>
+        public static string LockSql() =>
+            string.Concat(Splits.Select(s => $"SELECT TOP (0) 1 FROM [{s.OldTable}] WITH (TABLOCKX, HOLDLOCK);\n"));
+
         internal static void UpBefore(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql(LockSql());   // inside EF's migration transaction (never suppressTransaction): held to commit
             foreach (var sql in GuardSql()) migrationBuilder.Sql(sql);
 
             migrationBuilder.Sql($"CREATE TABLE [{LogTable}] ([Split] nvarchar(40) NOT NULL CONSTRAINT [PK_{LogTable}] PRIMARY KEY, [Moved] int NOT NULL, [HighWaterId] int NULL);");

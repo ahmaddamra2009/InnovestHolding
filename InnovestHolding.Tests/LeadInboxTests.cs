@@ -376,6 +376,59 @@ public class LeadInboxTests(TestAppFactory f)
         Assert.Equal(target, r.Headers.Location!.OriginalString);
     }
 
+    [Fact] // F14 review L-6: every lead table has exactly one admin screen, and its unread count is in the badge query
+    public async Task Every_lead_table_has_exactly_one_form_screen_and_an_unread_count()
+    {
+        var leadEntities = await f.DbAsync(db => Task.FromResult(db.Model.GetEntityTypes()
+            .Where(e => typeof(ILead).IsAssignableFrom(e.ClrType) && !e.ClrType.IsAbstract)
+            .Select(e => (e.ClrType, Table: e.GetTableName()!)).ToList()));
+        var screens = typeof(Controllers.Admin.AdminControllerBase).Assembly.GetTypes()
+            .Where(t => t is { IsClass: true, IsAbstract: false } && t.BaseType is { IsGenericType: true } b
+                        && b.GetGenericTypeDefinition() == typeof(Controllers.Admin.FormInboxController<>))
+            .Select(t => (Entity: t.BaseType!.GetGenericArguments()[0], Controller: t.Name[..^"Controller".Length])).ToList();
+
+        Assert.Equal(11, leadEntities.Count);
+        Assert.Equal(leadEntities.Select(e => e.ClrType.FullName).Order(), screens.Select(s => s.Entity.FullName).Order());   // one to one
+        Assert.Equal(screens.Count, screens.Select(s => s.Entity).Distinct().Count());
+        Assert.Equal(screens.Select(s => s.Controller).Order(), FormInboxes.All.Select(i => i.Controller).Order());        // each in the registry
+        foreach (var (_, table) in leadEntities)
+            Assert.Contains($"FROM {table} WHERE IsRead = 0", LeadInbox.UnreadSql);
+    }
+
+    [Fact] // F14 review L-1: before F14 ?type=sponsorship covered both units; an old details link of a Forum enquiry still opens it
+    public async Task Old_sponsorship_details_link_opens_the_table_that_holds_the_id()
+    {
+        var (tvId, _) = await AddSponsorshipAsync();
+        var maxTv = await f.DbAsync(db => db.SponsorshipEnquiries.MaxAsync(s => s.Id));
+        var forumOnly = await f.DbAsync(async db =>
+        {
+            ForumSponsorshipEnquiry last;
+            do
+            {
+                last = new ForumSponsorshipEnquiry { CompanyName = "Old link", ContactName = "P", Email = Unique("oldlink") + "@example.com", ConsentAt = DateTime.UtcNow, Culture = "ar", CreatedAt = DateTime.UtcNow };
+                db.ForumSponsorshipEnquiries.Add(last);
+                await db.SaveChangesAsync();
+            } while (last.Id <= maxTv);
+            return last.Id;
+        });
+        var client = await f.SignedInClientAsync();
+        async Task<string> Target(string path)
+        {
+            var r = await client.GetAsync(path);
+            Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+            return r.Headers.Location!.OriginalString;
+        }
+        Assert.Equal($"/Admin/ForumSponsorship/Details/{forumOnly}?read=unread", await Target($"/Admin/Leads/Details/{forumOnly}?type=sponsorship&read=unread"));
+        Assert.Equal($"/Admin/TvSponsorship/Details/{tvId}", await Target($"/Admin/Leads/Details/{tvId}?type=sponsorship"));
+        Assert.Equal($"/Admin/ForumSponsorship/Details/{forumOnly}", await Target($"/Admin/Leads/Details/{forumOnly}?type=forum-sponsorship"));
+        var nowhere = forumOnly + 1_000_000;   // in neither table: the TV screen (which answers 404)
+        Assert.Equal($"/Admin/TvSponsorship/Details/{nowhere}", await Target($"/Admin/Leads/Details/{nowhere}?type=sponsorship"));
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/Admin/ForumSponsorship/Details/{forumOnly}")).StatusCode);
+        // GET only (security I1): a POST to the old URL is not routed to the redirect.
+        var token = await client.GetTokenAsync(Tv);
+        Assert.NotEqual(HttpStatusCode.Redirect, (await client.PostAsync($"/Admin/Leads/Details/{tvId}?type=sponsorship", Form(token))).StatusCode);
+    }
+
     [Fact] // the old Details with an unknown type stays 404; the old POST actions are gone (the screens post to themselves)
     public async Task Old_inbox_details_of_an_unknown_type_is_404_and_old_posts_change_nothing()
     {

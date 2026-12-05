@@ -100,7 +100,10 @@ public static class LeadInbox
 
     /// <summary>Unread rows per form in one statement (one table per form since F14; each read by its filtered IsRead index).</summary>
     public static Task<UnreadCounts> UnreadAsync(AppDbContext db, CancellationToken ct = default) =>
-        db.Database.SqlQueryRaw<UnreadCounts>(
+        db.Database.SqlQueryRaw<UnreadCounts>(UnreadSql).SingleAsync(ct);
+
+    /// <summary>One COUNT per form table (+ contact messages); a test checks every lead table is in it.</summary>
+    public const string UnreadSql =
             """
             SELECT
               (SELECT COUNT(*) FROM Registrations WHERE IsRead = 0) AS QuickRegistrations,
@@ -115,5 +118,5 @@ public static class LeadInbox
               (SELECT COUNT(*) FROM ForumExhibitBookings WHERE IsRead = 0) AS ForumExhibit,
               (SELECT COUNT(*) FROM ForumPartnerRequests WHERE IsRead = 0) AS ForumPartner,
               (SELECT COUNT(*) FROM ForumStartupApplications WHERE IsRead = 0) AS ForumStartup
-            """).SingleAsync(ct);
+            """;
 }

@@ -164,7 +164,7 @@ public partial class FormsController
                 if (LeadFormChoices.Find(choices.Sectors, id) is not { } sector) return BadChoice(F.Sectors, nameof(input.SectorIds));
                 sectors.Add(sector);
             }
-            if (!Admit(nameof(Join))) return await FullAsync();
+            if (!Admit(nameof(NetworkApplication))) return await FullAsync();   // F14 §9.1: one volume key per table
             data.NetworkApplications.Add(new NetworkApplication
             {
                 FullName = input.FullName!.Trim(),
@@ -190,7 +190,7 @@ public partial class FormsController
             if (input.StageId is not null && stage is null) return BadChoice(F.Stage, nameof(input.StageId));
             var funding = LeadFormChoices.Find(choices.FundingRanges, input.FundingId);
             if (input.FundingId is not null && funding is null) return BadChoice(F.FundingSought, nameof(input.FundingId));
-            if (!Admit(nameof(Join))) return await FullAsync();
+            if (!Admit(nameof(StartupApplication))) return await FullAsync();
             data.StartupApplications.Add(new StartupApplication
             {
                 FullName = input.FullName!.Trim(),
@@ -232,10 +232,12 @@ public partial class FormsController
             if (package is null) return BadChoice(F.Package, nameof(input.PackageId));
         }
 
-        if (!Admit(nameof(Sponsorship))) return await FullAsync();
+        // F14: each unit has its own table (the form and its URL are unchanged; the posted unit picks the table) and its own
+        // volume key (§9.1: one key per table).
+        var forumUnit = input.Unit == SponsorshipEnquiry.Forum;
+        if (!Admit(forumUnit ? nameof(ForumSponsorshipEnquiry) : nameof(SponsorshipEnquiry))) return await FullAsync();
         var now = DateTime.UtcNow;
-        // F14: each unit has its own table (the form and its URL are unchanged; the posted unit picks the table).
-        if (input.Unit == SponsorshipEnquiry.Forum)
+        if (forumUnit)
             data.ForumSponsorshipEnquiries.Add(new ForumSponsorshipEnquiry
             {
                 PackageId = package?.Id,

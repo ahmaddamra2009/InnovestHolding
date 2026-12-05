@@ -24,12 +24,6 @@ public class Registration : IInboxEntry
 
     public InterestOption? InterestOption { get; set; }
 
-    /// <summary>
-    /// The value of the admin inbox's type for this form (F14: the quick registration is the only form that writes this
-    /// table; the Forum registration form writes <see cref="ForumRegistration"/>).
-    /// </summary>
-    public const string Quick = "quick";
-
     /// <summary>Page language the visitor submitted from ("ar" / "en"); written by the server, never bound.</summary>
     [MaxLength(5)]
     public string Culture { get; set; } = "ar";

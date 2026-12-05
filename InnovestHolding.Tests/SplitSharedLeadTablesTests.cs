@@ -270,6 +270,10 @@ public class SplitSharedLeadTablesTests
         { "UPDATE Registrations SET ConsentAt = NULL WHERE Email = 'f2@example.com'", 50104 },                // forum row, required in the new table
         { "UPDATE Registrations SET Kind = 'Forum' WHERE Email = 'f1@example.com'", 50101 },                  // unknown discriminator (case)
         { "UPDATE SponsorshipEnquiries SET Unit = 'radio' WHERE Email = 't1@example.com'", 50101 },
+        // F14 security L1: SQL Server's `=` ignores trailing spaces; DATALENGTH makes «forum » an unknown value.
+        { "UPDATE Registrations SET Kind = 'forum ' WHERE Email = 'f1@example.com'", 50101 },
+        { "UPDATE NetworkApplications SET Kind = 'startup ' WHERE Email = 's1@example.com'", 50101 },
+        { "UPDATE SponsorshipEnquiries SET Unit = 'tv ' WHERE Email = 't1@example.com'", 50101 },
     };
 
     [Theory]
@@ -291,6 +295,73 @@ public class SplitSharedLeadTablesTests
         Assert.Equal(before, (await db.Database.GetAppliedMigrationsAsync()).Last());
         Assert.Equal(rows, await OldTablesAsync(db, columns));
         Assert.Equal(schema, await SchemaAsync(db));
+    }
+
+    /// <summary>
+    /// Runs a probe from a SECOND connection when the migration reaches a given batch: a locking read of each old table
+    /// with a short lock timeout. 1222 = blocked by the migration's lock; 0 = the read went through.
+    /// </summary>
+    private sealed class LockProbe(string connectionString, params string[] markers) : Microsoft.EntityFrameworkCore.Diagnostics.DbCommandInterceptor
+    {
+        public readonly List<string> Results = [];
+        private readonly HashSet<string> done = [];
+
+        private async Task ProbeAsync(System.Data.Common.DbCommand command)
+        {
+            var marker = markers.FirstOrDefault(m => command.CommandText.Contains(m, StringComparison.Ordinal) && !done.Contains(m));
+            if (marker is null) return;
+            done.Add(marker);
+            await using var other = new SqlConnection(connectionString);
+            await other.OpenAsync();
+            foreach (var table in new[] { "Registrations", "NetworkApplications", "SponsorshipEnquiries" })
+            {
+                await using var cmd = other.CreateCommand();
+                cmd.CommandText = $"SET LOCK_TIMEOUT 300; SELECT COUNT(*) FROM [{table}] WITH (READCOMMITTEDLOCK);";
+                try { await cmd.ExecuteScalarAsync(); Results.Add($"{marker}|{table}|0"); }
+                catch (SqlException e) { Results.Add($"{marker}|{table}|{e.Number}"); }
+            }
+        }
+
+        public override async ValueTask<Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int>> NonQueryExecutingAsync(
+            System.Data.Common.DbCommand command, Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result, CancellationToken cancellationToken = default)
+        {
+            await ProbeAsync(command);
+            return result;
+        }
+
+        public override Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> NonQueryExecuting(
+            System.Data.Common.DbCommand command, Microsoft.EntityFrameworkCore.Diagnostics.CommandEventData eventData,
+            Microsoft.EntityFrameworkCore.Diagnostics.InterceptionResult<int> result)
+        {
+            ProbeAsync(command).GetAwaiter().GetResult();
+            return result;
+        }
+    }
+
+    [Fact] // F14 security M1: from the guards to the commit, the old tables cannot be read or written by another connection
+    public async Task Up_locks_the_old_tables_until_commit()
+    {
+        string cs, target;
+        await using (var setup = await AtBeforeAsync())
+        {
+            cs = setup.Database.GetConnectionString()!;
+            target = Ids(setup).Target;
+        }
+        // Two windows of the security review: the move (stash → DELETE) and the scaffold's DropColumn of the discriminator.
+        var probe = new LockProbe(cs, "THROW 50101", "INTO [" + SplitSharedLeadTables.StashPrefix + "ForumRegistrations]", "DROP COLUMN [Kind]");
+        await using var db = new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(cs).AddInterceptors(probe).Options);
+        await db.GetService<IMigrator>().MigrateAsync(target);
+
+        Assert.Equal(9, probe.Results.Count);   // 3 windows × 3 tables (the probe ran at every window)
+        Assert.All(probe.Results, r => Assert.EndsWith("|1222", r));
+        Assert.Equal(target, (await db.Database.GetAppliedMigrationsAsync()).Last());
+        // After commit the tables are free again.
+        await using var after = new SqlConnection(cs);
+        await after.OpenAsync();
+        await using var read = after.CreateCommand();
+        read.CommandText = "SET LOCK_TIMEOUT 300; SELECT COUNT(*) FROM [Registrations] WITH (READCOMMITTEDLOCK);";
+        Assert.Equal(3, (int)(await read.ExecuteScalarAsync())!);
     }
 
     [Fact] // the guards pass on the clean fixture (so the refusals above are about the contamination, not the fixture)

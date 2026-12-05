@@ -47,16 +47,24 @@ public abstract class FormInboxController<T>(AppDbContext db) : AdminControllerB
     /// <summary>The entity property that holds the person's name (the sponsorship enquiries: ContactName).</summary>
     protected virtual string NameProperty => "FullName";
 
+    // The name column, built once per entity type (one screen per table: NameProperty is fixed for a given T).
+    private static Expression<Func<T, string>>? nameColumn;
+    private static Func<T, string>? nameOf;
+
     /// <summary>The name column as an expression on THIS entity's own property (translated to SQL).</summary>
     private Expression<Func<T, string>> NameColumn
     {
         get
         {
+            if (nameColumn is { } cached) return cached;
             var p = Expression.Parameter(typeof(T), "r");
             var prop = typeof(T).GetProperty(NameProperty) ?? throw new InvalidOperationException($"{typeof(T).Name} has no {NameProperty}.");
-            return Expression.Lambda<Func<T, string>>(Expression.Property(p, prop), p);
+            return nameColumn = Expression.Lambda<Func<T, string>>(Expression.Property(p, prop), p);
         }
     }
+
+    /// <summary>The compiled <see cref="NameColumn"/> (detail screen, CSV).</summary>
+    private Func<T, string> NameOf => nameOf ??= NameColumn.Compile();
 
     private static readonly bool HasUtm = typeof(ForumFormEntry).IsAssignableFrom(typeof(T));
     private static readonly bool HasConsent = typeof(IConsentedEntry).IsAssignableFrom(typeof(T));
@@ -65,9 +73,6 @@ public abstract class FormInboxController<T>(AppDbContext db) : AdminControllerB
     protected string Name => ControllerContext.ActionDescriptor.ControllerName;
 
     protected string Title => FormInboxes.Title(Name);
-
-    /// <summary>The list filter; values re-validated on every request (never a URL from the request).</summary>
-    public static InboxFilter Clean(string? read, string? status) => InboxFilter.Parse(read, status);
 
     private static IQueryable<T> Apply(IQueryable<T> query, InboxFilter f)
     {
@@ -79,7 +84,7 @@ public abstract class FormInboxController<T>(AppDbContext db) : AdminControllerB
 
     public async Task<IActionResult> Index(string? read, string? status, int? page)
     {
-        var filter = Clean(read, status);
+        var filter = InboxFilter.Parse(read, status);
         var query = Apply(Set.AsNoTracking(), filter);
         var total = await query.CountAsync();
         var current = PagedListViewModel<InboxRow>.Clamp(page, total, PageSize);
@@ -98,7 +103,7 @@ public abstract class FormInboxController<T>(AppDbContext db) : AdminControllerB
         var entry = await Set.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
         if (entry is null) return NotFound();
         static LeadField F(string label, string? value, bool ltr = false) => new(label, value, ltr);
-        var name = NameColumn.Compile()(entry);
+        var name = NameOf(entry);
         LeadField[] common = [F(NameLabel, name), F(L(MessageKeys.ForumForms.Email), entry.Email, true), F(L(MessageKeys.ForumForms.Phone), entry.Phone, true)];
         LeadField[] utm = entry is ForumFormEntry u
             ?
@@ -109,7 +114,7 @@ public abstract class FormInboxController<T>(AppDbContext db) : AdminControllerB
             : [];
         return View("~/Views/Admin/Inbox/Details.cshtml", new InboxDetailVm(Name, Title, entry.Id, name, entry.IsRead,
             entry.Status, entry.AdminNote, entry.CreatedAt, (entry as IConsentedEntry)?.ConsentAt, HasConsent, entry.Culture,
-            [.. common, .. OwnFields(entry)], utm.Where(x => !string.IsNullOrWhiteSpace(x.Value)).ToList(), Clean(read, status),
+            [.. common, .. OwnFields(entry)], utm.Where(x => !string.IsNullOrWhiteSpace(x.Value)).ToList(), InboxFilter.Parse(read, status),
             page > 1 ? page : null));
     }
 
@@ -121,7 +126,7 @@ public abstract class FormInboxController<T>(AppDbContext db) : AdminControllerB
         if (entry is null) return NotFound();
         entry.IsRead = !entry.IsRead;
         await db.SaveChangesAsync();
-        var back = Clean(read, status);
+        var back = InboxFilter.Parse(read, status);
         return fromDetails ? DetailsRedirect(id, back, page) : RedirectToAction(nameof(Index), back.Route(page));
     }
 
@@ -131,7 +136,7 @@ public abstract class FormInboxController<T>(AppDbContext db) : AdminControllerB
     {
         var entry = await Set.FirstOrDefaultAsync(r => r.Id == input.Id);
         if (entry is null) return NotFound();
-        var back = Clean(input.ListRead, input.ListStatus);
+        var back = InboxFilter.Parse(input.ListRead, input.ListStatus);
         var status = LeadStatuses.Parse(input.Status);
         if (!ModelState.IsValid || status is null)
         {
@@ -153,7 +158,7 @@ public abstract class FormInboxController<T>(AppDbContext db) : AdminControllerB
         Set.Remove(entry);
         await db.SaveChangesAsync();
         TempData["Success"] = L(MessageKeys.Admin.LeadDeleted);
-        return RedirectToAction(nameof(Index), Clean(read, status).Route(page));
+        return RedirectToAction(nameof(Index), InboxFilter.Parse(read, status).Route(page));
     }
 
     /// <summary>
@@ -165,10 +170,10 @@ public abstract class FormInboxController<T>(AppDbContext db) : AdminControllerB
     [HttpGet]
     public async Task Export(string? read, string? status)
     {
-        var filter = Clean(read, status);
+        var filter = InboxFilter.Parse(read, status);
         var rows = Apply(Set.AsNoTracking(), filter).OrderByDescending(r => r.CreatedAt).ThenByDescending(r => r.Id).AsAsyncEnumerable();
         var own = OwnCsv;
-        var name = NameColumn.Compile();
+        var name = NameOf;
         string? Utc(DateTime t) => t.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture);
         var columns = new List<(string Header, Func<T, string?> Value)>
         {

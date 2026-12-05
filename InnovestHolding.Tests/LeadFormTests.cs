@@ -415,6 +415,38 @@ public class LeadFormTests(TestAppFactory f)
         Assert.Equal(HttpStatusCode.OK, (await Post("/forms/opportunity-interest", Base(email))).StatusCode);
     }
 
+    [Fact] // F14 §9.1: one volume window per TABLE — investor vs startup (one Join form), TV vs forum (one sponsorship form)
+    public async Task Each_table_has_its_own_volume_window_even_when_two_tables_share_a_form()
+    {
+        await using var app = f.WithWebHostBuilder(b => b.UseSetting("Security:RateLimit:LeadFormGlobalPermitLimit", "1"));
+        async Task<HttpResponseMessage> Post(string page, string path, (string, string)[] body)
+        {
+            var client = app.CreateClient();
+            client.DefaultRequestHeaders.Add(TestClientIpStartupFilter.Header, NewIp());
+            return await client.PostAsync(path, Form(await client.GetTokenAsync(page), body));
+        }
+        var email = Unique("win") + "@example.com";
+        var stage = (await Group(ContentItemGroups.StartupStages, 0)).ToString();
+        var sector = (await Group(ContentItemGroups.Sectors, 0)).ToString();
+        var type = (await Group(ContentItemGroups.InvestorTypes, 0)).ToString();
+        (string, string)[] investor = [.. Base(email), ("Kind", "investor"), ("Country", "Egypt"), ("InvestorTypeId", type)];
+        (string, string)[] startup = [.. Base(email), ("Kind", "startup"), ("Country", "Egypt"), ("StartupName", "QA"), ("SectorId", sector), ("StageId", stage)];
+        (string, string)[] tv = [.. Base(email), ("CompanyName", "Co"), ("Unit", "tv")];
+        (string, string)[] forum = [.. Base(email), ("CompanyName", "Co"), ("Unit", "forum")];
+
+        Assert.Equal(HttpStatusCode.OK, (await Post("/angel-network/join", "/forms/join", investor)).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Post("/angel-network/join", "/forms/join", investor)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Post("/angel-network/join", "/forms/join", startup)).StatusCode);      // its own window
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Post("/angel-network/join", "/forms/join", startup)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Post("/tv/sponsorship", "/forms/sponsorship", tv)).StatusCode);
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Post("/tv/sponsorship", "/forms/sponsorship", tv)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Post("/tv/sponsorship", "/forms/sponsorship", forum)).StatusCode);     // its own window
+        Assert.Equal(HttpStatusCode.TooManyRequests, (await Post("/tv/sponsorship", "/forms/sponsorship", forum)).StatusCode);
+        Assert.Equal((1, 1, 1, 1), (
+            await f.DbAsync(db => db.NetworkApplications.CountAsync(x => x.Email == email)), await f.DbAsync(db => db.StartupApplications.CountAsync(x => x.Email == email)),
+            await f.DbAsync(db => db.SponsorshipEnquiries.CountAsync(x => x.Email == email)), await f.DbAsync(db => db.ForumSponsorshipEnquiries.CountAsync(x => x.Email == email))));
+    }
+
     [Fact] // C4 M1: a full window names another channel (the admin's contact email) and is logged once, without visitor data
     public async Task A_full_window_names_the_contact_email_and_is_logged_once_without_personal_data()
     {

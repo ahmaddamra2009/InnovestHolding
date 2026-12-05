@@ -304,8 +304,8 @@ global antiforgery filter and the honeypot; every URL of one action shares one r
 
 ### Adding a lead form (PR-C4)
 A lead form is a public POST under `/forms/*` that stores a person's data for the admin inbox. Existing ones:
-`/forms/forum-registration` (extends `Registration`, `Kind = forum`), `/forms/join` (`NetworkApplication`, investor|startup),
-`/forms/sponsorship` (`SponsorshipEnquiry`) and `/forms/opportunity-interest` (`OpportunityInterest`), each also under `/en/forms/...`.
+`/forms/forum-registration` (`ForumRegistration`), `/forms/join` (`NetworkApplication` for investors, `StartupApplication` for startups),
+`/forms/sponsorship` (`SponsorshipEnquiry` for TV, `ForumSponsorshipEnquiry` for the forum) and `/forms/opportunity-interest` (`OpportunityInterest`), each also under `/en/forms/...`.
 Conventions (all in `Controllers/FormsController.Leads.cs`, `FormsController` is `partial`):
 1. **Route:** exact attribute routes only, `[HttpPost("/forms/<name>")]` + `[HttpPost("/en/forms/<name>")]`; never `{id}`, never
    a page URL. Build the action URL in views with `CultureUrls.Form("<name>", english)`.
@@ -320,9 +320,10 @@ Conventions (all in `Controllers/FormsController.Leads.cs`, `FormsController` is
    (`DbLeadReferences`, scoped, always the database: a published AND open opportunity; an active package OF THE POSTED UNIT; any other id answers 400 naming the field). `OpportunityInterests.OpportunityId` and `SponsorshipEnquiries.PackageId` are foreign keys ON DELETE SET NULL (the title snapshot stays); the opportunity page links to `/angel-network/opportunities?opportunity=<id>#interest-section`, which pre-selects it.
 4. **Answer** JSON `{ success, message }` in the page language; a 400 carries `field` (main.js marks it `aria-invalid` and focuses it).
    Store `Culture`, `ConsentAt`, `CreatedAt` (UTC). **Do not log any submitted value** (a test captures the logs and fails on PII).
-5. **Entity + migration:** a table (or columns) with `IsRead`, `Status` (`LeadStatus` int, default 0) and `AdminNote` (nvarchar(2000)) and `CreatedAt` indexes; implement `ILead`; add the type to `LeadInbox`
-   (`Types`, `Query`, `UnreadAsync`), to `LeadsController` (`FindAsync`, `LoadAsync`, `ToggleRead`, `Update`, `Delete`, `Export`; the type must match the row's table, and `FindAsync` is the one lookup every action uses) and add
-   the entity to the content-cache interceptor's `NotContent` list (a lead must not invalidate the site cache).
+5. **Entity + migration:** a table (or columns) with `IsRead`, `Status` (`LeadStatus` int, default 0) and `AdminNote` (nvarchar(2000)) and `CreatedAt` indexes; implement `IInboxEntry` (+ `IConsentedEntry` when it has a consent time); add a `FormInboxController<T>` subclass (own table, own URL `/Admin/<Name>`), an entry in `FormInboxes` and a COUNT subquery in `LeadInbox.UnreadSql` (+ a property in `UnreadCounts`); a reflection test fails when an
+   `ILead` entity has no screen or no count. Implementing `ILead` (through `IInboxEntry`) also keeps the entity out of the
+   content cache's invalidation (`ContentCacheInvalidationInterceptor.IsContent`): a lead must not invalidate the site
+   cache. Give the form a volume key per table (`Admit(nameof(Entity))`).
 6. **View:** a `LeadFormBlock { IsContent = false }` (it does not count as page content, so an otherwise empty page stays
    `noindex`), rendered by `Views/Shared/Blocks/_LeadForm.cshtml` (labels above inputs, required marks, consent, honeypot).
 7. **Texts:** labels in `MessageKeys.Fields`/`Ui` + both resx files; editable texts as `forms`-group keys in `ContentKeys`; the
