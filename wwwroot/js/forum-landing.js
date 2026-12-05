@@ -128,15 +128,17 @@
 
   // #register → the box (the tab stays as it is); #register-{t} → that tab, or the first one when it is unknown or off.
   // Returns true when the hash was ours.
-  var fromHash = function () {
-    var hash = window.location.hash;
+  var openHash = function (hash, smooth) {
     if (hash !== '#register' && hash.indexOf('#register-') !== 0) return false;
     if (tabs.length && hash !== '#register') selectTab(tabFor(hash.slice('#register-'.length)) || tabs[0], false);
     var box = reg.querySelector('.fl-reg-box') || reg;
-    // The target may have been inside a hidden panel when the browser tried to scroll: scroll to the box ourselves.
-    box.scrollIntoView({ block: 'start' });
+    // The target may be inside a hidden panel: scroll to the box ourselves. html's scroll-padding-top and the box's
+    // scroll-margin-top clear the header and the sticky sub-nav.
+    var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    box.scrollIntoView({ block: 'start', behavior: smooth && !reduced ? 'smooth' : 'auto' });
     return true;
   };
+  var fromHash = function () { return openHash(window.location.hash, false); };
 
   if (tabs.length) {
     tablist.hidden = false;
@@ -174,14 +176,22 @@
   if (reg) {
     fromHash();
     window.addEventListener('hashchange', fromHash);
-    // A second click on a link to the hash already in the URL fires no hashchange: handle it here.
+    // In-page links to #register-{t} (hero, cards, sticky bar) are claimed here; #register stays main.js's. The listener
+    // is on the document in the CAPTURE phase, so it runs before any listener on the link itself, whatever the script
+    // order; preventDefault() tells main.js's smooth scroll (which skips a click already handled) to leave it. The
+    // target of #register-{t} sits in a hidden panel until its tab is selected, so neither the browser nor main.js could
+    // scroll to it. The URL gets the hash without a history entry, like a tab click.
     document.addEventListener('click', function (e) {
-      var a = e.target && e.target.closest ? e.target.closest('a[href^="#register"]') : null;
-      if (a && a.getAttribute('href') === window.location.hash) {
-        e.preventDefault();
-        fromHash();
+      if (e.defaultPrevented || e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+      var a = e.target && e.target.closest ? e.target.closest('a[href^="#register-"]') : null;
+      if (!a) return;
+      var hash = a.getAttribute('href');
+      if (!openHash(hash, true)) return;
+      e.preventDefault();
+      if (window.location.hash !== hash && window.history && history.replaceState) {
+        try { history.replaceState(history.state, '', hash); } catch (err) { /* file:// or sandbox */ }
       }
-    });
+    }, true);
   }
 
   // UTM: the first campaign of the session wins; the five values go into the hidden inputs of every register form.

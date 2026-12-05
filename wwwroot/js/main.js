@@ -166,6 +166,9 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   document.querySelectorAll('a[href^="#"]:not(.mobile-dropdown-trigger)').forEach(anchor => {
     anchor.addEventListener('click', function(e) {
+      // A page script that handled the click first (e.g. forum-landing.js for #register-{t}, whose target is in a
+      // hidden tab panel) has called preventDefault(): leave it alone.
+      if (e.defaultPrevented) return;
       const targetId = this.getAttribute('href');
       if (targetId === '#') return;
 

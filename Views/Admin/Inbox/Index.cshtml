@@ -97,7 +97,7 @@
                     <td><span class="lead-status lead-status-@LeadStatuses.Key(item.Status)">@L[LeadStatuses.LabelKey(item.Status)]</span>@if (item.HasNote) { <span class="lead-note-mark" title="توجد ملاحظة داخلية">✎</span> }</td>
                     <td><a href="@baseUrl/Details/@item.Id@(Query(f.Read, f.StatusKey, list.Page))"><strong dir="auto">@item.Name</strong></a></td>
                     <td class="cell-ltr">@item.Email</td>
-                    <td class="cell-ltr">@item.Phone</td>
+                    <td class="cell-ltr cell-phone"><bdi dir="ltr">@item.Phone</bdi></td>
                     <td dir="auto">@item.Summary</td>
                     <td>@(item.Culture == "en" ? "English" : "العربية")</td>
                     <td style="font-size:0.82rem;color:var(--admin-text-muted);">@TimeDisplay.Utc(item.CreatedAt)</td>

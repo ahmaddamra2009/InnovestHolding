@@ -11,6 +11,7 @@ using InnovestHolding.Infrastructure.Site;
 using InnovestHolding.Migrations;
 using InnovestHolding.Models;
 using InnovestHolding.ViewModels.Public;
+using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -861,5 +862,89 @@ public class ForumRegisterFormsTests(TestAppFactory f)
     {
         Assert.Equal(ForumRegisterTabs.All.Select(t => t.Key), ForumLanding.RegisterTabs);
         Assert.Equal(ForumRegisterTabs.All.Select(t => "register-" + t.Key), ForumLanding.LinkAnchors.Where(a => a.StartsWith("register-")));
+    }
+
+    // ── QA round (F13b-QA B2): a body over 32 KB answers 413, not the antiforgery filter's empty 400 ──
+
+    /// <summary>
+    /// TestServer has no request-body limit. This installs what Kestrel does: an IHttpMaxRequestBodySizeFeature (the routing
+    /// middleware writes the endpoint's [RequestSizeLimit] into it) and a body stream that throws Kestrel's
+    /// BadHttpRequestException (413) at the read that crosses that limit.
+    /// </summary>
+    private sealed class KestrelBodyLimitStartupFilter : IStartupFilter
+    {
+        private sealed class Feature : Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature
+        {
+            public bool IsReadOnly => false;
+            public long? MaxRequestBodySize { get; set; } = 30_000_000; // Kestrel's default
+        }
+
+        private sealed class LimitedStream(Stream inner, Feature feature) : Stream
+        {
+            private long _read;
+            private int Count(int n)
+            {
+                _read += n;
+                if (feature.MaxRequestBodySize is { } max && _read > max)
+                    throw new Microsoft.AspNetCore.Http.BadHttpRequestException("Request body too large.", 413);
+                return n;
+            }
+            public override async ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default) => Count(await inner.ReadAsync(buffer, ct));
+            public override async Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct) => Count(await inner.ReadAsync(buffer.AsMemory(offset, count), ct));
+            public override int Read(byte[] buffer, int offset, int count) => Count(inner.Read(buffer, offset, count));
+            public override bool CanRead => true;
+            public override bool CanSeek => false;
+            public override bool CanWrite => false;
+            public override long Length => throw new NotSupportedException();
+            public override long Position { get => throw new NotSupportedException(); set => throw new NotSupportedException(); }
+            public override void Flush() { }
+            public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+            public override void SetLength(long value) => throw new NotSupportedException();
+            public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        }
+
+        public Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> Configure(Action<Microsoft.AspNetCore.Builder.IApplicationBuilder> next) => app =>
+        {
+            app.Use(async (context, nextMiddleware) =>
+            {
+                var feature = new Feature();
+                context.Features.Set<Microsoft.AspNetCore.Http.Features.IHttpMaxRequestBodySizeFeature>(feature);
+                context.Request.Body = new LimitedStream(context.Request.Body, feature);
+                await nextMiddleware();
+            });
+            next(app);
+        };
+    }
+
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task A_body_over_32_KB_answers_413_and_writes_nothing(bool english)
+    {
+        await using var app = f.WithWebHostBuilder(b => b.ConfigureServices(s => s.AddSingleton<IStartupFilter>(new KestrelBodyLimitStartupFilter())));
+        var client = app.CreateClient();
+        client.DefaultRequestHeaders.Add(TestClientIpStartupFilter.Header, NewIp());
+        var token = await client.GetTokenAsync(english ? "/en/angel-network/join" : "/angel-network/join");
+
+        // Over the cap: 413, not JSON (contract §5), so forum-landing.js shows its "too long" message; nothing stored.
+        var big = Unique("big") + "@example.com";
+        var tooLarge = await client.PostAsync(Endpoint(Exhibit, english), Form(token, [.. With(await ValidAsync(Exhibit, big), "Notes", new string('x', 40_000))]));
+        Assert.Equal(HttpStatusCode.RequestEntityTooLarge, tooLarge.StatusCode);
+        Assert.DoesNotContain("application/json", tooLarge.Content.Headers.ContentType?.ToString() ?? "");
+        Assert.Equal(new int[4], await CountsAsync(big));
+
+        // Under the cap, the same pipeline still reads the form after the early read: a too-long field is a JSON field error,
+        var mid = Unique("mid") + "@example.com";
+        var fieldError = await client.PostAsync(Endpoint(Exhibit, english), Form(token, [.. With(await ValidAsync(Exhibit, mid), "Notes", new string('x', 20_000))]));
+        Assert.Equal(HttpStatusCode.BadRequest, fieldError.StatusCode);
+        Assert.Equal("Notes", (await fieldError.JsonAsync()).GetProperty("field").GetString());
+        // a bad token is still the antiforgery 400 (empty body),
+        var badToken = await client.PostAsync(Endpoint(Exhibit, english), Form("not-a-token", [.. await ValidAsync(Exhibit, mid)]));
+        Assert.Equal(HttpStatusCode.BadRequest, badToken.StatusCode);
+        Assert.Empty(await badToken.Content.ReadAsByteArrayAsync());
+        // and a valid body is stored.
+        var ok = await client.PostAsync(Endpoint(Exhibit, english), Form(token, [.. await ValidAsync(Exhibit, mid)]));
+        Assert.Equal(HttpStatusCode.OK, ok.StatusCode);
+        Assert.Equal(Only(Exhibit), await CountsAsync(mid));
     }
 }

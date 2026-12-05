@@ -394,4 +394,27 @@ public class ForumRegisterUiTests(TestAppFactory f)
         // main.js must not bind the register forms (they are not js-ajax-form).
         Assert.Contains("form.js-ajax-form", Asset("js", "main.js"));
     }
+
+    [Fact] // F13b-QA B1: an in-page link to #register-{t} opens its tab even though main.js smooth-scrolls every "#" link
+    public void Register_tab_links_are_claimed_before_main_js_smooth_scroll()
+    {
+        var js = Asset("js", "forum-landing.js");
+        // One document listener in the CAPTURE phase (runs before any listener on the link, whatever the script order) that
+        // selects the tab, scrolls the box, sets the hash and calls preventDefault().
+        var claim = Regex.Match(js, "document\\.addEventListener\\('click', function \\(e\\) \\{(.*?)\\n    \\}, true\\);", RegexOptions.Singleline);
+        Assert.True(claim.Success, "capture-phase click listener not found");
+        var body = claim.Groups[1].Value;
+        Assert.Contains("closest('a[href^=\"#register-\"]')", body);
+        Assert.Contains("openHash(hash, true)", body);
+        Assert.Contains("e.preventDefault()", body);
+        Assert.Contains("history.replaceState(history.state, '', hash)", body);
+        Assert.Matches("var openHash = function \\(hash, smooth\\) \\{[^}]*selectTab\\(tabFor\\(", js);
+        Assert.Contains("box.scrollIntoView({ block: 'start'", js);
+        // main.js's smooth scroll leaves a click a page script has already handled.
+        var main = Asset("js", "main.js");
+        var anchor = main.IndexOf("anchor.addEventListener('click', function(e) {", StringComparison.Ordinal);
+        Assert.True(anchor > 0);
+        var firstStatement = Regex.Match(main[anchor..], "\\{\\s*(?://[^\\n]*\\s*)*([^\\n]*)").Groups[1].Value;
+        Assert.Equal("if (e.defaultPrevented) return;", firstStatement.Trim());
+    }
 }
