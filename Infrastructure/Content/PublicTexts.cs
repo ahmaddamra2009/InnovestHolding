@@ -59,7 +59,7 @@ public static class PublicTexts
             F.StartupName, F.InvestorType, F.TicketSize, F.Sectors, F.Sector, F.FundingSought, F.WebsiteUrl, F.Pitch,
             F.CompanyName, F.Unit, F.Package, F.Opportunity, F.JobTitle, F.Organization, F.LinkedInUrl, F.Stage),
         .. In("messages",
-            M.RegistrationSuccess, M.ContactSuccess, M.ForumRegistrationSuccess, M.JoinSuccess, M.SponsorshipSuccess, M.InterestSuccess,
+            M.RegistrationSuccess, M.ContactSuccess, M.ForumRegistrationSuccess, M.ForumRegisterSuccess, M.JoinSuccess, M.SponsorshipSuccess, M.InterestSuccess,
             M.TooManyRequests, M.LeadFormFull, U.FormGenericError,
             M.Required, M.MaxLength, M.LengthRange, M.Range, M.Email, M.Phone, M.HttpsUrl, M.UnsafeHref, M.InvalidValue,
             M.ValueRequired, M.InvalidValueNoField, M.ValueRequiredNoField, M.InterestInvalid, M.OptionInvalid, M.ConsentRequired),
@@ -71,10 +71,12 @@ public static class PublicTexts
         .. In("badges", U.EventCancelled, U.EventPostponed, U.EventPast, U.OpportunityOpen, U.OpportunityClosed),
         .. In("navigation",
             U.LangSwitchText, U.LangSwitchAria, U.LangDrawerText, U.NavAria, U.MenuAria, U.BreadcrumbAria, U.SubmenuToggle,
-            U.PagerAria, U.PreviousPage, U.NextPage, U.PageOf, U.SkipToContent, U.BackToTop, U.ProfilesAria),
+            U.PagerAria, U.PreviousPage, U.NextPage, U.PageOf, U.SkipToContent, U.BackToTop, U.ProfilesAria,
+            U.LandingNavAria, U.LandingStickyAria),
         .. In("errors", U.NotFoundTitle, U.NotFoundText, M.ErrorTitle, M.ErrorGeneric, M.ErrorReference, M.BackToHome),
         .. In("other", U.Explore, U.ViewAll, U.ViewDetails, U.ExpressInterest, U.SponsorshipPackages,
-            U.EditionMorePhotos, U.EditionPhotosAria),
+            U.EditionMorePhotos, U.EditionPhotosAria,
+            U.CountdownDays, U.CountdownHours, U.CountdownMinutes, U.CountdownSeconds, U.CountdownSr),
     ];
 
     private static readonly Dictionary<string, PublicText> ByKey = All.ToDictionary(t => t.ResxKey, StringComparer.Ordinal);

@@ -89,7 +89,7 @@ public sealed class HomeViewModel
         var news = v.NewsCards(s.News);
         var events = v.EventCards(s.Events.Take(v.Count(ContentKeys.HomeEventsLimit)), now);
         var partners = v.Partners(homeOnly: true);
-        var faqs = v.Faqs();
+        var faqs = v.Faqs(Models.FaqScopes.General);
         var units = v.Cards(PageKeys.Ecosystem, true);
 
         // Content of each section (a list section with no items does not render — today's rule).

@@ -1,4 +1,5 @@
 using InnovestHolding.Data;
+using InnovestHolding.Infrastructure;
 using InnovestHolding.Infrastructure.Content;
 using InnovestHolding.Infrastructure.Localization;
 using InnovestHolding.Infrastructure.Seo;
@@ -18,16 +19,26 @@ public class ContentController : AdminControllerBase
 
     public ContentController(AppDbContext db) => _db = db;
 
-    public async Task<IActionResult> Edit()
+    /// <summary>The editor; <paramref name="group"/> = <see cref="ContentKeys.Landing.Filter"/> shows only the forum landing's
+    /// cards (F13a). Any other value is ignored (all cards).</summary>
+    public async Task<IActionResult> Edit(string? group)
     {
         var rows = await _db.SiteContents.AsNoTracking()
             .ToDictionaryAsync(c => c.SectionKey, c => new BilingualValueInput { Ar = c.ContentAr, En = c.ContentEn });
         var input = new ContentEditInput();
         foreach (var key in ContentKeys.All)
             input.Content[key.Key] = rows.GetValueOrDefault(key.Key) ?? new BilingualValueInput();
+        SetFilter(group);
         await SetPageChoicesAsync();
         return View(ViewPath, input);
     }
+
+    public const string GroupFilterKey = "ContentGroupFilter";
+
+    /// <summary>The only filter value accepted (a whitelist: the value is echoed into links and a hidden field).</summary>
+    private static string? Filter(string? group) => group == ContentKeys.Landing.Filter ? group : null;
+
+    private void SetFilter(string? group) => ViewData[GroupFilterKey] = Filter(group);
 
     public const string SiteImagesKey = "SiteImages";
 
@@ -123,7 +134,7 @@ public class ContentController : AdminControllerBase
     public const string PageChoicesKey = "PageChoices";
 
     [HttpPost]
-    public async Task<IActionResult> Edit(ContentEditInput input)
+    public async Task<IActionResult> Edit(ContentEditInput input, string? group)
     {
         ApplyPickers(input);
 
@@ -138,18 +149,22 @@ public class ContentController : AdminControllerBase
         foreach (var (key, value) in posted)
             Validate(key, value);
 
+        // The stored Arabic values, read at most once for the cross-key checks below (only when one of them applies).
+        Dictionary<string, string>? storedAr = null;
+        async Task<Dictionary<string, string>> StoredAr() =>
+            storedAr ??= await _db.SiteContents.AsNoTracking().ToDictionaryAsync(c => c.SectionKey, c => c.ContentAr);
+
         // An external button target needs its Arabic text (an https address alone would render an empty or a raw-URL
         // button): the text posted with it, else the stored one.
-        var stored0 = posted.Any(p => p.Key.Rule == ContentRule.Link && ContentKeys.IsExternalLink(p.Value.Ar))
-            ? await _db.SiteContents.AsNoTracking().ToDictionaryAsync(c => c.SectionKey, c => c.ContentAr)
-            : null;
         foreach (var (key, value) in posted.Where(p => p.Key.Rule == ContentRule.Link && p.Key.LabelKey is not null))
         {
             if (!ContentKeys.IsExternalLink(value.Ar)) continue;
-            var label = input.Content.TryGetValue(key.LabelKey!, out var l) ? l?.Ar : stored0!.GetValueOrDefault(key.LabelKey!);
+            var label = input.Content.TryGetValue(key.LabelKey!, out var l) ? l?.Ar : (await StoredAr()).GetValueOrDefault(key.LabelKey!);
             if (string.IsNullOrWhiteSpace(label))
                 ModelState.AddModelError($"content[{key.LabelKey}].Ar", L(MessageKeys.Required, ContentKeys.Find(key.LabelKey!)?.Label ?? key.LabelKey!));
         }
+
+        await ValidateLandingAsync(input, posted, StoredAr);
 
         if (!ModelState.IsValid)
         {
@@ -161,6 +176,7 @@ public class ContentController : AdminControllerBase
                 model.Content[key.Key] = stored.GetValueOrDefault(key.Key) ?? new BilingualValueInput();
             foreach (var (key, value) in posted)
                 model.Content[key.Key] = value;
+            SetFilter(group);
             await SetPageChoicesAsync();
             return View(ViewPath, model);
         }
@@ -168,6 +184,7 @@ public class ContentController : AdminControllerBase
         // One query for every row; a registry key missing from the database is created.
         var rows = await _db.SiteContents.ToDictionaryAsync(c => c.SectionKey);
         var now = DateTime.UtcNow;
+        var forumTouched = false;
         foreach (var (key, value) in posted)
         {
             if (!rows.TryGetValue(key.Key, out var row))
@@ -187,13 +204,55 @@ public class ContentController : AdminControllerBase
                 row.ContentAr = ar;
                 row.ContentEn = en;
                 row.UpdatedAt = now;
+                forumTouched |= ContentKeys.IsLandingGroup(key.Group) || key.Group == ContentKeys.ForumGroup;
             }
         }
 
+        // F13a: the forum page's sitemap lastmod follows its texts (same SaveChanges).
+        if (forumTouched) await PageStamps.TouchAsync(_db, PageKeys.Forum);
         await _db.SaveChangesAsync(); // the interceptor invalidates the home-page cache
         TempData["Success"] = L(MessageKeys.Admin.ContentSaved);
-        return RedirectToAction(nameof(Edit));
+        return Filter(group) is { } g ? RedirectToAction(nameof(Edit), new { group = g }) : RedirectToAction(nameof(Edit));
     }
+
+    /// <summary>
+    /// F13a cross-key checks of the landing: the countdown's start and end both set or both empty, end after start
+    /// (posted values, else the stored ones); a button whose target is an external address or an in-page section needs
+    /// its Arabic text (a page target falls back to the page's title).
+    /// </summary>
+    private async Task ValidateLandingAsync(ContentEditInput input, List<(ContentKey Key, BilingualValueInput Value)> posted,
+        Func<Task<Dictionary<string, string>>> storedAr)
+    {
+        var relevant = posted.Any(p => p.Key.Rule is ContentRule.CairoDateTime or ContentRule.LandingLink);
+        if (!relevant) return;
+        var stored = await storedAr();
+        string? Current(string k) => input.Content.TryGetValue(k, out var v) ? v?.Ar : stored.GetValueOrDefault(k);
+
+        var startField = $"content[{ContentKeys.Landing.CountdownStart}].Ar";
+        var endField = $"content[{ContentKeys.Landing.CountdownEnd}].Ar";
+        bool HasError(string field) => ModelState.TryGetValue(field, out var entry) && entry.Errors.Count > 0;
+        if (posted.Any(p => p.Key.Rule == ContentRule.CairoDateTime) && !HasError(startField) && !HasError(endField))
+        {
+            var start = CairoInstant(Current(ContentKeys.Landing.CountdownStart));
+            var end = CairoInstant(Current(ContentKeys.Landing.CountdownEnd));
+            if (start is null != end is null)
+                ModelState.AddModelError(startField, L(MessageKeys.AdminLanding.CountdownBoth));
+            else if (start is { } s && end is { } e && e <= s)
+                ModelState.AddModelError(endField, L(MessageKeys.AdminLanding.CountdownOrder));
+        }
+
+        foreach (var (key, value) in posted.Where(p => p.Key.Rule == ContentRule.LandingLink && p.Key.LabelKey is not null))
+        {
+            var target = value.Ar?.Trim();
+            if (!ContentKeys.IsExternalLink(target) && !ForumLanding.IsAnchorLink(target)) continue;
+            if (string.IsNullOrWhiteSpace(Current(key.LabelKey!)))
+                ModelState.AddModelError($"content[{key.LabelKey}].Ar", L(MessageKeys.AdminLanding.ButtonLabelRequired));
+        }
+    }
+
+    /// <summary>A countdown field as posted (datetime-local, Cairo time) or as stored (UTC "…Z"); null when empty or invalid.</summary>
+    private static DateTime? CairoInstant(string? value) =>
+        string.IsNullOrWhiteSpace(value) ? null : CairoTime.ParseLocalInput(value) ?? CairoTime.ParseStored(value);
 
     /// <summary>The form field of a link's external address (shown beside the page picker).</summary>
     public static string ExternalField(string key) => $"external[{key}]";
@@ -212,7 +271,7 @@ public class ContentController : AdminControllerBase
         if (form is null) return;
         foreach (var key in ContentKeys.All)
         {
-            if (key.Rule == ContentRule.Link && input.Content.TryGetValue(key.Key, out var v) && v?.Ar?.Trim() == ContentKeys.ExternalLinkChoice)
+            if ((key.Rule is ContentRule.Link or ContentRule.LandingLink) && input.Content.TryGetValue(key.Key, out var v) && v?.Ar?.Trim() == ContentKeys.ExternalLinkChoice)
                 v.Ar = form[ExternalField(key.Key)].ToString();
             else if (key.Rule == ContentRule.PageKeyList && form.ContainsKey(PageListMarker(key.Key)))
             {
@@ -230,6 +289,9 @@ public class ContentController : AdminControllerBase
         if (string.IsNullOrWhiteSpace(value)) return null;
         var v = value.Trim().Replace("\r\n", "\n").Replace('\r', '\n'); // one line-break form: LF
         if (key.Rule == ContentRule.CountryCode && ContactFormats.CountryCode(v) is { } country) return country; // eg → EG
+        // Cairo wall-clock time typed by the admin → the stored UTC text (a stored value posted back stays as it is).
+        if (key.Rule == ContentRule.CairoDateTime && CairoInstant(v) is { } utc)
+            return utc.ToString(CairoTime.StoredFormat, System.Globalization.CultureInfo.InvariantCulture);
         return key.Rule == ContentRule.BaseUrl && SiteUrl.TryNormalize(v, out var normalized) ? normalized : v;
     }
 
@@ -252,6 +314,11 @@ public class ContentController : AdminControllerBase
             Check(value.En, $"content[{key.Key}].En", label + " (EN)");
 
         if (string.IsNullOrWhiteSpace(value.Ar)) return;
+        if (key.Rule == ContentRule.CairoDateTime && CairoTime.Zone is null)
+        {
+            ModelState.AddModelError(arField, L(MessageKeys.AdminLanding.CairoZoneMissing));
+            return;
+        }
         var ok = key.Rule switch
         {
             ContentRule.HttpsUrl => SiteUrl.IsHttpsUrl(value.Ar),
@@ -260,6 +327,8 @@ public class ContentController : AdminControllerBase
             ContentRule.Count => ContentKeys.ParseCount(value.Ar.Trim(), 0, key.CountMax) > 0,
             ContentRule.PageKey => SiteRoutes.IsKey(value.Ar.Trim()),
             ContentRule.Link => ContentKeys.IsLink(value.Ar),
+            ContentRule.LandingLink => ContentKeys.IsLandingLink(value.Ar),
+            ContentRule.CairoDateTime => CairoInstant(value.Ar) is not null,
             ContentRule.IconKey => Icons.IsKnown(value.Ar.Trim()),
             ContentRule.PageKeyList => ContentKeys.PageList(value.Ar) is { Count: >= 1 and <= ContentKeys.MaxPageList } list
                                        && list.All(SiteRoutes.IsKey) && list.Distinct(StringComparer.Ordinal).Count() == list.Count,
@@ -267,6 +336,8 @@ public class ContentController : AdminControllerBase
             ContentRule.UtcOffset => EventDates.TryParseOffset(value.Ar.Trim(), out _),
             ContentRule.Phone => ContactFormats.IsPhone(value.Ar),
             ContentRule.CountryCode => ContactFormats.CountryCode(value.Ar) is not null,
+            ContentRule.Email => ContactFormats.IsEmail(value.Ar.Trim()),
+            ContentRule.Switch => value.Ar.Trim() is ContentKeys.Register.On or ContentKeys.Register.Off,
             _ => true
         };
         if (!ok)
@@ -276,11 +347,17 @@ public class ContentController : AdminControllerBase
                 ContentRule.BaseUrl => L(MessageKeys.BaseUrl),
                 ContentRule.SitePath => L(MessageKeys.SitePath, label),
                 ContentRule.Count => L(MessageKeys.Range, label, 1, key.CountMax),
-                ContentRule.PageKey or ContentRule.Digits or ContentRule.IconKey or ContentRule.PageKeyList => L(MessageKeys.InvalidValue, label),
+                ContentRule.PageKey or ContentRule.Digits or ContentRule.IconKey or ContentRule.PageKeyList or ContentRule.Switch
+                    => L(MessageKeys.InvalidValue, label),
                 ContentRule.Link => L(MessageKeys.HttpsUrl, label),
+                ContentRule.LandingLink => L(MessageKeys.AdminLanding.LinkInvalid, label),
+                ContentRule.CairoDateTime => CairoTime.IsOutOfRange(value.Ar)
+                    ? L(MessageKeys.AdminLanding.CairoTimeOutOfRange, label, CairoTime.MinYear, CairoTime.MaxYear)
+                    : L(MessageKeys.AdminLanding.CairoTimeInvalid, label),
                 ContentRule.UtcOffset => L(MessageKeys.UtcOffset),
                 ContentRule.Phone => L(MessageKeys.ContentPhone, label),
                 ContentRule.CountryCode => L(MessageKeys.ContentCountryCode, label),
+                ContentRule.Email => L(MessageKeys.ContentEmail, label),
                 _ => L(MessageKeys.HttpsUrl, label)
             };
             ModelState.AddModelError(arField, message);

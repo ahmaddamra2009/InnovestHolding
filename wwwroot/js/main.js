@@ -166,13 +166,19 @@ document.addEventListener('DOMContentLoaded', () => {
   // ==========================================
   document.querySelectorAll('a[href^="#"]:not(.mobile-dropdown-trigger)').forEach(anchor => {
     anchor.addEventListener('click', function(e) {
+      // A page script that handled the click first (e.g. forum-landing.js for #register-{t}, whose target is in a
+      // hidden tab panel) has called preventDefault(): leave it alone.
+      if (e.defaultPrevented) return;
       const targetId = this.getAttribute('href');
       if (targetId === '#') return;
 
       e.preventDefault();
       const target = document.querySelector(targetId);
       if (target) {
-        const headerOffset = parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 80;
+        // F13a: the forum landing's sticky section sub-nav sits under the header too.
+        const subnav = document.querySelector('.fl-subnav');
+        const headerOffset = (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 80)
+          + (subnav ? subnav.offsetHeight : 0);
         const elementPosition = target.getBoundingClientRect().top;
         const offsetPosition = elementPosition + window.scrollY - headerOffset;
 

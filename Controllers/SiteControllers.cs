@@ -66,7 +66,7 @@ public class SitePagesController : PublicControllerBase
     public async Task<IActionResult> Contact()
     {
         var v = await ViewsAsync();
-        var faqs = v.Faqs();
+        var faqs = v.Faqs(Models.FaqScopes.General);
         return Page(PageKeys.Contact, v,
         [
             // The page intro already introduces the channels: the block repeats only the details.
@@ -94,11 +94,14 @@ public class ForumController(AppDbContext db, TimeProvider time) : PublicControl
     public async Task<IActionResult> Index()
     {
         var v = await ViewsAsync();
-        var events = v.EventCards(v.Snapshot.Events.Take(v.Count(ContentKeys.ForumEventsLimit)), time.GetUtcNow());
+        var now = time.GetUtcNow();
+        var events = v.EventCards(v.Snapshot.Events.Take(v.Count(ContentKeys.ForumEventsLimit)), now);
         // Every section is a hideable, movable PageSections block (order: PageSectionRegistry.Arrange); an empty one renders
-        // nothing.
+        // nothing. F13a: the landing's sections (SiteViews.ForumLandingBlocks) + the legacy ones (most hidden by the
+        // migration AddForumLanding; patronage, editions and contact stay visible), rendered by Views/Site/ForumLanding.
         return Page(PageKeys.Forum, v,
         [
+            .. v.ForumLandingBlocks(now),
             ("about", v.ForumAbout()),
             ("units", new CardsBlock(LText.Empty, LText.Empty, v.Cards(PageKeys.Forum, false), false)),
             ("figures", v.Figures(C.ForumFigures)),
@@ -111,9 +114,9 @@ public class ForumController(AppDbContext db, TimeProvider time) : PublicControl
             ("events", events.Count == 0 ? null : new EventsBlock(events, null, v.PageLink(PageKeys.ForumEvents))),
             ("editions", v.EditionsTeaser()),
             ("patronage", v.Patronage()),
-            ("contact", v.ForumContact()),
+            ("contact", v.ForumContact(Ui(MessageKeys.Ui.ContactEmail))),
             ("cta_band", v.CtaBand()),
-        ]);
+        ], landing: true);
     }
 
     [AcceptVerbs("GET", "HEAD")]
@@ -336,7 +339,7 @@ public class ForumController(AppDbContext db, TimeProvider time) : PublicControl
         return Page(PageKeys.ForumRegistration, v,
         [
             ("form", new LeadFormBlock(v.ForumRegistrationForm(events, v.Content.Text("cta_register")))),
-            ("contact", v.ForumContact()),
+            ("contact", v.ForumContact(Ui(MessageKeys.Ui.ContactEmail))),
         ]);
     }
 

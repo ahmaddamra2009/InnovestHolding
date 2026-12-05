@@ -1,0 +1,89 @@
+@model ForumHeroBlock
+@using InnovestHolding.Infrastructure.Site
+@* F13a: the hero — breadcrumb, kicker, the page's only <h1> (the page title), tagline, the page intro as lead, date chips,
+   buttons (the first is the primary) and the countdown card. The countdown's state and numbers are rendered by the
+   server for this request (no "--" flash, works without JS); forum-landing.js continues from data-start / data-end. *@
+@{
+    var title = (LText)ViewData["LandingTitle"]!;
+    var intro = (LText)ViewData["LandingIntro"]!;
+    var crumbs = ((ShellVm)ViewData["Shell"]!).Breadcrumbs;
+    var c = Model.Countdown;
+    var state = c.State;
+}
+<section id="top" class="fl-hero" aria-labelledby="fl-title">
+  <div class="container fl-hero-grid">
+    <div class="fl-hero-text">
+      <partial name="~/Views/Site/_Breadcrumb.cshtml" model="crumbs" />
+      @if (!Model.Kicker.IsEmpty)
+      {
+        <p class="fl-hero-kicker" lang="@Model.Kicker.Lang" dir="@Model.Kicker.Dir">@Model.Kicker</p>
+      }
+      <h1 class="fl-hero-title" id="fl-title" lang="@title.Lang" dir="@title.Dir">@title</h1>
+      @if (!Model.Tagline.IsEmpty)
+      {
+        <p class="fl-hero-tagline" lang="@Model.Tagline.Lang" dir="@Model.Tagline.Dir">@Model.Tagline</p>
+      }
+      @if (!intro.IsEmpty)
+      {
+        <p class="fl-hero-desc" lang="@intro.Lang" dir="@intro.Dir">@intro</p>
+      }
+      @if (Model.Chips.Count > 0)
+      {
+        <ul class="fl-chips">
+          @foreach (var chip in Model.Chips)
+          {
+            <li class="fl-chip">
+              @if (!chip.Date.IsEmpty) { <b lang="@chip.Date.Lang" dir="@chip.Date.Dir">@chip.Date</b> }
+              @if (!chip.Place.IsEmpty) { <span lang="@chip.Place.Lang" dir="@chip.Place.Dir">@chip.Place</span> }
+            </li>
+          }
+        </ul>
+      }
+      @if (Model.Ctas.Count > 0)
+      {
+        <div class="fl-ctas">
+          @for (var i = 0; i < Model.Ctas.Count; i++)
+          {
+            var cta = Model.Ctas[i];
+            <a class="fl-btn @(i == 0 ? "fl-btn--gold" : "fl-btn--ghost")" href="@cta.Href" rel="@cta.Rel" target="@(cta.External ? "_blank" : null)" lang="@cta.Title.Lang" dir="@cta.Title.Dir">@cta.Title@if (cta.External) {<span class="visually-hidden"> @L[K.Ui.OpensInNewTab]</span>}</a>
+          }
+        </div>
+      }
+    </div>
+    <div class="fl-hero-card">
+      <img class="fl-hero-logo" src="@Model.LogoSrc" width="@Model.LogoWidth" height="@Model.LogoHeight" alt="@Model.LogoAlt" lang="@Model.LogoAlt.Lang">
+      <div class="fl-count" role="@(state == CountdownState.Off ? null : "timer")" aria-live="off" data-state="@c.StateName" data-start="@c.StartUtc" data-end="@c.EndUtc"
+           data-sr="@(state == CountdownState.Off ? null : L[K.Ui.CountdownSr, "{0}", "{1}"].Value)">
+        @if (state != CountdownState.Off && !c.Label.IsEmpty)
+        {
+          <p class="fl-count-label" lang="@c.Label.Lang" dir="@c.Label.Dir">@c.Label</p>
+        }
+        @if (state != CountdownState.Off)
+        {
+          <div class="fl-count-cells" hidden="@(state != CountdownState.Before)">
+            <div class="fl-cell"><b dir="ltr" data-cd="d">@c.Days</b><span>@L[K.Ui.CountdownDays]</span></div>
+            <div class="fl-cell"><b dir="ltr" data-cd="h">@ForumLanding.Two(c.Hours)</b><span>@L[K.Ui.CountdownHours]</span></div>
+            <div class="fl-cell"><b dir="ltr" data-cd="m">@ForumLanding.Two(c.Minutes)</b><span>@L[K.Ui.CountdownMinutes]</span></div>
+            <div class="fl-cell"><b dir="ltr" data-cd="s">@ForumLanding.Two(c.Seconds)</b><span>@L[K.Ui.CountdownSeconds]</span></div>
+          </div>
+          <p class="fl-count-live" hidden="@(state != CountdownState.Live)" lang="@c.Live.Lang" dir="@c.Live.Dir">@c.Live</p>
+          <p class="fl-count-after" hidden="@(state != CountdownState.After)" lang="@c.After.Lang" dir="@c.After.Dir">@c.After</p>
+        }
+        @if (!c.Note.IsEmpty)
+        {
+          <p class="fl-count-note" lang="@c.Note.Lang" dir="@c.Note.Dir">
+            @if (c.StartLocal is not null) { <time datetime="@c.StartLocal">@c.Note</time> } else { @c.Note }
+          </p>
+        }
+        @if (state == CountdownState.Before)
+        {
+          <p class="visually-hidden fl-count-sr" aria-live="polite">@L[K.Ui.CountdownSr, c.Days.ToString(System.Globalization.CultureInfo.InvariantCulture), c.Hours.ToString(System.Globalization.CultureInfo.InvariantCulture)]</p>
+        }
+        else if (state != CountdownState.Off)
+        {
+          <p class="visually-hidden fl-count-sr" aria-live="polite"></p>
+        }
+      </div>
+    </div>
+  </div>
+</section>

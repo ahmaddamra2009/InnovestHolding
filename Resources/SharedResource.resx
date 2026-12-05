@@ -381,4 +381,94 @@
   <data name="Admin_EditionPhotoDeleted" xml:space="preserve"><value>تم حذف الصورة</value></data>
   <data name="Admin_EditionPhotoRequired" xml:space="preserve"><value>اختر صورة لرفعها</value></data>
   <data name="Admin_EditionPhotoLimit" xml:space="preserve"><value>بلغت هذه النسخة الحد الأقصى ({0} صورة). احذف صورة قبل إضافة غيرها.</value></data>
+  <data name="Ui_LandingNavAria" xml:space="preserve"><value>أقسام الصفحة</value></data>
+  <data name="Ui_LandingStickyAria" xml:space="preserve"><value>التسجيل في المنتدى</value></data>
+  <data name="Ui_CountdownDays" xml:space="preserve"><value>يوم</value></data>
+  <data name="Ui_CountdownHours" xml:space="preserve"><value>ساعة</value></data>
+  <data name="Ui_CountdownMinutes" xml:space="preserve"><value>دقيقة</value></data>
+  <data name="Ui_CountdownSeconds" xml:space="preserve"><value>ثانية</value></data>
+  <data name="Ui_CountdownSr" xml:space="preserve"><value>متبقٍ {0} يوماً و{1} ساعة على الافتتاح</value></data>
+  <data name="Admin_LandingCairoTimeInvalid" xml:space="preserve"><value>«{0}»: أدخل تاريخاً ووقتاً صحيحين بتوقيت القاهرة (هذا الوقت غير موجود في القاهرة بسبب التوقيت الصيفي، أو الصيغة غير صحيحة).</value></data>
+  <data name="Admin_LandingCairoZoneMissing" xml:space="preserve"><value>لا يعرف الخادم منطقة توقيت القاهرة، فلا يمكن حفظ مواعيد العدّاد. أبلغ المسؤول التقني.</value></data>
+  <data name="Admin_LandingCountdownBoth" xml:space="preserve"><value>العدّاد: أدخل البداية والنهاية معاً، أو اتركهما فارغين معاً لإخفاء العدّاد.</value></data>
+  <data name="Admin_LandingCountdownOrder" xml:space="preserve"><value>العدّاد: يجب أن تكون النهاية بعد البداية.</value></data>
+  <data name="Admin_LandingLinkInvalid" xml:space="preserve"><value>«{0}»: اختر صفحة من الموقع، أو رابطاً يبدأ بـ https://، أو قسماً من صفحة المنتدى (#about، #program، #exhibit، #startups، #partners، #faq، #venues، #register…).</value></data>
+  <data name="Admin_LandingMapLinkInvalid" xml:space="preserve"><value>رابط الخريطة يجب أن يبدأ بـ https:// وألا يحتوي على مسافات.</value></data>
+  <data name="Admin_LandingButtonLabelRequired" xml:space="preserve"><value>أدخل نص الزر بالعربية عندما تحدد وجهته.</value></data>
+  <data name="Admin_LandingFaqScopeInvalid" xml:space="preserve"><value>اختر مكان ظهور السؤال من القائمة.</value></data>
+  <data name="Admin_LandingToneInvalid" xml:space="preserve"><value>اختر نمط الباقة من القائمة.</value></data>
+  <data name="Field_Kicker" xml:space="preserve"><value>السطر العلوي</value></data>
+  <data name="Field_KickerEn" xml:space="preserve"><value>السطر العلوي (الإنجليزية)</value></data>
+  <data name="Field_Tag" xml:space="preserve"><value>الوسم</value></data>
+  <data name="Field_TagEn" xml:space="preserve"><value>الوسم (الإنجليزية)</value></data>
+  <data name="Field_LandingLink" xml:space="preserve"><value>الرابط / وجهة الزر</value></data>
+  <data name="Field_LinkTarget" xml:space="preserve"><value>وجهة الزر</value></data>
+  <data name="Field_LinkLabel" xml:space="preserve"><value>نص الزر</value></data>
+  <data name="Field_LinkLabelEn" xml:space="preserve"><value>نص الزر (الإنجليزية)</value></data>
+  <data name="Field_HideAfter" xml:space="preserve"><value>يختفي بعد</value></data>
+  <data name="Field_Badge" xml:space="preserve"><value>الشارة</value></data>
+  <data name="Field_BadgeEn" xml:space="preserve"><value>الشارة (الإنجليزية)</value></data>
+  <data name="Field_Locality" xml:space="preserve"><value>المدينة</value></data>
+  <data name="Field_LocalityEn" xml:space="preserve"><value>المدينة (الإنجليزية)</value></data>
+  <data name="Field_CountryCode" xml:space="preserve"><value>رمز الدولة</value></data>
+  <data name="Msg_ContentEmail" xml:space="preserve"><value>حقل {0}: بريد إلكتروني غير صالح (مثل info@example.com، بلا مسافات)</value></data>
+  <data name="Admin_LandingCairoTimeOutOfRange" xml:space="preserve"><value>«{0}»: اختر موعداً بين عامي {1} و{2} (بتوقيت القاهرة).</value></data>
+  <!-- F13b: forum register forms -->
+  <data name="Msg_ForumRegisterSuccess" xml:space="preserve"><value>تم استلام طلبك بنجاح. سيتواصل معك فريق المنتدى قريباً.</value></data>
+  <data name="ForumForm_AttendName" xml:space="preserve"><value>الاسم بالكامل</value></data>
+  <data name="ForumForm_AttendOrganization" xml:space="preserve"><value>الجهة / الشركة</value></data>
+  <data name="ForumForm_JobTitle" xml:space="preserve"><value>المسمى الوظيفي</value></data>
+  <data name="ForumForm_Role" xml:space="preserve"><value>الصفة</value></data>
+  <data name="ForumForm_Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
+  <data name="ForumForm_PhoneWhatsapp" xml:space="preserve"><value>رقم الموبايل (واتساب)</value></data>
+  <data name="ForumForm_Phone" xml:space="preserve"><value>رقم الموبايل</value></data>
+  <data name="ForumForm_Country" xml:space="preserve"><value>الدولة</value></data>
+  <data name="ForumForm_Days" xml:space="preserve"><value>الأيام</value></data>
+  <data name="ForumForm_ExhibitOrganization" xml:space="preserve"><value>اسم الشركة / الجهة</value></data>
+  <data name="ForumForm_Sector" xml:space="preserve"><value>القطاع</value></data>
+  <data name="ForumForm_ContactName" xml:space="preserve"><value>اسم مسؤول التواصل</value></data>
+  <data name="ForumForm_BoothType" xml:space="preserve"><value>نوع الجناح</value></data>
+  <data name="ForumForm_Notes" xml:space="preserve"><value>ملاحظات (مساحة مطلوبة، متطلبات خاصة)</value></data>
+  <data name="ForumForm_PartnerOrganization" xml:space="preserve"><value>اسم الجهة</value></data>
+  <data name="ForumForm_PartnershipType" xml:space="preserve"><value>نوع الشراكة</value></data>
+  <data name="ForumForm_PartnerName" xml:space="preserve"><value>الاسم</value></data>
+  <data name="ForumForm_Goals" xml:space="preserve"><value>ما الذي تودون تحقيقه من الشراكة؟</value></data>
+  <data name="ForumForm_StartupName" xml:space="preserve"><value>اسم الشركة الناشئة</value></data>
+  <data name="ForumForm_FounderName" xml:space="preserve"><value>اسم المؤسس</value></data>
+  <data name="ForumForm_Stage" xml:space="preserve"><value>المرحلة</value></data>
+  <data name="ForumForm_Website" xml:space="preserve"><value>الموقع أو رابط العرض التقديمي</value></data>
+  <data name="ForumForm_Pitch" xml:space="preserve"><value>نبذة عن المشروع (3 أسطر)</value></data>
+  <data name="ForumForm_RequiredSr" xml:space="preserve"><value>(مطلوب)</value></data>
+  <data name="ForumForm_ErrorSummary" xml:space="preserve"><value>من فضلك أكمل الحقول المطلوبة بشكل صحيح.</value></data>
+  <data name="ForumForm_SendError" xml:space="preserve"><value>تعذّر الإرسال الآن. حاول مرة أخرى أو راسلنا على {0}</value></data>
+  <data name="ForumForm_SendErrorNoEmail" xml:space="preserve"><value>تعذّر الإرسال الآن. حاول مرة أخرى.</value></data>
+  <data name="Admin_CsvOrganization" xml:space="preserve"><value>الجهة</value></data>
+  <data name="Admin_CsvJobTitle" xml:space="preserve"><value>المسمى الوظيفي</value></data>
+  <data name="Admin_CsvRole" xml:space="preserve"><value>الصفة</value></data>
+  <data name="Admin_CsvDays" xml:space="preserve"><value>الأيام</value></data>
+  <data name="Admin_CsvCountry" xml:space="preserve"><value>الدولة</value></data>
+  <data name="Admin_CsvSector" xml:space="preserve"><value>القطاع</value></data>
+  <data name="Admin_CsvBoothType" xml:space="preserve"><value>نوع الجناح</value></data>
+  <data name="Admin_CsvNotes" xml:space="preserve"><value>ملاحظات</value></data>
+  <data name="Admin_CsvPartnershipType" xml:space="preserve"><value>نوع الشراكة</value></data>
+  <data name="Admin_CsvGoals" xml:space="preserve"><value>أهداف الشراكة</value></data>
+  <data name="Admin_CsvStartupName" xml:space="preserve"><value>اسم الشركة الناشئة</value></data>
+  <data name="Admin_CsvStage" xml:space="preserve"><value>المرحلة</value></data>
+  <data name="Admin_CsvWebsite" xml:space="preserve"><value>الموقع / العرض التقديمي</value></data>
+  <data name="Admin_CsvPitch" xml:space="preserve"><value>النبذة</value></data>
+  <data name="Admin_CsvConsentAt" xml:space="preserve"><value>وقت الموافقة (UTC)</value></data>
+  <data name="Admin_CsvUtmSource" xml:space="preserve"><value>utm_source</value></data>
+  <data name="Admin_CsvUtmMedium" xml:space="preserve"><value>utm_medium</value></data>
+  <data name="Admin_CsvUtmCampaign" xml:space="preserve"><value>utm_campaign</value></data>
+  <data name="Admin_CsvUtmTerm" xml:space="preserve"><value>utm_term</value></data>
+  <data name="Admin_CsvUtmContent" xml:space="preserve"><value>utm_content</value></data>
+  <!-- F13b register forms: client-only messages -->
+  <data name="ForumUi_TooLarge" xml:space="preserve"><value>النموذج أطول من المسموح. اختصر الحقول الطويلة ثم أعد الإرسال.</value></data>
+  <data name="ForumUi_Expired" xml:space="preserve"><value>انتهت صلاحية الصفحة. انسخ ما كتبته، ثم أعد تحميل الصفحة وأرسل مرة أخرى.</value></data>
+  <!-- F13b register section: the texts shown when the admin leaves the section title or a tab's title and label empty -->
+  <data name="ForumUi_RegisterTitle" xml:space="preserve"><value>التسجيل في المنتدى</value></data>
+  <data name="ForumUi_TabAttend" xml:space="preserve"><value>الحضور</value></data>
+  <data name="ForumUi_TabExhibit" xml:space="preserve"><value>المعرض</value></data>
+  <data name="ForumUi_TabPartner" xml:space="preserve"><value>الشراكات</value></data>
+  <data name="ForumUi_TabStartup" xml:space="preserve"><value>الشركات الناشئة</value></data>
 </root>

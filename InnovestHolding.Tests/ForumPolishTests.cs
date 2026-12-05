@@ -128,20 +128,30 @@ public class ForumPolishTests(TestAppFactory f)
         var figures = await f.DbAsync(db => db.ContentItems.Where(i => i.Group == ContentItemGroups.ForumFigures)
             .OrderBy(i => i.SortOrder).Select(i => i.TextAr).ToListAsync());
         Assert.Equal(["2000+", "459", "300+", "58+", "420 مليون", "50"], figures);
-        var hub = await f.NewClient().GetStringAsync("/forum");
-        // Razor encodes "+" as &#x2B;.
-        Assert.Matches("<bdi>2000(\\+|&#x2B;)</bdi>", hub);
-        Assert.DoesNotMatch("<bdi>(\\+|&#x2B;)2000</bdi>", hub);
+        // F13a: the legacy figures block is hidden by AddForumLanding; shown here in its pre-landing layout.
+        await f.WithForumLegacyLayoutAsync(async () =>
+        {
+            var hub = await f.NewClient().GetStringAsync("/forum");
+            // Razor encodes "+" as &#x2B;.
+            Assert.Matches("<bdi>2000(\\+|&#x2B;)</bdi>", hub);
+            Assert.DoesNotMatch("<bdi>(\\+|&#x2B;)2000</bdi>", hub);
+        });
     }
 
     [Fact] // O1/O2 — the home forum card and the hub's English title use the forum's full name (fresh install = seeder)
     public async Task Forum_full_name_on_the_home_card_and_the_hub_title()
     {
         var home = await f.NewClient().GetStringAsync("/");
-        Assert.Contains(AddForumContent.ForumFullNameAr, home);
-        Assert.DoesNotContain("منتدى الابتكار والاستثمار العربي", home);
-        Assert.Contains(AddForumContent.ForumFullNameEn, await f.NewClient().GetStringAsync("/en"));
-        Assert.Contains("<title>" + System.Net.WebUtility.HtmlEncode(AddForumContent.HubMetaTitleEn) + " | ", await f.NewClient().GetStringAsync("/en/forum"));
+        // Anas 2026-12-05 (AddForumLanding): the official Arabic spelling has no hamza; the landing writes its own meta title.
+        Assert.Contains(AddForumLanding.ForumNameAr, home);
+        Assert.DoesNotContain(AddForumLanding.OldForumNameAr, home);
+        // English (Anas 2026-12-05): AddForumContent's frozen name is renamed by AddForumLanding; only the new one shows.
+        var en = System.Net.WebUtility.HtmlDecode(await f.NewClient().GetStringAsync("/en"));
+        Assert.Contains(ForumNames.En, en);
+        Assert.DoesNotContain(AddForumContent.ForumFullNameEn, en);
+        // The landing's own meta title; the " | site" suffix is left out when it would pass 60 characters (SeoBuilder.FullTitle).
+        Assert.Contains("<title>" + System.Net.WebUtility.HtmlEncode(AddForumLanding.PageTexts.Single(p => p.Column == "MetaTitleEn").Value) + "</title>",
+            await f.NewClient().GetStringAsync("/en/forum"));
     }
 
     [Fact] // O1/O2 in the migration: a seeded value is renamed, an admin's edit is never overwritten, Down restores

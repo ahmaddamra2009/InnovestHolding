@@ -80,7 +80,10 @@ public class LeadInboxTests(TestAppFactory f)
         Assert.Contains(email, list);
         Assert.Contains("<time class=\"utc-time\" datetime=\"", list);
         Assert.DoesNotContain(email, await client.GetStringAsync("/Admin/Leads?type=investor"));
-        Assert.Contains(email, await client.GetStringAsync("/Admin/Leads"));            // the unified list
+        // F13b (Anas: every form its own screen): no all-forms list any more — the bare inbox goes to the dashboard.
+        var bare = await client.GetAsync("/Admin/Leads");
+        Assert.Equal(HttpStatusCode.Redirect, bare.StatusCode);
+        Assert.Equal("/Admin", bare.Headers.Location!.OriginalString);
         Assert.DoesNotContain(email, await client.GetStringAsync("/Admin/Leads?type=sponsorship&read=read"));
 
         var detail = await client.GetStringAsync($"/Admin/Leads/Details/{id}?type=sponsorship");
@@ -118,10 +121,10 @@ public class LeadInboxTests(TestAppFactory f)
             return await db.SaveChangesAsync();
         });
         var client = await f.SignedInClientAsync();
-        // F11: the old mixed «التسجيلات» screen sends an old bookmark to all the forms' leads.
+        // F11: the old mixed «التسجيلات» screen sends an old bookmark away; F13b: to the dashboard (no all-forms list).
         var old = await client.GetAsync("/Admin/Registrations");
         Assert.Equal(HttpStatusCode.Redirect, old.StatusCode);
-        Assert.Equal("/Admin/Leads", old.Headers.Location!.OriginalString);
+        Assert.Equal("/Admin", old.Headers.Location!.OriginalString);
         Assert.Contains(quick, await client.GetStringAsync("/Admin/Leads?type=quick"));
         Assert.DoesNotContain(forum, await client.GetStringAsync("/Admin/Leads?type=quick"));
         Assert.Contains(forum, await client.GetStringAsync("/Admin/Leads?type=forum"));
@@ -137,7 +140,11 @@ public class LeadInboxTests(TestAppFactory f)
         Assert.Equal(await f.DbAsync(db => db.Registrations.CountAsync(s => !s.IsRead && s.Kind == "quick")), counts.Quick);
         Assert.Equal(await f.DbAsync(db => db.ContactMessages.CountAsync(s => !s.IsRead)), counts.Messages);
         var client = await f.SignedInClientAsync();
-        Assert.Contains($"<span class=\"sidebar-badge\">{counts.Leads}</span>", await client.GetStringAsync("/Admin/Dashboard"));
+        var dashboard = await client.GetStringAsync("/Admin/Dashboard");
+        // F13b: no badge totals several forms any more — the sponsorship link carries the sponsorship count only.
+        var link = SidebarLink(dashboard, "/Admin/Leads?type=sponsorship");
+        Assert.Contains($"<span class=\"sidebar-badge\">{counts.Sponsorship}</span>", link.Groups[2].Value);
+        Assert.False(SidebarLink(dashboard, "/Admin/Leads").Success);
     }
 
     /// <summary>The sidebar link of one inbox: its opening tag (active or not) and its whole markup up to the badge.</summary>
@@ -171,7 +178,8 @@ public class LeadInboxTests(TestAppFactory f)
             if (unread > 0) Assert.Contains($"<span class=\"sidebar-badge\">{unread}</span>", link.Groups[2].Value);
             else Assert.DoesNotContain("sidebar-badge", link.Groups[2].Value);
         }
-        Assert.True(SidebarLink(dashboard, "/Admin/Leads").Success);        // all forms together stays
+        Assert.False(SidebarLink(dashboard, "/Admin/Leads").Success);       // F13b: «كل الطلبات» is gone
+        Assert.DoesNotContain("كل الطلبات", dashboard);
         Assert.False(SidebarLink(dashboard, "/Admin/Registrations").Success); // the old mixed registrations link is gone
         // The dashboard's unread cards open that form's unread leads (it once sent status=unread, which filtered nothing).
         Assert.Contains("href=\"/Admin/Leads?type=sponsorship&amp;read=unread\"", dashboard);
@@ -179,7 +187,6 @@ public class LeadInboxTests(TestAppFactory f)
         // A form's own inbox: its link is current (not the all-forms one), and the page shows that form only.
         var own = await client.GetStringAsync("/Admin/Leads?type=sponsorship");
         Assert.True(IsActive(own, "/Admin/Leads?type=sponsorship"));
-        Assert.False(IsActive(own, "/Admin/Leads"));
         Assert.False(IsActive(own, "/Admin/Leads?type=investor"));
         Assert.DoesNotContain("id=\"lead-type\"", own);
         Assert.Contains("<input type=\"hidden\" name=\"type\" value=\"sponsorship\">", own);
@@ -187,15 +194,13 @@ public class LeadInboxTests(TestAppFactory f)
         Assert.Contains("<title>استفسار رعاية - ", own);
         Assert.Contains("href=\"/Admin/Leads/Export?type=sponsorship\"", own);  // the export keeps the form
 
-        // The all-forms list: its link is current and it keeps the type filter.
-        var all = await client.GetStringAsync("/Admin/Leads");
-        Assert.True(IsActive(all, "/Admin/Leads"));
-        Assert.False(IsActive(all, "/Admin/Leads?type=sponsorship"));
-        Assert.Contains("id=\"lead-type\"", all);
-        Assert.Contains("lead-type-card", all);
-
-        // An unknown type is not a form: the all-forms link is current.
-        Assert.True(IsActive(await client.GetStringAsync("/Admin/Leads?type=nonsense"), "/Admin/Leads"));
+        // F13b: no all-forms list — without a form, or with an unknown one, the list and its CSV go to the dashboard.
+        foreach (var path in new[] { "/Admin/Leads", "/Admin/Leads?type=nonsense", "/Admin/Leads/Export", "/Admin/Leads/Export?type=nonsense" })
+        {
+            var r = await client.GetAsync(path);
+            Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
+            Assert.Equal("/Admin", r.Headers.Location!.OriginalString);
+        }
     }
 
     [Fact]
@@ -205,13 +210,15 @@ public class LeadInboxTests(TestAppFactory f)
         var client = await f.SignedInClientAsync();
         var fromForm = await client.GetStringAsync($"/Admin/Leads/Details/{id}?type=sponsorship&listType=sponsorship");
         Assert.True(IsActive(fromForm, "/Admin/Leads?type=sponsorship"));
-        Assert.False(IsActive(fromForm, "/Admin/Leads"));
         Assert.Contains("href=\"/Admin/Leads?type=sponsorship\" class=\"btn-admin btn-secondary btn-sm\">→ العودة", fromForm); // back to that inbox
-        // A forged listType is not a form: the all-forms link stays current.
-        Assert.True(IsActive(await client.GetStringAsync($"/Admin/Leads/Details/{id}?type=sponsorship&listType=%22%3E%3Cscript%3E"), "/Admin/Leads"));
-        var fromAll = await client.GetStringAsync($"/Admin/Leads/Details/{id}?type=sponsorship");
-        Assert.True(IsActive(fromAll, "/Admin/Leads"));
-        Assert.False(IsActive(fromAll, "/Admin/Leads?type=sponsorship"));
+        // F13b: a forged or missing listType falls back to the lead's own form (there is no all-forms list to return to).
+        foreach (var path in new[] { $"/Admin/Leads/Details/{id}?type=sponsorship&listType=%22%3E%3Cscript%3E", $"/Admin/Leads/Details/{id}?type=sponsorship" })
+        {
+            var html = await client.GetStringAsync(path);
+            Assert.True(IsActive(html, "/Admin/Leads?type=sponsorship"));
+            Assert.Contains("href=\"/Admin/Leads?type=sponsorship\" class=\"btn-admin btn-secondary btn-sm\">→ العودة", html);
+            Assert.DoesNotContain("%3Cscript", html);
+        }
     }
 
     private async Task<int> AddQuickAsync(string email) => await f.DbAsync(async db =>
@@ -228,7 +235,7 @@ public class LeadInboxTests(TestAppFactory f)
         var email = Unique("mismatch") + "@example.com";
         var id = await AddQuickAsync(email);
         var client = await f.SignedInClientAsync();
-        var token = await client.GetTokenAsync("/Admin/Leads");
+        var token = await client.GetTokenAsync("/Admin/Leads?type=quick");
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/Admin/Leads/Details/{id}?type=forum")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/Admin/Leads/ToggleRead", Form(token, ("type", "forum"), ("id", id.ToString())))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/Admin/Leads/Update", Form(token, ("Type", "forum"), ("Id", id.ToString()), ("Status", "closed")))).StatusCode);
@@ -251,7 +258,7 @@ public class LeadInboxTests(TestAppFactory f)
             return a.Id;
         });
         var client = await f.SignedInClientAsync();
-        var token = await client.GetTokenAsync("/Admin/Leads");
+        var token = await client.GetTokenAsync("/Admin/Leads?type=quick");
         Assert.Equal(HttpStatusCode.NotFound, (await client.GetAsync($"/Admin/Leads/Details/{id}?type=startup")).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/Admin/Leads/ToggleRead", Form(token, ("type", "startup"), ("id", id.ToString())))).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await client.PostAsync("/Admin/Leads/Update", Form(token, ("Type", "startup"), ("Id", id.ToString()), ("Status", "closed")))).StatusCode);
@@ -287,13 +294,13 @@ public class LeadInboxTests(TestAppFactory f)
             ("listType", "sponsorship"), ("read", "unread"), ("status", "new"), ("page", "2")));
         Assert.Equal(expected, marked.Headers.Location!.OriginalString);
 
-        // a hostile filter is dropped, never echoed into the redirect
+        // a hostile filter is dropped, never echoed into the redirect (F13b: the lead's own form is the list to return to)
         var hostile = await client.PostAsync("/Admin/Leads/Update", Form(token, ("Type", "sponsorship"), ("Id", id.ToString()), ("Status", "new"),
             ("ListType", "//evil.example"), ("ListRead", "x"), ("ListStatus", "2"), ("ListPage", "-1")));
-        Assert.Equal($"/Admin/Leads/Details/{id}?type=sponsorship", hostile.Headers.Location!.OriginalString);
+        Assert.Equal($"/Admin/Leads/Details/{id}?type=sponsorship&listType=sponsorship", hostile.Headers.Location!.OriginalString);
     }
 
-    [Fact] // C4 F2: the five read-state indexes hold unread rows only; the two kind-split ones include Kind
+    [Fact] // C4 F2 (+F13b: the four forum register tables): the read-state indexes hold unread rows only; the two kind-split ones include Kind
     public async Task Read_state_indexes_are_filtered_to_unread_rows()
     {
         var rows = await f.DbAsync(db => db.Database.SqlQueryRaw<string>("""
@@ -303,7 +310,8 @@ public class LeadInboxTests(TestAppFactory f)
             FROM sys.indexes i WHERE i.name LIKE 'IX[_]%[_]IsRead'
             """).ToListAsync());
         Assert.Equal(
-            ["ContactMessages|([IsRead]=(0))|-", "NetworkApplications|([IsRead]=(0))|Kind", "OpportunityInterests|([IsRead]=(0))|-",
+            ["ContactMessages|([IsRead]=(0))|-", "ForumAttendRegistrations|([IsRead]=(0))|-", "ForumExhibitBookings|([IsRead]=(0))|-",
+             "ForumPartnerRequests|([IsRead]=(0))|-", "ForumStartupApplications|([IsRead]=(0))|-", "NetworkApplications|([IsRead]=(0))|Kind", "OpportunityInterests|([IsRead]=(0))|-",
              "Registrations|([IsRead]=(0))|Kind", "SponsorshipEnquiries|([IsRead]=(0))|-"],
             rows.Order());
     }
@@ -317,7 +325,7 @@ public class LeadInboxTests(TestAppFactory f)
         var client = app.CreateClient();
         client.DefaultRequestHeaders.Add(TestClientIpStartupFilter.Header, NewIp());
         Assert.Equal(HttpStatusCode.Redirect, (await client.PostLoginAsync(user, password)).StatusCode);
-        foreach (var path in new[] { "/Admin/Leads", "/Admin/Dashboard" })
+        foreach (var path in new[] { "/Admin/Leads?type=sponsorship", "/Admin/Dashboard" })
         {
             sink.Lines.Clear();
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync(path)).StatusCode);
@@ -446,7 +454,7 @@ public class LeadInboxTests(TestAppFactory f)
         var client = await f.SignedInClientAsync();
         foreach (var path in new[] { "/Admin/Dashboard", "/Admin/News", "/Admin/Partners", "/Admin/Speakers" })
             Assert.Contains("/js/admin-table-export.js", await client.GetStringAsync(path));
-        Assert.Contains("<table class=\"admin-table lead-table\" data-export=\"server\">", await client.GetStringAsync("/Admin/Leads"));
+        Assert.Contains("<table class=\"admin-table lead-table\" data-export=\"server\">", await client.GetStringAsync("/Admin/Leads?type=sponsorship"));
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/js/admin-table-export.js")).StatusCode);
 
         // «رسائل وأزرار الموقع» is a list of editors, not a table: the view marks its rows for the export.
@@ -488,13 +496,12 @@ public class LeadInboxTests(TestAppFactory f)
         var counts = await f.DbAsync(db => LeadInbox.UnreadAsync(db));
         var client = await f.SignedInClientAsync();
         var dashboard = await client.GetStringAsync("/Admin/Dashboard");
-        var inbox = await client.GetStringAsync("/Admin/Leads");
         Assert.True(counts.Of(LeadInbox.Sponsorship) > 0);
         Assert.Equal(0, counts.Of(LeadInbox.Interest));
         foreach (var (key, _) in LeadInbox.Types)
         {
             var unreadHref = $"href=\"/Admin/Leads?type={key}&amp;read=unread\"";
-            foreach (var page in new[] { dashboard, inbox })
+            foreach (var page in new[] { dashboard })   // F13b: the all-forms inbox (and its cards) is gone
             {
                 // The sidebar has href="/Admin/Leads?type=x" on every page, so the zero case is pinned by the absence
                 // of the unread link (no card may send a form with nothing unread to an empty unread list).
@@ -513,7 +520,6 @@ public class LeadInboxTests(TestAppFactory f)
         Assert.True(IsActive(upper, "/Admin/Leads?type=sponsorship"));
         Assert.Contains("<input type=\"hidden\" name=\"type\" value=\"sponsorship\">", upper);
         Assert.DoesNotContain("<th>النوع</th>", upper);
-        Assert.Contains("<th>النوع</th>", await client.GetStringAsync("/Admin/Leads"));
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync($"/Admin/Leads/Details/{id}?type=Sponsorship")).StatusCode);
     }
 
@@ -625,7 +631,8 @@ public class LeadFormsMigrationTests
         // every content key of the registry exists after the migration
         var keys = await db.SiteContents.Select(c => c.SectionKey).ToListAsync();
         Assert.Empty(Infrastructure.Content.ContentKeys.All.Select(k => k.Key).Except(AdminLinksTests.AddedByAdminControl)
-            .Except(Migrations.AddForumContent.NewKeys.Select(k => k[0])).Except(keys));
+            .Except(Migrations.AddForumContent.NewKeys.Select(k => k[0])).Except(Migrations.AddForumLanding.NewKeys.Select(k => k[0]))
+            .Except(Migrations.AddForumRegisterForms.NewKeys.Select(k => k[0])).Except(keys));   // F13b (later)
 
         var after = await StateAsync(db);
 

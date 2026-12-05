@@ -1,0 +1,35 @@
+@model ForumTiersBlock
+@* F13a: the partnership tiers — the forum's sponsorship packages (badge as a chip, tone styles the card), one button and
+   a closing line. *@
+@{
+    var tone = ViewData["Tone"] as string;
+    var headId = "fl-h-" + Model.Anchor;
+}
+<section id="@Model.Anchor" class="fl-section fl-tiers @tone" aria-labelledby="@(Model.Head.Title.IsEmpty ? null : headId)">
+  <div class="container">
+    <partial name="Blocks/_LandingHead" model="Model.Head" view-data='new ViewDataDictionary(ViewData) { ["HeadId"] = headId, ["Center"] = true }' />
+    <div class="fl-card-grid fl-card-grid--3">
+      @foreach (var tier in Model.Tiers)
+      {
+        <article class="fl-card fl-tier@(tier.Tone is null ? "" : " fl-tier--" + tier.Tone)">
+          @if (!tier.Badge.IsEmpty) { <span class="fl-tag" lang="@tier.Badge.Lang" dir="@tier.Badge.Dir">@tier.Badge</span> }
+          <h3 lang="@tier.Title.Lang" dir="@tier.Title.Dir"><span class="fl-dot" aria-hidden="true"></span>@tier.Title</h3>
+          @if (tier.Bullets.Count > 0)
+          {
+            <ul class="fl-bullets">
+              @foreach (var b in tier.Bullets) { <li lang="@b.Lang" dir="@b.Dir">@b</li> }
+            </ul>
+          }
+        </article>
+      }
+    </div>
+    @if (Model.Cta is { } cta)
+    {
+      <p class="fl-center fl-tiers-cta"><a class="fl-btn fl-btn--red" href="@cta.Href" rel="@cta.Rel" target="@(cta.External ? "_blank" : null)" lang="@cta.Title.Lang" dir="@cta.Title.Dir">@cta.Title@if (cta.External) {<span class="visually-hidden"> @L[K.Ui.OpensInNewTab]</span>}</a></p>
+    }
+    @if (!Model.Note.IsEmpty)
+    {
+      <p class="fl-center fl-note" lang="@Model.Note.Lang" dir="@Model.Note.Dir">@Model.Note</p>
+    }
+  </div>
+</section>

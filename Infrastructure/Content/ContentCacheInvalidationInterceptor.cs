@@ -6,18 +6,16 @@ namespace InnovestHolding.Infrastructure.Content;
 
 /// <summary>
 /// Every SaveChanges that adds, changes or deletes a content row drops the site snapshot — controllers cannot
-/// forget it. Users and the leads of the public forms (registrations, contact messages, network applications,
-/// sponsorship enquiries, opportunity interests) are not page content and do not invalidate.
+/// forget it. Users and the submissions of the public forms are not page content and do not invalidate: the rule is
+/// <see cref="IsContent"/> (F13b: every lead table implements <see cref="ILead"/>, so a new form cannot forget it).
 /// Reviewer rule: ExecuteUpdate / ExecuteDelete / raw SQL bypass interceptors — call ISiteContentCache.Invalidate()
 /// next to any such statement on a content table.
 /// </summary>
 public sealed class ContentCacheInvalidationInterceptor(ISiteContentCache cache) : SaveChangesInterceptor
 {
-    private static readonly HashSet<Type> NotContent =
-    [
-        typeof(AppUser), typeof(Registration), typeof(ContactMessage),
-        typeof(NetworkApplication), typeof(SponsorshipEnquiry), typeof(OpportunityInterest),
-    ];
+    /// <summary>False for users, contact messages and every lead (<see cref="ILead"/>: registrations, applications,
+    /// enquiries, interests, the four forum register forms…); true for everything else.</summary>
+    public static bool IsContent(object entity) => entity is not (ILead or ContactMessage or AppUser);
 
     // Per-context flag between SavingChanges (entries still visible) and SavedChanges (the write committed).
     private readonly System.Runtime.CompilerServices.ConditionalWeakTable<DbContext, object> _pending = new();
@@ -27,7 +25,7 @@ public sealed class ContentCacheInvalidationInterceptor(ISiteContentCache cache)
         if (context is null) return;
         var touchesContent = context.ChangeTracker.Entries().Any(e =>
             e.State is EntityState.Added or EntityState.Modified or EntityState.Deleted
-            && !NotContent.Contains(e.Entity.GetType()));
+            && IsContent(e.Entity));
         _pending.Remove(context);
         if (touchesContent) _pending.Add(context, true);
     }

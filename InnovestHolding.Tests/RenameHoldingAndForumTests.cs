@@ -26,7 +26,9 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
     private const string OldHolding = "هولدينغ";
     private const string OldForumAr = "منتدى إنوفست العربي";
     private const string NewForumAr = RenameHoldingAndForum.ForumNameAr;
-    private const string ForumEn = "Innovest Arab Forum"; // the official English name: never rewritten
+    /// <summary>The English name at N8's time: N8 never rewrote English. Since 2026-12-05 it is an OLD name (AddForumLanding
+    /// renames it to ForumNames.En), so the rendered-page checks below use ForumNames.En.</summary>
+    private const string ForumEn = AddForumLanding.OldForumNameEn;
 
     /// <summary>Tables the migration must never write (lead/visitor data, accounts, slug history).</summary>
     private static readonly string[] Untouchable =
@@ -215,7 +217,7 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
         Assert.StartsWith("كيف يتعامل موقع إنوفست القابضة", privacy.MetaDescriptionAr);
         Assert.StartsWith("How the Innovest Holding website handles", privacy.MetaDescriptionEn);
         Assert.Contains("إنوفست القابضة", await ContentArAsync(db, "site_name"));
-        Assert.Equal("ما هي إنوفست القابضة؟", (await db.Faqs.AsNoTracking().SingleAsync(q => q.Id == 1)).QuestionAr);
+        Assert.Equal("ما هي إنوفست القابضة؟", await db.Faqs.AsNoTracking().Where(q => q.Id == 1).Select(q => q.QuestionAr).SingleAsync());
 
         // A second run of Up's statements changes nothing (and logs nothing).
         var allColumns = await ColumnsAsync(db);
@@ -297,9 +299,13 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
         // Completeness, discovered from AppDbContext: every …Ar/…En text column of every content table is a target.
         // F10's ForumEditions table was created after this migration was frozen: AddForumContent runs AFTER the rename and
         // inserts text that already uses the new names (ForumContentMigrationTests pins that), so N8's list stays as it is.
+        // F13a's text columns (AddForumLanding) are created after it too, and that migration's literals use the official names.
+        string[] f13a = ["ContentItems.KickerAr", "ContentItems.KickerEn", "ContentItems.TagAr", "ContentItems.TagEn",
+            "ContentItems.LinkLabelAr", "ContentItems.LinkLabelEn", "ContentItems.LocalityAr", "ContentItems.LocalityEn", "SponsorshipPackages.BadgeAr", "SponsorshipPackages.BadgeEn"];
         var expected = model.Where(m => !forbidden.Contains(m.Key) && m.Key != "ForumEditions")
             .SelectMany(m => m.Value.GetProperties().Where(p => p.ClrType == typeof(string) && Regex.IsMatch(p.GetColumnName(), "(Ar|En)$"))
                 .Select(p => m.Key + "." + p.GetColumnName()))
+            .Except(f13a)
             .Append("SocialLinks.Label").Order().ToList();
         var actual = targets.SelectMany(t => t.Columns.Select(c => t.Table + "." + c)).Order().ToList();
         Assert.Equal(expected, actual);
@@ -312,7 +318,11 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
             .Concat(SiteImages.All.Select(i => i.Key).Except(ForumIdentity.Images.Select(i => i.Key))).Append(BrandImages.ThemeColorKey)
             .Append(ContentKeys.TimestampsUtcMarker).Append(ContentKeys.MediaInstance)
             // F10's keys come later too (AddForumContent inserts them already renamed): not part of the frozen list.
-            .Except(AddForumContent.NewKeys.Select(k => k[0])).Distinct().Order().ToList();
+            .Except(AddForumContent.NewKeys.Select(k => k[0]))
+            // F13a's keys likewise (AddForumLanding inserts them with the official names).
+            .Except(AddForumLanding.NewKeys.Select(k => k[0]))
+            // F13b's keys likewise (AddForumRegisterForms).
+            .Except(AddForumRegisterForms.NewKeys.Select(k => k[0])).Distinct().Order().ToList();
         Assert.Equal(nonText, RenameHoldingAndForum.NonTextKeys.Order().ToList());
 
         // A phrase contained in another comes after it (longest first); no replacement holds a phrase to find (a later
@@ -381,11 +391,11 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
 
     [Theory] // N8a-1/2, N8b-1: the rendered pages carry only the new names
     [InlineData("/", "إنوفست القابضة")]
-    [InlineData("/forum", RenameHoldingAndForum.ForumNameAr)]
-    [InlineData("/forum/events", RenameHoldingAndForum.ForumNameAr)]
+    [InlineData("/forum", ForumNames.Ar)] // Anas 2026-12-05 (AddForumLanding): the official spelling has no hamza
+    [InlineData("/forum/events", ForumNames.Ar)]
     [InlineData("/en", "Innovest Holding")]
-    [InlineData("/en/forum", ForumEn)]
-    [InlineData("/en/forum/events", ForumEn)]
+    [InlineData("/en/forum", ForumNames.En)]
+    [InlineData("/en/forum/events", ForumNames.En)]
     public async Task Rendered_pages_show_the_new_names(string path, string expected)
     {
         var response = await f.NewClient().GetAsync(path);
@@ -395,9 +405,9 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
         AssertNoOldName(path, text);
     }
 
-    [Theory] // Anas 2026-10-23: the home forum card carries the official name (title and the components line)
-    [InlineData("/", RenameHoldingAndForum.ForumNameAr)]
-    [InlineData("/en", ForumEn)]
+    [Theory] // Anas 2026-10-23: the home forum card carries the official name (title and the components line); spelling 2026-12-05
+    [InlineData("/", ForumNames.Ar)]
+    [InlineData("/en", ForumNames.En)]
     public async Task Home_forum_card_shows_the_official_name(string path, string name)
     {
         var html = Decode(await f.NewClient().GetStringAsync(path)).Replace("\n", " ");
@@ -406,9 +416,12 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
     }
 
     /// <summary>Old forum names: «منتدى إنوفست» on its own or with «العربي» (any use), "Innovest Forum" (not followed by
-    /// " Arab"), the unofficial spelling of the long name, the generic «المنتدى العربي», and the old company word.</summary>
+    /// " Arab"), the English name until 2026-12-05 "Innovest Arab Forum" (any case), the 2026-10-23 hamza spelling of the
+    /// long name (Anas 2026-12-05: the official one has none), the generic
+    /// «المنتدى العربي», and the old company word.</summary>
     private static readonly Regex OldNames = new(
-        "هولدينغ|منتدى إنوفست|Innovest Forum(?! Arab)|INNOVEST FORUM|منتدى الابتكار والاستثمار العربي|المنتدى العربي", RegexOptions.CultureInvariant);
+        "هولدينغ|منتدى إنوفست|Innovest Forum(?! Arab)|INNOVEST FORUM|(?i:Innovest Arab Forum)|" + AddForumLanding.OldForumNameAr + "|المنتدى العربي",
+        RegexOptions.CultureInvariant);
 
     internal static void AssertNoOldName(string path, string text)
     {
@@ -422,9 +435,9 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
     public void Old_name_check_catches_old_names_and_passes_the_official_ones()
     {
         foreach (var old in new[] { "منتدى إنوفست", "منتدى إنوفست العربي", "Innovest Forum", "the Innovest Forum 2025", "INNOVEST FORUM",
-                     "إنوفست هولدينغ", "منتدى الابتكار والاستثمار العربي" })
+                     "إنوفست هولدينغ", AddForumLanding.OldForumNameAr, "the Innovest Arab Forum 2025", "INNOVEST ARAB FORUM" })
             Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => AssertNoOldName("x", "<p>" + old + "</p>"));
-        AssertNoOldName("x", "<p>" + RenameHoldingAndForum.ForumNameAr + " 2025 — Innovest Arab Forum 2025 — INNOVEST ARAB FORUM — إنوفست القابضة</p>");
+        AssertNoOldName("x", "<p>" + ForumNames.Ar + " 2025 — " + ForumNames.En + " 2025 — ARAB INNOVATION & INVESTMENT FORUM — إنوفست القابضة</p>");
     }
 
     [Fact] // SEO-N8: every sitemap URL (ar + en) carries no old name

@@ -42,7 +42,10 @@ public abstract partial class PublicControllerBase : Controller
     /// A page with no text and no content block (links and calls to action do not count) shows its admin-managed empty
     /// text with the admin's empty-state page (Pages.EmptyActionPage) or else <paramref name="emptyAction"/>.
     /// </summary>
-    protected IActionResult Page(string key, SiteViews v, IEnumerable<(string Key, BlockVm? Block)> blocks, LinkVm? emptyAction = null)
+    /// <param name="landing">F13a (the forum page only): render Views/Site/ForumLanding.cshtml with the section sub-nav and
+    /// add the forum's Event to the JSON-LD (while the hero shows a countdown).</param>
+    protected IActionResult Page(string key, SiteViews v, IEnumerable<(string Key, BlockVm? Block)> blocks, LinkVm? emptyAction = null,
+        bool landing = false)
     {
         if (Unpublished(v, key)) return NotFoundPage(v);
         var page = SiteRoutes.Get(key);
@@ -82,10 +85,11 @@ public abstract partial class PublicControllerBase : Controller
                 grid.Cards.Select(c => (c.Title.Value, (string?)c.Href)).ToList(),
             _ => null,
         };
-        var seo = SeoBuilder.Build(page, v, baseUrl, listedNames: listed);
+        var seo = SeoBuilder.Build(page, v, baseUrl, listedNames: listed, extraNodes: landing ? LandingNodes(v, list, baseUrl) : null);
         SetRobots(seo.Robots);
-        return View("~/Views/Site/Page.cshtml", new SitePageVm
+        return View(landing ? "~/Views/Site/ForumLanding.cshtml" : "~/Views/Site/Page.cshtml", new SitePageVm
         {
+            LandingNav = landing ? v.LandingNav(list) : null,
             Shell = v.Shell(key, baseUrl),
             Seo = seo,
             Key = key,
@@ -96,6 +100,20 @@ public abstract partial class PublicControllerBase : Controller
             UnitTitle = unit is null ? LText.Empty : v.Title(unit.Key),
             Blocks = list,
         });
+    }
+
+    /// <summary>
+    /// The forum landing's Event node: only while the hero is shown with a countdown (both instants set), its venues the
+    /// venue cards on the page (structured data follows what the page shows).
+    /// </summary>
+    private static IReadOnlyList<Dictionary<string, object>>? LandingNodes(SiteViews v, IReadOnlyList<BlockVm> list, string? baseUrl)
+    {
+        if (list.OfType<ForumHeroBlock>().FirstOrDefault() is not { Countdown.State: not Infrastructure.Site.CountdownState.Off }) return null;
+        var (start, end) = v.CountdownInstants();
+        var venues = list.OfType<LandingCardsBlock>().Where(b => b.Venues).SelectMany(b => b.Cards)
+            .Select(c => (c.Title.Value, c.Lines.Count > 0 ? c.Lines[0].Value : "", c.Locality.Value, c.Country)).ToList();
+        return SeoBuilder.ForumEvent(v, baseUrl, Infrastructure.CairoTime.Date(start!.Value), Infrastructure.CairoTime.Date(end!.Value), venues)
+            is { } node ? [node] : null;
     }
 
     /// <summary>A static UI string (resx) in the page language.</summary>

@@ -55,6 +55,8 @@ builder.Services.AddControllersWithViews(options =>
     {
         // Every POST/PUT/PATCH/DELETE in the app validates an antiforgery token (fail-closed for new actions).
         options.Filters.Add(new AutoValidateAntiforgeryTokenAttribute());
+        // Before it: a public form body over its size limit answers 413, not the antiforgery filter's 400 (F13b QA B2).
+        options.Filters.Add(new InnovestHolding.Infrastructure.Forms.FormBodyTooLargeFilter());
     })
     .AddViewLocalization()
     .AddDataAnnotationsLocalization(o =>
@@ -190,6 +192,11 @@ using (var scope = app.Services.CreateScope())
         app.Logger.LogWarning("The site base URL is not set (admin → تعديل المحتوى → SEO): pages are served without " +
                               "canonical/hreflang/og:url and /sitemap.xml answers 404.");
     }
+    // F13a: the admin types the forum countdown and key-date hide-after in Cairo time (IANA or Windows zone id); without
+    // the zone the editor refuses those fields (stored UTC values keep working; the page shows them with a "Z" offset).
+    if (InnovestHolding.Infrastructure.CairoTime.Zone is null)
+        app.Logger.LogWarning("Time zone {Iana} / {Windows} not found: the admin cannot save the forum countdown or key-date hide-after times.",
+            InnovestHolding.Infrastructure.CairoTime.IanaId, InnovestHolding.Infrastructure.CairoTime.WindowsId);
 }
 
 // ── Middleware ──

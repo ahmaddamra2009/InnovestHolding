@@ -31,6 +31,54 @@ public class ContentItemInput
 
     [StringLength(40, ErrorMessage = K.MaxLength)]
     public string? IconKey { get; set; }
+
+    // F13a — the landing groups' extra fields (ContentItemGroup.Fields decides which are read; the others are ignored).
+    // The limits are the model's (Models/ContentItem).
+    [Display(Name = F.Kicker)]
+    [StringLength(200, ErrorMessage = K.MaxLength)]
+    public string? KickerAr { get; set; }
+
+    [Display(Name = F.KickerEn)]
+    [StringLength(200, ErrorMessage = K.MaxLength)]
+    public string? KickerEn { get; set; }
+
+    [Display(Name = F.Tag)]
+    [StringLength(100, ErrorMessage = K.MaxLength)]
+    public string? TagAr { get; set; }
+
+    [Display(Name = F.TagEn)]
+    [StringLength(100, ErrorMessage = K.MaxLength)]
+    public string? TagEn { get; set; }
+
+    [Display(Name = F.LandingLink)]
+    [StringLength(500, ErrorMessage = K.MaxLength)]
+    public string? LinkUrl { get; set; }
+
+    [Display(Name = F.LinkLabel)]
+    [StringLength(100, ErrorMessage = K.MaxLength)]
+    public string? LinkLabelAr { get; set; }
+
+    [Display(Name = F.LinkLabelEn)]
+    [StringLength(100, ErrorMessage = K.MaxLength)]
+    public string? LinkLabelEn { get; set; }
+
+    [Display(Name = F.Locality)]
+    [StringLength(100, ErrorMessage = K.MaxLength)]
+    public string? LocalityAr { get; set; }
+
+    [Display(Name = F.LocalityEn)]
+    [StringLength(100, ErrorMessage = K.MaxLength)]
+    public string? LocalityEn { get; set; }
+
+    /// <summary>ISO 3166-1 alpha-2 (checked and upper-cased by the controller).</summary>
+    [Display(Name = F.CountryCode)]
+    [StringLength(2, ErrorMessage = K.MaxLength)]
+    public string? CountryCode { get; set; }
+
+    /// <summary>Cairo wall-clock time (datetime-local); stored as UTC in <c>HideAfterUtc</c>. Empty = always shown.</summary>
+    [Display(Name = F.HideAfter)]
+    [StringLength(25, ErrorMessage = K.MaxLength)]
+    public string? HideAfterLocal { get; set; }
 }
 
 public class ContentItemUpdateInput : ContentItemInput

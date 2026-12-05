@@ -110,7 +110,7 @@ public class ForumAdminTests(TestAppFactory f)
     {
         var (c, t) = await AdminAsync();
         var list = await c.GetStringAsync(Index);
-        Assert.Contains("منتدى الإبتكار والإستثمار العربي 2025", list); // a row of the migration AddForumContent
+        Assert.Contains(Infrastructure.Content.ForumNames.Ar + " 2025", list); // a row of AddForumContent, renamed by AddForumLanding
 
         var title = Unique("نسخة");
         var id = await CreateEditionAsync(c, t, title, "2022");
@@ -475,6 +475,9 @@ public class ForumAdminTests(TestAppFactory f)
         var html = await c.GetStringAsync(Index);
         Assert.Matches("href=\"/Admin/ForumEditions\" class=\"sidebar-link active\"", html);
         Assert.Contains("href=\"/Admin/Content/Edit#group-forum\" class=\"sidebar-link\"", html);
+        // F13a fix round 1 (Mona): «محتوى صفحة المنتدى» opens the landing's content; the older card keeps its own entry.
+        Assert.Matches("href=\"/Admin/Content/Edit\\?group=forum_landing\" class=\"sidebar-link\"[^>]*>(?:(?!</a>).)*محتوى صفحة المنتدى",
+            System.Net.WebUtility.HtmlDecode(html).Replace("\n", " "));
         var content = await c.GetStringAsync("/Admin/Content/Edit");
         Assert.Contains("href=\"/Admin/Content/Edit\" class=\"sidebar-link active\"", content);
         Assert.Contains("href=\"/Admin/Content/Edit#group-forum\" class=\"sidebar-link\"", content);

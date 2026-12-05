@@ -64,7 +64,9 @@ public sealed class ForumMediaImportTests(TestAppFactory f) : IDisposable
     {
         Assert.Equal(39, Total);
         Assert.Equal(AddForumContent.Partners.Select(p => p.NameAr).Order(), ForumMediaImport.Logos.Select(l => l.NameAr).Order());
-        Assert.Equal(AddForumContent.Editions.Select(e => (e.Year, e.TitleAr)), ForumMediaImport.Editions.Select(e => (e.Year, e.TitleAr)));
+        // The import runs after every migration: the titles as AddForumLanding left them (the forum's name without hamza).
+        Assert.Equal(AddForumContent.Editions.Select(e => (e.Year, e.TitleAr.Replace(AddForumLanding.OldForumNameAr, AddForumLanding.ForumNameAr, StringComparison.Ordinal))),
+            ForumMediaImport.Editions.Select(e => (e.Year, e.TitleAr)));
         Assert.True(ForumMediaImport.Editions.Max(e => e.Photos.Length) <= 6, "a chunk (one transaction) holds at most 6 files");
         var files = ForumMediaImport.Logos.Select(l => (l.File, Use: ImageUse.Logo, l.AltAr, l.AltEn))
             .Concat(ForumMediaImport.Editions.SelectMany(e => e.Photos).Select(p => (p.File, Use: ImageUse.General, p.AltAr, p.AltEn))).ToList();

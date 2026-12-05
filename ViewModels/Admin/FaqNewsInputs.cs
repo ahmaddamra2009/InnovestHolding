@@ -26,6 +26,9 @@ public class FaqInput
     public string? AnswerEn { get; set; }
 
     public bool IsActive { get; set; } = true;
+
+    /// <summary>F13a — where the question shows: Models.FaqScopes (checked by the controller; not posted = general).</summary>
+    public string? Scope { get; set; }
 }
 
 public class FaqEditInput : FaqInput

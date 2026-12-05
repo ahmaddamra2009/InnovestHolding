@@ -95,6 +95,10 @@
           {
             <article class="package-card reveal">
               <span class="card-corner" aria-hidden="true"></span>
+              @if (!p.Badge.IsEmpty)
+              {
+                <span class="package-badge" lang="@p.Badge.Lang" dir="@p.Badge.Dir">@p.Badge</span>
+              }
               <h3 lang="@p.Title.Lang" dir="@p.Title.Dir">@p.Title</h3>
               @if (!p.Price.IsEmpty)
               {

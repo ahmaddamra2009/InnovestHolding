@@ -1,0 +1,54 @@
+@model InnovestHolding.Controllers.Admin.LandingItemFieldsVm
+@using InnovestHolding.Infrastructure.Content
+@using InnovestHolding.Infrastructure.Site
+@* F13a — the fields a landing list uses (ContentItemGroup.Fields); nothing for the other lists. *@
+@{
+    var g = Model.Group;
+    var item = Model.Item;
+    var p = Model.Prefix;
+}
+@if (g.Has(ItemFields.Kicker))
+{
+    <lang-pair label="@(g.Key == ContentItemGroups.ForumVenues ? "السطر العلوي (المدينة / اليوم)" : "السطر العلوي (التاريخ)")" name-ar="KickerAr" name-en="KickerEn" value-ar="@item?.KickerAr" value-en="@item?.KickerEn" max="200" id-prefix="@(p)k-" />
+}
+@if (g.Has(ItemFields.Tag))
+{
+    <lang-pair label="الوسم (شارة صغيرة؛ اختياري)" name-ar="TagAr" name-en="TagEn" value-ar="@item?.TagAr" value-en="@item?.TagEn" max="100" id-prefix="@(p)t-" />
+}
+@if (g.Has(ItemFields.ButtonLink))
+{
+    var current = item?.LinkUrl ?? "";
+    <div class="form-group">
+        <label for="@(p)link">وجهة الزر (فارغ = بلا زر)</label>
+        <input type="text" dir="ltr" id="@(p)link" name="LinkUrl" value="@current" class="form-control" maxlength="500" list="@(p)targets" placeholder="#exhibit · network.join · https://" />
+        <datalist id="@(p)targets">
+            @foreach (var anchor in ForumLanding.LinkAnchors) { <option value="#@anchor"></option> }
+            @foreach (var route in SiteRoutes.All) { <option value="@route.Key">@route.Path</option> }
+        </datalist>
+        <p class="form-hint">قسم من صفحة المنتدى (#…)، أو مفتاح صفحة من الموقع، أو رابط https. القسم أو الرابط الخارجي يلزمه نص الزر بالعربية.</p>
+    </div>
+    <lang-pair label="نص الزر" name-ar="LinkLabelAr" name-en="LinkLabelEn" value-ar="@item?.LinkLabelAr" value-en="@item?.LinkLabelEn" max="100" id-prefix="@(p)l-" />
+}
+@if (g.Has(ItemFields.MapLink))
+{
+    <div class="form-group">
+        <label for="@(p)map">رابط الخريطة (https؛ فارغ = بلا زر خريطة)</label>
+        <input type="url" dir="ltr" id="@(p)map" name="LinkUrl" value="@item?.LinkUrl" class="form-control" maxlength="500" placeholder="https://maps.google.com/…" />
+    </div>
+}
+@if (g.Has(ItemFields.Address))
+{
+    @* Not shown on the card: the venue's address in the page's Event JSON-LD (search engines). *@
+    <lang-pair label="المدينة (لعنوان الحدث في نتائج البحث)" name-ar="LocalityAr" name-en="LocalityEn" value-ar="@item?.LocalityAr" value-en="@item?.LocalityEn" max="100" id-prefix="@(p)c-" />
+    <div class="form-group">
+        <label for="@(p)cc">رمز الدولة (حرفان وفق ISO، مثل EG)</label>
+        <input type="text" dir="ltr" id="@(p)cc" name="CountryCode" value="@item?.CountryCode" class="form-control" maxlength="2" pattern="[A-Za-z]{2}" placeholder="EG" />
+    </div>
+}
+@if (g.Has(ItemFields.HideAfter))
+{
+    <div class="form-group">
+        <label for="@(p)hide">يختفي بعد (بتوقيت القاهرة؛ فارغ = يظهر دائماً)</label>
+        <input type="datetime-local" dir="ltr" id="@(p)hide" name="HideAfterLocal" value="@CairoTime.ToLocalInput(item?.HideAfterUtc)" class="form-control" />
+    </div>
+}

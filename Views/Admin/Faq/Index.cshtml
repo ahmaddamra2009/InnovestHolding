@@ -1,17 +1,29 @@
 @model List<Faq>
-@{ Layout = "~/Views/Shared/_AdminLayout.cshtml"; ViewData["Title"] = "إدارة الأسئلة الشائعة"; }
+@{
+    Layout = "~/Views/Shared/_AdminLayout.cshtml"; ViewData["Title"] = "إدارة الأسئلة الشائعة";
+    var filter = ViewData[InnovestHolding.Controllers.Admin.FaqController.ScopeFilterKey] as string;
+    string ScopeLabel(string scope) => scope == FaqScopes.Forum ? "صفحة المنتدى" : "الرئيسية والتواصل";
+}
+<nav class="group-tabs" aria-label="مكان الظهور">
+    <a href="/Admin/Faq" class="@(filter is null ? "active" : null)">الكل</a>
+    @foreach (var scope in FaqScopes.All)
+    {
+        <a href="/Admin/Faq?scope=@scope" class="@(filter == scope ? "active" : null)">@ScopeLabel(scope)</a>
+    }
+</nav>
 <div class="admin-card">
     <div class="admin-card-header">
         <span class="admin-card-title">الأسئلة الشائعة (@Model.Count)</span>
-        <a href="/Admin/Faq/Create" class="btn-admin btn-primary btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> إضافة سؤال</a>
+        <a href="/Admin/Faq/Create@(filter is null ? "" : "?scope=" + filter)" class="btn-admin btn-primary btn-sm"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg> إضافة سؤال</a>
     </div>
     <table class="admin-table">
-        <thead><tr><th>السؤال</th><th>EN</th><th>الحالة</th><th>إجراءات</th></tr></thead>
+        <thead><tr><th>السؤال</th><th>مكان الظهور</th><th>EN</th><th>الحالة</th><th>إجراءات</th></tr></thead>
         <tbody>
         @foreach (var item in Model)
         {
             <tr>
                 <td><strong>@item.QuestionAr</strong></td>
+                <td>@ScopeLabel(item.Scope)</td>
                 <td><partial name="~/Views/Admin/Shared/_EnChip.cshtml" model="@(!string.IsNullOrWhiteSpace(item.QuestionEn) && !string.IsNullOrWhiteSpace(item.AnswerEn))" /></td>
                 <td>@if (item.IsActive) { <span class="badge-active">مفعّل</span> } else { <span class="badge-inactive">معطّل</span> }</td>
                 <td class="actions">

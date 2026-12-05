@@ -8,7 +8,7 @@ namespace InnovestHolding.Infrastructure.Site;
 /// Maps the cached snapshot to the display records of the public site, for one language. The ONE place where the
 /// menus, breadcrumbs, cards and forms are assembled, so the home page and every inner page agree.
 /// </summary>
-public sealed class SiteViews(SiteSnapshot s, bool english)
+public sealed partial class SiteViews(SiteSnapshot s, bool english)
 {
     public SiteSnapshot Snapshot => s;
     public bool English => english;
@@ -326,13 +326,15 @@ public sealed class SiteViews(SiteSnapshot s, bool english)
     /// The forum's contact details: phone (a tel: link when it reads as a phone number), the social handle (text, never a
     /// link), the website (only a valid https address, a link) and the address. An empty value is not shown; none → null.
     /// </summary>
-    public FactsBlock? ForumContact()
+    public FactsBlock? ForumContact(LText emailLabel = default)
     {
         var facts = new List<FactVm>();
         var phone = Content.Neutral(ContentKeys.Forum.ContactPhone).Trim();
         if (phone.Length > 0)
             facts.Add(new FactVm("phone", Content.Text(ContentKeys.Forum.ContactPhoneLabel), new LText(phone, false),
                 ContactFormats.ToE164(phone) is { } e164 ? "tel:" + e164 : null));
+        // F13a: the forum's email and two more phones (seeded empty: shown once the admin fills them).
+        facts.AddRange(ForumContactExtras(Content.Text(ContentKeys.Forum.ContactPhoneLabel), emailLabel));
         var social = Content.Neutral(ContentKeys.Forum.ContactSocial).Trim();
         if (social.Length > 0)
             facts.Add(new FactVm("users", Content.Text(ContentKeys.Forum.ContactSocialLabel), new LText(social, false)));
@@ -438,7 +440,9 @@ public sealed class SiteViews(SiteSnapshot s, bool english)
 
     private static string? SiteUrlOrNull(string? url) => Seo.SiteUrl.IsHttpsUrl(url) ? url!.Trim() : null;
 
-    public IReadOnlyList<FaqVm> Faqs() => s.Faqs.Select(f => new FaqVm(P(f.QuestionAr, f.QuestionEn), P(f.AnswerAr, f.AnswerEn))).ToList();
+    /// <summary>The active questions of one <see cref="Models.FaqScopes"/> scope, in order.</summary>
+    public IReadOnlyList<FaqVm> Faqs(string scope) => s.Faqs.Where(f => f.Scope == scope)
+        .Select(f => new FaqVm(P(f.QuestionAr, f.QuestionEn), P(f.AnswerAr, f.AnswerEn))).ToList();
 
     /// <summary>Badge + title + subtitle of a section; the badge icon is <c>{prefix}_icon</c> when the registry has that
     /// key (C5), else <paramref name="iconSvg"/>.</summary>

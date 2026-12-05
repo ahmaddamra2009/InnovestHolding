@@ -7,13 +7,25 @@
             <label for="Unit">الوحدة</label>
             <select id="Unit" name="Unit" class="form-control">
                 <option value="@SponsorshipUnits.Tv" selected="@(Model.Unit == SponsorshipUnits.Tv)">البرنامج التلفزيوني</option>
-                <option value="@SponsorshipUnits.Forum" selected="@(Model.Unit == SponsorshipUnits.Forum)">منتدى الإبتكار والإستثمار العربي</option>
+                <option value="@SponsorshipUnits.Forum" selected="@(Model.Unit == SponsorshipUnits.Forum)">@InnovestHolding.Infrastructure.Content.ForumNames.Ar</option>
             </select>
             <span asp-validation-for="Unit" class="field-error"></span>
         </div>
         <lang-pair label="اسم الباقة" name-ar="TitleAr" name-en="TitleEn" value-ar="@Model.TitleAr" value-en="@Model.TitleEn" max="150" required="true" />
         <lang-pair label="السعر (نص حر، مثل: عند الطلب)" name-ar="PriceTextAr" name-en="PriceTextEn" value-ar="@Model.PriceTextAr" value-en="@Model.PriceTextEn" max="100" />
         <lang-pair label="المزايا (ميزة في كل سطر)" name-ar="BenefitsAr" name-en="BenefitsEn" value-ar="@Model.BenefitsAr" value-en="@Model.BenefitsEn" max="2000" rows="6" />
+        @* F13a: the badge shows wherever the package is listed; the tone colours the forum landing's tier card. *@
+        <lang-pair label="الشارة (اختياري، مثل: الأعلى قيمة)" name-ar="BadgeAr" name-en="BadgeEn" value-ar="@Model.BadgeAr" value-en="@Model.BadgeEn" max="100" />
+        <div class="form-group" style="max-width:300px;">
+            <label for="Tone">نمط البطاقة (صفحة المنتدى)</label>
+            <select id="Tone" name="Tone" class="form-control">
+                <option value="" selected="@string.IsNullOrEmpty(Model.Tone)">عادي (شريط علوي ونقطة حمراوان)</option>
+                <option value="@PackageTones.Strategic" selected="@(Model.Tone == PackageTones.Strategic)">استراتيجي (إطار ذهبي وخلفية كريمية)</option>
+                <option value="@PackageTones.Gold" selected="@(Model.Tone == PackageTones.Gold)">ذهبي (شريط علوي ونقطة ذهبيان)</option>
+                <option value="@PackageTones.Silver" selected="@(Model.Tone == PackageTones.Silver)">فضي (نقطة حمراء داكنة)</option>
+            </select>
+            <span asp-validation-for="Tone" class="field-error"></span>
+        </div>
         @if (Model.Id > 0)
         {
             <input type="hidden" name="Id" value="@Model.Id">

@@ -73,6 +73,24 @@ public static class PageSectionRegistry
                 new("patronage", "الجهات المنظمة"),
                 new("contact", "طرق التواصل"),
                 new("cta_band", "شريط الدعوة"),
+                // F13a — the landing (AddForumLanding: SortOrder 100…240; the legacy sections above it are hidden except
+                // patronage, editions and contact, moved between these). The hero always renders first and the mobile bar
+                // last, whatever the stored order (not movable).
+                new("hero", "الواجهة والعدّاد", Movable: false),
+                new("stats", "شريط الأرقام"),
+                new("overview", "عن المنتدى (صفحة الهبوط)"),
+                new("angel", "شبكة الملائكة العرب"),
+                new("program", "البرنامج والمحاور"),
+                new("dates", "المواعيد المهمة"),
+                new("exhibit", "المعرض"),
+                new("startups", "مسابقة الشركات الناشئة"),
+                new("tiers", "باقات الشراكة"),
+                // F13b (AddForumRegisterForms: SortOrder 190). Hideable (A3); hidden → the four forms answer 404.
+                new("register", "التسجيل (4 نماذج)"),
+                new("venues", "الأماكن"),
+                new("faq", "الأسئلة الشائعة (المنتدى)"),
+                new("final_cta", "الدعوة الختامية"),
+                new("sticky_cta", "شريط التسجيل الثابت (الجوال)", Movable: false),
             ],
             [PageKeys.ForumEditions] = [new("list", "القائمة", CanHide: false)],
             [PageKeys.Network] = [new("units", "الوحدات"), new("investor_services", "خدمات المستثمرين"), new("steps", "خطوات الانضمام"), new("cta_band", "شريط الدعوة")],

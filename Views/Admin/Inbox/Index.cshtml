@@ -1,0 +1,136 @@
+@model InnovestHolding.Controllers.Admin.InboxIndexVm
+@using InnovestHolding.Infrastructure.Leads
+@using InnovestHolding.Controllers.Admin
+@{
+    // F13b — the list of ONE form (its own table): /Admin/{Controller}. Shared view, separate screens and data.
+    Layout = "~/Views/Shared/_AdminLayout.cshtml";
+    var list = Model.List;
+    var f = Model.Filter;
+    var baseUrl = "/Admin/" + Model.Controller;
+    ViewData["Title"] = Model.Title;
+    var inv = System.Globalization.CultureInfo.InvariantCulture;
+    string Query(string? read, string? status, int? page = null) =>
+        QueryString.Create(new[]
+        {
+            new KeyValuePair<string, string?>("read", read),
+            new KeyValuePair<string, string?>("status", status),
+            new KeyValuePair<string, string?>("page", page > 1 ? page.Value.ToString(inv) : null),
+        }.Where(p => p.Value is not null)).ToString();
+}
+@functions {
+    // The list filter, sent with every POST of a row so the redirect returns to it.
+    private void FilterFields(InboxFilter f, int listPage)
+    {
+        <input type="hidden" name="read" value="@f.Read">
+        <input type="hidden" name="status" value="@f.StatusKey">
+        <input type="hidden" name="page" value="@(listPage)">
+    }
+}
+
+<div class="admin-card">
+    <div class="admin-card-header">
+        <span class="admin-card-title">@Model.Title (@list.TotalCount)</span>
+        @if (list.TotalCount > 0)
+        {
+            <a class="btn-admin btn-secondary btn-sm" href="@baseUrl/Export@(Query(f.Read, f.StatusKey))" download>تصدير إلى Excel (CSV)</a>
+        }
+    </div>
+
+    <form method="get" action="@baseUrl" class="inline-form lead-filter">
+        <div class="form-group">
+            <label for="inbox-status">الحالة</label>
+            <select id="inbox-status" name="status" class="form-control">
+                <option value="">الكل</option>
+                @foreach (var s in LeadStatuses.All)
+                {
+                    <option value="@LeadStatuses.Key(s)" selected="@(f.Status == s)">@L[LeadStatuses.LabelKey(s)]</option>
+                }
+            </select>
+        </div>
+        <div class="form-group">
+            <label for="inbox-read">القراءة</label>
+            <select id="inbox-read" name="read" class="form-control">
+                <option value="">الكل</option>
+                <option value="@InboxFilter.UnreadKey" selected="@(f.Read == InboxFilter.UnreadKey)">غير مقروء</option>
+                <option value="@InboxFilter.ReadKey" selected="@(f.Read == InboxFilter.ReadKey)">مقروء</option>
+            </select>
+        </div>
+        <button type="submit" class="btn-admin btn-primary">عرض</button>
+    </form>
+
+    @if (list.TotalCount == 0)
+    {
+        <p style="text-align:center;color:var(--admin-text-muted);padding:40px 0;">لا توجد طلبات بهذا الاختيار</p>
+    }
+    else
+    {
+        <div class="table-scroll">
+        @* Exported by the server (the header link: every row of the filter, not this page only). *@
+        <table class="admin-table lead-table" data-export="server">
+            <thead>
+                <tr>
+                    <th>القراءة</th>
+                    <th>الحالة</th>
+                    <th>الاسم</th>
+                    <th>البريد الإلكتروني</th>
+                    <th>الهاتف</th>
+                    <th>التفاصيل</th>
+                    <th>اللغة</th>
+                    <th>التاريخ</th>
+                    <th>إجراءات</th>
+                </tr>
+            </thead>
+            <tbody>
+            @foreach (var item in list.Items)
+            {
+                <tr class="@(item.IsRead ? null : "is-unread")">
+                    <td>
+                        @if (!item.IsRead)
+                        {
+                            <span class="badge-new">غير مقروء</span>
+                        }
+                        else
+                        {
+                            <span class="badge-active">مقروء</span>
+                        }
+                    </td>
+                    <td><span class="lead-status lead-status-@LeadStatuses.Key(item.Status)">@L[LeadStatuses.LabelKey(item.Status)]</span>@if (item.HasNote) { <span class="lead-note-mark" title="توجد ملاحظة داخلية">✎</span> }</td>
+                    <td><a href="@baseUrl/Details/@item.Id@(Query(f.Read, f.StatusKey, list.Page))"><strong dir="auto">@item.Name</strong></a></td>
+                    <td class="cell-ltr">@item.Email</td>
+                    <td class="cell-ltr cell-phone"><bdi dir="ltr">@item.Phone</bdi></td>
+                    <td dir="auto">@item.Summary</td>
+                    <td>@(item.Culture == "en" ? "English" : "العربية")</td>
+                    <td style="font-size:0.82rem;color:var(--admin-text-muted);">@TimeDisplay.Utc(item.CreatedAt)</td>
+                    <td class="actions">
+                        <form method="post" asp-antiforgery="true" action="@baseUrl/ToggleRead" style="display:inline;">
+                            <input type="hidden" name="id" value="@item.Id">
+                            @{ FilterFields(f, list.Page); }
+                            <button type="submit" class="btn-admin btn-sm @(item.IsRead ? "btn-secondary" : "btn-primary")">@(item.IsRead ? "غير مقروء" : "مقروء ✓")</button>
+                        </form>
+                        <form method="post" asp-antiforgery="true" action="@baseUrl/Delete" style="display:inline;">
+                            <input type="hidden" name="id" value="@item.Id">
+                            @{ FilterFields(f, list.Page); }
+                            <button type="submit" class="btn-admin btn-danger btn-sm" onclick="return confirm('حذف هذا الطلب نهائياً؟')">حذف</button>
+                        </form>
+                    </td>
+                </tr>
+            }
+            </tbody>
+        </table>
+        </div>
+        @if (list.TotalPages > 1)
+        {
+            <nav class="pager" aria-label="الصفحات">
+                @if (list.HasPrevious)
+                {
+                    <a class="btn-admin btn-secondary btn-sm" href="@baseUrl@(Query(f.Read, f.StatusKey, list.Page - 1))">السابق</a>
+                }
+                <span class="pager-info">صفحة @list.Page من @list.TotalPages</span>
+                @if (list.HasNext)
+                {
+                    <a class="btn-admin btn-secondary btn-sm" href="@baseUrl@(Query(f.Read, f.StatusKey, list.Page + 1))">التالي</a>
+                }
+            </nav>
+        }
+    }
+</div>

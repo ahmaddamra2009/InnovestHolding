@@ -1,4 +1,5 @@
 using InnovestHolding.Data;
+using InnovestHolding.Infrastructure;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Caching.Memory;
 
@@ -18,7 +19,19 @@ public sealed record PageRow(string Key, string TitleAr, string? TitleEn, string
     string BodyAr, string? BodyEn, string EmptyTextAr, string? EmptyTextEn, string MetaTitleAr, string? MetaTitleEn,
     string MetaDescriptionAr, string? MetaDescriptionEn, bool ShowInMenu, int SortOrder, DateTime UpdatedAt, MediaRef? Image = null,
     bool IsPublished = true, bool ShowInFooter = true, string? EmptyActionPage = null);
-public sealed record ItemRow(string TextAr, string? TextEn, string? DescriptionAr, string? DescriptionEn, string? IconKey);
+/// <param name="HideAfterUtc">F13a: the item is left out from this instant on — decided at render time (the snapshot lives
+/// up to 10 minutes), never at load.</param>
+public sealed record ItemRow(string TextAr, string? TextEn, string? DescriptionAr, string? DescriptionEn, string? IconKey,
+    int Id = 0, string? KickerAr = null, string? KickerEn = null, string? TagAr = null, string? TagEn = null, string? LinkUrl = null,
+    string? LinkLabelAr = null, string? LinkLabelEn = null, DateTime? HideAfterUtc = null,
+    string? LocalityAr = null, string? LocalityEn = null, string? CountryCode = null)
+{
+    /// <summary>Still shown at <paramref name="now"/> (no hide-after instant, or it has not been reached).</summary>
+    /// <summary>Shown at <paramref name="now"/>: no hide-after, an out-of-range one (treated as none — fail to "always shown",
+    /// never an exception) or one still ahead.</summary>
+    public bool VisibleAt(DateTimeOffset now) =>
+        HideAfterUtc is not { } t || !CairoTime.InRange(t) || now.UtcDateTime < DateTime.SpecifyKind(t, DateTimeKind.Utc);
+}
 public sealed record PlatformRow(string TitleAr, string? TitleEn, string DescriptionAr, string? DescriptionEn,
     string? ShortTitleAr, string? ShortTitleEn, string? LinkUrl, bool ShowInFooter, string IconSvg, string? IconKey = null);
 public sealed record StatRow(string LabelAr, string? LabelEn, string? ShortLabelAr, string? ShortLabelEn, int Value, string Suffix, string IconSvg);
@@ -34,7 +47,8 @@ public sealed record PartnerGroupRow(int Id, string NameAr, string? NameEn, bool
 /// <summary>F10: an active past edition of the forum with its photos in order (the first is the cover).</summary>
 public sealed record EditionRow(int Id, short Year, string LabelAr, string? LabelEn, string TitleAr, string? TitleEn, string PlaceAr,
     string? PlaceEn, string TextAr, string? TextEn, DateTime UpdatedAt, IReadOnlyList<MediaRef> Photos);
-public sealed record FaqRow(string QuestionAr, string? QuestionEn, string AnswerAr, string? AnswerEn);
+/// <param name="Scope">Models.FaqScopes (F13a): general (Home, Contact) or forum (the forum landing).</param>
+public sealed record FaqRow(string QuestionAr, string? QuestionEn, string AnswerAr, string? AnswerEn, string Scope = Models.FaqScopes.General);
 public sealed record InterestRow(int Id, string NameAr, string? NameEn);
 /// <summary>An active link with a URL. <see cref="Label"/>/<see cref="IconKey"/> are set on "custom" rows only.</summary>
 public sealed record SocialRow(string Network, string Url, string? Label = null, string? IconKey = null);
@@ -205,12 +219,15 @@ public sealed class SiteContentCache(IMemoryCache cache, IServiceScopeFactory sc
         var itemRows = await db.ContentItems.AsNoTracking()
             .Where(i => i.IsActive)
             .OrderBy(i => i.Group).ThenBy(i => i.SortOrder).ThenBy(i => i.Id)
-            .Select(i => new { i.Group, i.TextAr, i.TextEn, i.DescriptionAr, i.DescriptionEn, i.IconKey })
+            .Select(i => new { i.Id, i.Group, i.TextAr, i.TextEn, i.DescriptionAr, i.DescriptionEn, i.IconKey, i.KickerAr, i.KickerEn,
+                i.TagAr, i.TagEn, i.LinkUrl, i.LinkLabelAr, i.LinkLabelEn, i.HideAfterUtc, i.LocalityAr, i.LocalityEn, i.CountryCode })
             .ToListAsync(ct);
         var items = itemRows
             .GroupBy(i => i.Group, StringComparer.Ordinal)
             .ToDictionary(g => g.Key,
-                g => (IReadOnlyList<ItemRow>)g.Select(x => new ItemRow(x.TextAr, x.TextEn, x.DescriptionAr, x.DescriptionEn, x.IconKey)).ToList(),
+                g => (IReadOnlyList<ItemRow>)g.Select(x => new ItemRow(x.TextAr, x.TextEn, x.DescriptionAr, x.DescriptionEn, x.IconKey, x.Id,
+                    x.KickerAr, x.KickerEn, x.TagAr, x.TagEn, x.LinkUrl, x.LinkLabelAr, x.LinkLabelEn, x.HideAfterUtc,
+                    x.LocalityAr, x.LocalityEn, x.CountryCode)).ToList(),
                 StringComparer.Ordinal);
 
         var nav = await db.NavItems.AsNoTracking()
@@ -285,7 +302,7 @@ public sealed class SiteContentCache(IMemoryCache cache, IServiceScopeFactory sc
         var faqs = await db.Faqs.AsNoTracking()
             .Where(f => f.IsActive)
             .OrderBy(f => f.SortOrder).ThenBy(f => f.Id)
-            .Select(f => new FaqRow(f.QuestionAr, f.QuestionEn, f.AnswerAr, f.AnswerEn))
+            .Select(f => new FaqRow(f.QuestionAr, f.QuestionEn, f.AnswerAr, f.AnswerEn, f.Scope))
             .ToListAsync(ct);
 
         var interests = await db.InterestOptions.AsNoTracking()
@@ -376,7 +393,8 @@ public sealed class SiteContentCache(IMemoryCache cache, IServiceScopeFactory sc
         var packages = await db.SponsorshipPackages.AsNoTracking()
             .Where(p => p.IsActive)
             .OrderBy(p => p.SortOrder).ThenBy(p => p.Id)
-            .Select(p => new PackageRow(p.Id, p.Unit, p.TitleAr, p.TitleEn, p.PriceTextAr, p.PriceTextEn, p.BenefitsAr, p.BenefitsEn))
+            .Select(p => new PackageRow(p.Id, p.Unit, p.TitleAr, p.TitleEn, p.PriceTextAr, p.PriceTextEn, p.BenefitsAr, p.BenefitsEn,
+                p.BadgeAr, p.BadgeEn, p.Tone))
             .ToListAsync(ct);
         // The interest form offers every open, published opportunity (the select is not paged like the list), so its
         // short id + title rows are cached here; an admin save on InvestmentOpportunities drops the snapshot.

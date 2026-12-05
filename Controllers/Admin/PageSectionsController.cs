@@ -43,6 +43,7 @@ public class PageSectionsController(AppDbContext db, ISiteContentCache cache) : 
         }
         row.IsVisible = !row.IsVisible;
         row.UpdatedAt = DateTime.UtcNow;
+        await PageStamps.TouchAsync(db, id!); // F13a: the page's sitemap lastmod follows its layout
         await db.SaveChangesAsync();
         TempData["Success"] = L(row.IsVisible ? MessageKeys.AdminSections.Shown : MessageKeys.AdminSections.Hidden, def.Label);
         return Back(id!, def.Key, from);
@@ -56,6 +57,7 @@ public class PageSectionsController(AppDbContext db, ISiteContentCache cache) : 
         var rows = await RowsAsync(id!);
         var movable = PageSectionRegistry.Of(id!).Where(d => d.Movable).Select(d => d.Key).ToList();
         var rowId = rows.Single(r => r.SectionKey == def.Key).Id;
+        await PageStamps.TouchAsync(db, id!); // saved by MoveAsync's SaveChanges (same scoped context)
         var result = await MoveAsync(db.PageSections.Where(r => r.PageKey == id && movable.Contains(r.SectionKey)), rowId, direction);
         if (result is null) return NotFound();
         TempData["Success"] = L(MessageKeys.AdminSections.Moved, def.Label, result.Position, result.Count);
@@ -81,6 +83,7 @@ public class PageSectionsController(AppDbContext db, ISiteContentCache cache) : 
         row.ContentAr = n.ToString(System.Globalization.CultureInfo.InvariantCulture);
         row.ContentEn = null;
         row.UpdatedAt = DateTime.UtcNow;
+        await PageStamps.TouchAsync(db, limit.Page);
         await db.SaveChangesAsync();
         TempData["Success"] = L(MessageKeys.Admin.ContentSaved);
         return Back(limit.Page, limit.Section, from);
@@ -159,6 +162,22 @@ public class PageSectionsController(AppDbContext db, ISiteContentCache cache) : 
         int Items(string group) => s.ItemsOf(group).Count;
         return (page, section) switch
         {
+            // F13a: the forum landing's sections (the counts of SiteViews.HasLandingContent's lists; null = not a list).
+            (PageKeys.Forum, "hero" or "final_cta" or "sticky_cta") => null,
+            (PageKeys.Forum, "stats") => Items(C.ForumStats),
+            // The overview shows with its text alone: no pillars but a text = "not a list".
+            (PageKeys.Forum, "overview") => Items(C.ForumOverviewPillars) == 0 && !v.Content.Text(ContentKeys.Landing.OverviewText).IsEmpty
+                ? null : Items(C.ForumOverviewPillars),
+            (PageKeys.Forum, "angel") => Items(C.ForumAngelFigures),
+            (PageKeys.Forum, "program") => Items(C.ForumProgramDays) + Items(C.ForumTracks),
+            (PageKeys.Forum, "dates") => Items(C.ForumKeyDates),
+            (PageKeys.Forum, "exhibit") => Items(C.ForumExhibitCards),
+            (PageKeys.Forum, "startups") => Items(C.ForumStartupSteps),
+            (PageKeys.Forum, "tiers") => s.Ecosystem.PackagesOf(SponsorshipUnits.Forum).Count,
+            (PageKeys.Forum, "venues") => Items(C.ForumVenues),
+            // F13b: the register section shows the tabs switched on (0 → not rendered).
+            (PageKeys.Forum, "register") => Infrastructure.Forms.ForumRegisterTabs.All.Count(t => Infrastructure.Forms.ForumRegisterTabs.IsOn(s, t.Key)),
+            (PageKeys.Forum, "faq") => s.Faqs.Count(f => f.Scope == FaqScopes.Forum),
             (_, "hero_stats" or "stats") => s.Stats.Count,
             (PageKeys.Home, "ecosystem") or (PageKeys.Ecosystem, "units") => v.Cards(PageKeys.Ecosystem, false).Count,
             (_, "units") => v.Cards(page, false).Count,
@@ -166,7 +185,7 @@ public class PageSectionsController(AppDbContext db, ISiteContentCache cache) : 
             (PageKeys.Home or PageKeys.Forum, "events") => s.Events.Count,
             (PageKeys.Home, "news") => s.News.Count,
             (PageKeys.Home, "partners") => s.Partners.Count(p => p.ShowOnHome),
-            (_, "faq") => s.Faqs.Count,
+            (_, "faq") => s.Faqs.Count(f => f.Scope == FaqScopes.General),
             (PageKeys.About, "values") => Items(C.Values),
             (PageKeys.About, "why") => Items(C.WhyPoints),
             // F10: the forum page's own lists (its «sectors» are forum_sectors, not the company list).
