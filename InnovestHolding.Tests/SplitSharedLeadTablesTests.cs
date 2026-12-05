@@ -299,7 +299,7 @@ public class SplitSharedLeadTablesTests
         await db.Database.ExecuteSqlRawAsync(undo);
     }
 
-    [Fact] // a statement error that is not a THROW (here 2714: the stash name is taken) rolls the whole script back
+    [Fact] // a statement error that is not a THROW (here 2714: the stash name is taken) stops the script before any row moves; history, rows and schema stay at F14
     public async Task Rollback_script_stopped_by_a_statement_error_leaves_F14_exactly()
     {
         await using var db = await AtBeforeAsync();
