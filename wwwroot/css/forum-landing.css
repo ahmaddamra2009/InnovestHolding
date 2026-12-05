@@ -222,7 +222,7 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
 .fl-tier--silver .fl-dot { background: var(--forum-primary-deep); }
 /* An untoned tier keeps the red top bar wherever it stands (the generic card grid alternates red/gold). A toned tier is
    EXCLUDED here rather than out-ranked: this rule is (0,4,0) and would beat the tone rules below (QA-F13a-2). */
-.fl-card-grid > .fl-tier:nth-child(even):not(.fl-tier--strategic) { border-block-start-color: var(--forum-primary); }
+.fl-card-grid > .fl-tier:nth-child(even):not(.fl-tier--strategic, .fl-tier--gold) { border-block-start-color: var(--forum-primary); }
 /* Gold tone (fix round 3, QA N1): the UX-SPEC card modifier "--gold" (6px gold top) plus a gold dot, so «ذهبي» is visibly
    different from «عادي» (red top, red dot) in any position; the strategic card keeps the full gold frame and cream gradient. */
 .fl-card-grid > .fl-tier.fl-tier--gold { border-block-start-color: var(--forum-gold); }
@@ -231,6 +231,58 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
 
 /* ---- FAQ (the shared _Faq markup inside the landing) ---- */
 .fl-faq .faq-list { margin-block-start: 0; }
+
+/* ---- Register (F13b): tabs + four forms. Without JS the tablist stays hidden and the panels are stacked. ---- */
+.fl-register { background: linear-gradient(180deg, var(--fl-paper), var(--forum-surface)); }
+.fl-register .fl-kicker { color: var(--forum-link); }   /* the section ends on cream: the checked pair (UX §1.3 #1) */
+.fl-reg-box {
+  background: var(--white, #fff); border: 1px solid var(--fl-line); border-radius: 24px; box-shadow: var(--fl-shadow);
+  overflow: hidden; scroll-margin-top: calc(var(--header-height) + 72px);
+}
+.fl-reg-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-block-end: 1px solid var(--fl-line); }
+.fl-reg-tab {
+  min-height: 56px; padding: 18px 10px; background: none; border: 0; border-block-end: 4px solid transparent;
+  color: var(--fl-muted); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer;
+}
+.fl-reg-tab:hover { color: var(--forum-link); }
+.fl-reg-tab[aria-selected="true"] {
+  color: var(--forum-primary-deep); border-block-end-color: var(--forum-primary); background: rgba(var(--forum-primary-rgb), .04);
+}
+.fl-reg-tab:focus-visible { outline: 3px solid var(--forum-gold); outline-offset: -3px; }
+.fl-reg-panel { padding: 32px; }
+.fl-reg-panel:focus-visible { outline: 3px solid var(--forum-gold); outline-offset: -3px; }
+/* Stacked (no JS, or one tab): a hairline between the panels. */
+.fl-register:not(.fl-reg--tabs) .fl-reg-panel + .fl-reg-panel { border-block-start: 1px solid var(--fl-line); }
+.fl-reg-intro { margin-block-end: 22px; scroll-margin-top: calc(var(--header-height) + 72px); }
+.fl-reg-intro h3 { color: var(--forum-ink); font-size: 1.35rem; font-weight: 800; }
+.fl-reg-intro p { max-width: 640px; margin-block-start: 6px; line-height: 1.8; }
+.fl-reg-note { margin-block-end: 14px; color: var(--fl-muted); font-size: .9rem; }
+.fl-reg-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 16px; }
+.fl-field { display: flex; flex-direction: column; gap: 6px; margin-block-end: 16px; min-width: 0; }
+.fl-field label { color: var(--forum-ink); font-size: .875rem; font-weight: 700; }
+.fl-req { color: var(--forum-primary); margin-inline-start: 2px; }
+.fl-field :is(input, select, textarea) {
+  width: 100%; padding: 12px 14px; border: 1.5px solid var(--fl-line); border-radius: 12px; background: var(--fl-paper);
+  color: var(--forum-ink); font: inherit; font-size: 1rem; text-align: start;
+}
+.fl-field textarea { min-height: 96px; resize: vertical; }
+.fl-field :is(input, select, textarea):focus { border-color: var(--forum-primary); background: var(--white, #fff); outline: 3px solid rgba(var(--forum-gold-rgb), .55); outline-offset: 1px; }
+.fl-field [aria-invalid="true"] { border-color: var(--forum-primary-deep); background: #fff7f8; }
+.fl-field-error { color: var(--forum-primary-deep); font-size: .875rem; font-weight: 600; }
+.fl-consent { display: flex; align-items: flex-start; gap: 10px; margin-block: 4px 20px; font-size: .9rem; line-height: 1.7; }
+.fl-consent input { flex: none; width: 18px; height: 18px; margin-block-start: 4px; accent-color: var(--forum-primary); }
+.fl-consent a { color: var(--forum-link); font-weight: 700; text-decoration: underline; }
+.fl-reg-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
+.fl-reg-foot small { color: var(--fl-muted); }
+.fl-reg-foot .fl-btn { border: 2px solid var(--forum-primary); cursor: pointer; font-family: inherit; }
+.fl-reg-foot .fl-btn:disabled { opacity: .7; cursor: progress; transform: none; }
+.fl-reg-alert, .fl-reg-success { margin-block: 0 16px; padding: 14px 18px; border-radius: 12px; font-weight: 600; line-height: 1.7; }
+.fl-reg-alert { background: #fbe3e6; color: var(--forum-primary-deep); }
+.fl-reg-alert ul { margin-block-start: 6px; padding-inline-start: 20px; list-style: disc; font-weight: 500; }
+.fl-reg-success { margin-block: 16px 0; background: #e3f1e6; color: #15603a; }
+.fl-reg-alert:focus, .fl-reg-success:focus { outline: 3px solid var(--forum-gold); outline-offset: 2px; }
+/* The two live regions stay in the page (an announcement needs the region before its text); empty, they take no room. */
+.fl-reg-alert:empty, .fl-reg-success:empty { margin: 0; padding: 0; background: none; }
 
 /* ---- Final band ---- */
 .fl-final {
@@ -273,6 +325,10 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
   .fl-stat:nth-last-child(-n + 2) { border-block-end: 0; }
   .fl-dates-list, .fl-card-grid { grid-template-columns: 1fr; }
   .fl-subnav-cta { padding: 6px 14px; }
+  .fl-reg-tabs { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); }
+  .fl-reg-panel { padding: 22px; }
+  .fl-reg-row { grid-template-columns: 1fr; }
+  .fl-reg-foot .fl-btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fl-btn { transition: none; }

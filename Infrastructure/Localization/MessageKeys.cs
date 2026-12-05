@@ -5,7 +5,7 @@ namespace InnovestHolding.Infrastructure.Localization;
 /// resx files (neutral = Arabic, which is also the fallback for a missing English key). <c>const</c> so DataAnnotation
 /// attributes can use them; the parity test reflects over every constant here.
 /// </summary>
-public static class MessageKeys
+public static partial class MessageKeys
 {
     public const string Required = "Msg_Required";
     public const string MaxLength = "Msg_MaxLength";

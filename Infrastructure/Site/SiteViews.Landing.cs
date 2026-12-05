@@ -31,6 +31,7 @@ public sealed partial class SiteViews
             ("exhibit", LandingCards("exhibit", C.ForumExhibitCards, false, now, present)),
             ("startups", LandingSplit("startups", C.ForumStartupSteps, LText.Empty, LandingLink(L.StartupsCta, present), true)),
             ("tiers", ForumTiers(present)),
+            ("register", ForumRegisterStub()), // STUB (Dev B, f13b-ui): AT MERGE take Dev A's line
             ("venues", LandingCards("venues", C.ForumVenues, true, now, present)),
             ("faq", LandingFaq()),
             ("final_cta", FinalCta(ctas)),

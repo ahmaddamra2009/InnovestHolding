@@ -85,6 +85,7 @@ public static class PageSectionRegistry
                 new("exhibit", "المعرض"),
                 new("startups", "مسابقة الشركات الناشئة"),
                 new("tiers", "باقات الشراكة"),
+                new("register", "التسجيل (4 نماذج)"), // STUB (Dev B, f13b-ui): AT MERGE take Dev A's line
                 new("venues", "الأماكن"),
                 new("faq", "الأسئلة الشائعة (المنتدى)"),
                 new("final_cta", "الدعوة الختامية"),

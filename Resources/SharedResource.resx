@@ -413,4 +413,35 @@
   <data name="Field_CountryCode" xml:space="preserve"><value>رمز الدولة</value></data>
   <data name="Msg_ContentEmail" xml:space="preserve"><value>حقل {0}: بريد إلكتروني غير صالح (مثل info@example.com، بلا مسافات)</value></data>
   <data name="Admin_LandingCairoTimeOutOfRange" xml:space="preserve"><value>«{0}»: اختر موعداً بين عامي {1} و{2} (بتوقيت القاهرة).</value></data>
+  <!-- F13b STUB (Dev B): F13b-CONTRACT §6 keys owned by Dev A. AT MERGE delete this block (Dev A's rows replace it). -->
+  <data name="ForumForm_AttendName" xml:space="preserve"><value>الاسم بالكامل</value></data>
+  <data name="ForumForm_AttendOrganization" xml:space="preserve"><value>الجهة / الشركة</value></data>
+  <data name="ForumForm_JobTitle" xml:space="preserve"><value>المسمى الوظيفي</value></data>
+  <data name="ForumForm_Role" xml:space="preserve"><value>الصفة</value></data>
+  <data name="ForumForm_Email" xml:space="preserve"><value>البريد الإلكتروني</value></data>
+  <data name="ForumForm_PhoneWhatsapp" xml:space="preserve"><value>رقم الموبايل (واتساب)</value></data>
+  <data name="ForumForm_Phone" xml:space="preserve"><value>رقم الموبايل</value></data>
+  <data name="ForumForm_Country" xml:space="preserve"><value>الدولة</value></data>
+  <data name="ForumForm_Days" xml:space="preserve"><value>الأيام</value></data>
+  <data name="ForumForm_ExhibitOrganization" xml:space="preserve"><value>اسم الشركة / الجهة</value></data>
+  <data name="ForumForm_Sector" xml:space="preserve"><value>القطاع</value></data>
+  <data name="ForumForm_ContactName" xml:space="preserve"><value>اسم مسؤول التواصل</value></data>
+  <data name="ForumForm_BoothType" xml:space="preserve"><value>نوع الجناح</value></data>
+  <data name="ForumForm_Notes" xml:space="preserve"><value>ملاحظات (مساحة مطلوبة، متطلبات خاصة)</value></data>
+  <data name="ForumForm_PartnerOrganization" xml:space="preserve"><value>اسم الجهة</value></data>
+  <data name="ForumForm_PartnershipType" xml:space="preserve"><value>نوع الشراكة</value></data>
+  <data name="ForumForm_PartnerName" xml:space="preserve"><value>الاسم</value></data>
+  <data name="ForumForm_Goals" xml:space="preserve"><value>ما الذي تودون تحقيقه من الشراكة؟</value></data>
+  <data name="ForumForm_StartupName" xml:space="preserve"><value>اسم الشركة الناشئة</value></data>
+  <data name="ForumForm_FounderName" xml:space="preserve"><value>اسم المؤسس</value></data>
+  <data name="ForumForm_Stage" xml:space="preserve"><value>المرحلة</value></data>
+  <data name="ForumForm_Website" xml:space="preserve"><value>الموقع أو رابط العرض التقديمي</value></data>
+  <data name="ForumForm_Pitch" xml:space="preserve"><value>نبذة عن المشروع (3 أسطر)</value></data>
+  <data name="ForumForm_RequiredSr" xml:space="preserve"><value>(مطلوب)</value></data>
+  <data name="ForumForm_ErrorSummary" xml:space="preserve"><value>من فضلك أكمل الحقول المطلوبة بشكل صحيح.</value></data>
+  <data name="ForumForm_SendError" xml:space="preserve"><value>تعذّر الإرسال الآن. حاول مرة أخرى أو راسلنا على {0}</value></data>
+  <data name="ForumForm_SendErrorNoEmail" xml:space="preserve"><value>تعذّر الإرسال الآن. حاول مرة أخرى.</value></data>
+  <!-- F13b UI (Dev B) -->
+  <data name="ForumUi_TooLarge" xml:space="preserve"><value>النموذج أطول من المسموح. اختصر الحقول الطويلة ثم أعد الإرسال.</value></data>
+  <data name="ForumUi_Expired" xml:space="preserve"><value>انتهت صلاحية الصفحة. انسخ ما كتبته، ثم أعد تحميل الصفحة وأرسل مرة أخرى.</value></data>
 </root>
