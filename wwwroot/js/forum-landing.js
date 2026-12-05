@@ -1,6 +1,7 @@
 /* F13a — the forum landing (/forum only, deferred). No library. The page works without it: the server renders the
    countdown's state and numbers for the request; this file only keeps them moving, marks the sub-nav item of the
-   section in view and shows the mobile registration bar. */
+   section in view and shows the mobile registration bar. F13b: the register section's tabs, deep links, UTM capture and
+   form submission (fetch, JSON reply). */
 (function () {
   'use strict';
 
@@ -91,6 +92,253 @@
       mark();
     }, { rootMargin: '-35% 0px -55% 0px' });
     Object.keys(byId).forEach(function (id) { var s = document.getElementById(id); if (s) spy.observe(s); });
+  }
+
+  // ---- F13b: the register section — tabs, deep links, UTM, submit ----
+  // Without this script the four panels are stacked (each with its h3) and every form posts normally: the server
+  // renders the tablist hidden and no panel hidden. The script reveals the tablist and shows one panel at a time.
+  var reg = document.getElementById('register');
+  var tablist = reg ? reg.querySelector('[role="tablist"]') : null;
+  var tabs = tablist ? Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"]')) : [];
+  var keyOf = function (tab) { return tab.id.replace(/^tab-/, ''); };
+  var tabFor = function (key) {
+    for (var i = 0; i < tabs.length; i++) if (keyOf(tabs[i]) === key) return tabs[i];
+    return null;
+  };
+
+  var selectTab = function (tab, focus) {
+    tabs.forEach(function (t) {
+      var on = t === tab;
+      t.setAttribute('aria-selected', on ? 'true' : 'false');
+      t.tabIndex = on ? 0 : -1;
+      var panel = document.getElementById(t.getAttribute('aria-controls'));
+      if (panel) panel.hidden = !on;
+    });
+    if (focus) tab.focus();
+  };
+
+  // The URL keeps the open tab (a copied link reopens it) without scrolling or adding a history entry.
+  var remember = function (tab) {
+    if (window.history && history.replaceState) {
+      try { history.replaceState(history.state, '', '#register-' + keyOf(tab)); } catch (e) { /* file:// or sandbox */ }
+    }
+  };
+
+  // #register → the box (the tab stays as it is); #register-{t} → that tab, or the first one when it is unknown or off.
+  // Returns true when the hash was ours.
+  var fromHash = function () {
+    var hash = window.location.hash;
+    if (hash !== '#register' && hash.indexOf('#register-') !== 0) return false;
+    if (tabs.length && hash !== '#register') selectTab(tabFor(hash.slice('#register-'.length)) || tabs[0], false);
+    var box = reg.querySelector('.fl-reg-box') || reg;
+    // The target may have been inside a hidden panel when the browser tried to scroll: scroll to the box ourselves.
+    box.scrollIntoView({ block: 'start' });
+    return true;
+  };
+
+  if (tabs.length) {
+    tablist.hidden = false;
+    reg.classList.add('fl-reg--tabs');
+    selectTab(tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || tabs[0], false);
+
+    tabs.forEach(function (t) {
+      t.addEventListener('click', function () { selectTab(t, false); remember(t); });
+    });
+    // Automatic activation; the arrows move visually, so "next" depends on the tablist's computed direction.
+    tablist.addEventListener('keydown', function (e) {
+      var i = tabs.indexOf(document.activeElement);
+      if (i < 0) return;
+      var rtl = window.getComputedStyle(tablist).direction === 'rtl';
+      var next = rtl ? 'ArrowLeft' : 'ArrowRight', prev = rtl ? 'ArrowRight' : 'ArrowLeft';
+      var to = e.key === next ? (i + 1) % tabs.length
+        : e.key === prev ? (i - 1 + tabs.length) % tabs.length
+        : e.key === 'Home' ? 0
+        : e.key === 'End' ? tabs.length - 1
+        : -1;
+      if (to < 0) return;
+      e.preventDefault();
+      selectTab(tabs[to], true);
+      remember(tabs[to]);
+    });
+  }
+  if (reg) {
+    fromHash();
+    window.addEventListener('hashchange', fromHash);
+    // A second click on a link to the hash already in the URL fires no hashchange: handle it here.
+    document.addEventListener('click', function (e) {
+      var a = e.target && e.target.closest ? e.target.closest('a[href^="#register"]') : null;
+      if (a && a.getAttribute('href') === window.location.hash) {
+        e.preventDefault();
+        fromHash();
+      }
+    });
+  }
+
+  // UTM: the first campaign of the session wins; the five values go into the hidden inputs of every register form.
+  var UTM = [['utm_source', 'UtmSource'], ['utm_medium', 'UtmMedium'], ['utm_campaign', 'UtmCampaign'], ['utm_term', 'UtmTerm'], ['utm_content', 'UtmContent']];
+  var utm = null;
+  try { utm = JSON.parse(window.sessionStorage.getItem('fl-utm') || 'null'); } catch (e) { utm = null; }
+  if (!utm || typeof utm !== 'object') {
+    var params = new URLSearchParams(window.location.search);
+    var found = {}, any = false;
+    UTM.forEach(function (u) {
+      var v = (params.get(u[0]) || '').trim().slice(0, 100);
+      if (v) { found[u[0]] = v; any = true; }
+    });
+    if (any) {
+      utm = found;
+      try { window.sessionStorage.setItem('fl-utm', JSON.stringify(found)); } catch (e) { /* storage off: this page only */ }
+    }
+  }
+
+  var forms = reg ? Array.prototype.slice.call(reg.querySelectorAll('form.fl-reg-form')) : [];
+  forms.forEach(function (form) {
+    if (utm) {
+      UTM.forEach(function (u) {
+        var input = form.querySelector('input[type="hidden"][name="' + u[1] + '"]');
+        // A hidden input's value IS its default value, so form.reset() keeps it.
+        if (input && typeof utm[u[0]] === 'string') input.value = utm[u[0]].slice(0, 100);
+      });
+    }
+    bindRegisterForm(form);
+  });
+
+  function bindRegisterForm(form) {
+    var d = form.dataset;
+    var alertBox = form.querySelector('.fl-reg-alert');
+    var okBox = form.querySelector('.fl-reg-success');
+    var btn = form.querySelector('button[type="submit"]');
+    var label = btn ? btn.querySelector('span') : null;
+    var idleText = label ? label.textContent : '';
+    // The script shows its own messages, in the page language; without the script the browser's own checks apply.
+    form.noValidate = true;
+
+    var fields = function () {
+      return Array.prototype.slice.call(form.elements).filter(function (el) {
+        return el.name && el.type !== 'hidden' && !el.classList.contains('hp-field') && el.tagName !== 'BUTTON';
+      });
+    };
+    var slotOf = function (el) { return document.getElementById(el.id + '-err'); };
+    var describe = function (el, on) {
+      var ids = (el.getAttribute('aria-describedby') || '').split(/\s+/).filter(Boolean);
+      var mine = el.id + '-err';
+      ids = ids.filter(function (x) { return x !== mine; });
+      if (on) ids.push(mine);
+      if (ids.length) el.setAttribute('aria-describedby', ids.join(' ')); else el.removeAttribute('aria-describedby');
+    };
+    var clearErrors = function () {
+      fields().forEach(function (el) {
+        el.removeAttribute('aria-invalid');
+        var slot = slotOf(el);
+        if (slot) { slot.textContent = ''; slot.hidden = true; describe(el, false); }
+      });
+      alertBox.textContent = '';
+    };
+    var markField = function (el, text) {
+      el.setAttribute('aria-invalid', 'true');
+      var slot = slotOf(el);
+      if (slot && text) { slot.textContent = text; slot.hidden = false; describe(el, true); }
+    };
+    var fieldNamed = function (name) {
+      var wanted = String(name || '').toLowerCase();
+      return wanted ? fields().filter(function (el) { return el.name.toLowerCase() === wanted; })[0] || null : null;
+    };
+    // The alert above the button: a sentence, then one line per message (textContent only).
+    var showAlert = function (text, lines) {
+      alertBox.textContent = '';
+      var p = document.createElement('p');
+      p.textContent = text;
+      alertBox.appendChild(p);
+      if (lines && lines.length) {
+        var ul = document.createElement('ul');
+        lines.forEach(function (t) { var li = document.createElement('li'); li.textContent = t; ul.appendChild(li); });
+        alertBox.appendChild(ul);
+      }
+    };
+    var busy = function (on) {
+      if (btn) btn.disabled = on;
+      if (label) label.textContent = on ? d.msgBusy : idleText;
+      if (on) form.setAttribute('aria-busy', 'true'); else form.removeAttribute('aria-busy');
+    };
+    // The field's own messages (the server's resx texts with the same label, rendered on the field).
+    var clientMessage = function (el) {
+      return el.validity.valueMissing ? el.dataset.msgRequired || d.msgSummary : el.dataset.msgInvalid || d.msgSummary;
+    };
+
+    form.addEventListener('input', function (e) {
+      var el = e.target;
+      if (el.getAttribute && el.getAttribute('aria-invalid') === 'true' && el.checkValidity()) {
+        el.removeAttribute('aria-invalid');
+        var slot = slotOf(el);
+        if (slot) { slot.textContent = ''; slot.hidden = true; describe(el, false); }
+      }
+    });
+
+    form.addEventListener('submit', function (e) {
+      e.preventDefault();
+      clearErrors();
+      okBox.textContent = '';
+
+      // Browser checks first (same rules as the server's): nothing is sent while a field is visibly wrong.
+      var bad = fields().filter(function (el) { return el.willValidate && !el.checkValidity(); });
+      if (bad.length) {
+        bad.forEach(function (el) { markField(el, clientMessage(el)); });
+        showAlert(d.msgSummary);
+        bad[0].focus();
+        return;
+      }
+
+      busy(true);
+      fetch(form.action, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
+        body: new URLSearchParams(new FormData(form)),
+        credentials: 'same-origin'
+      })
+        .then(function (r) {
+          var type = r.headers.get('content-type') || '';
+          if (type.indexOf('application/json') === -1) return { status: r.status, data: null };
+          return r.json().then(function (data) { return { status: r.status, data: data }; },
+            function () { return { status: r.status, data: null }; });
+        })
+        .then(function (res) {
+          busy(false);
+          var data = res.data;
+          if (data && data.success) {
+            form.reset();
+            okBox.textContent = data.message || '';
+            okBox.scrollIntoView({ block: 'center' });
+            okBox.focus();
+            return;
+          }
+          // Not sent: the typed data stays.
+          if (data) {
+            var errors = Array.isArray(data.errors) ? data.errors : [];
+            var named = errors.length ? errors : (data.field ? [{ field: data.field, message: data.message }] : []);
+            var first = null;
+            named.forEach(function (er) {
+              var el = fieldNamed(er.field);
+              if (!el) return;
+              markField(el, er.message);
+              if (!first) first = el;
+            });
+            if (errors.length) showAlert(d.msgSummary, errors.map(function (er) { return er.message; }));
+            else showAlert(data.message || (res.status === 429 ? d.msgTooMany : d.msgError));
+            if (first) first.focus(); else alertBox.focus();
+            return;
+          }
+          showAlert(res.status === 429 ? d.msgTooMany
+            : res.status === 413 ? d.msgTooLarge
+            : res.status === 400 ? d.msgExpired
+            : d.msgError);
+          alertBox.focus();
+        })
+        .catch(function () {
+          busy(false);
+          showAlert(d.msgError);
+          alertBox.focus();
+        });
+    });
   }
 
   // ---- Mobile bar: after the hero, never over the register section or the footer ----

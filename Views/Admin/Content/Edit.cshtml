@@ -170,6 +170,19 @@
                         <p class="form-hint">تظهر بترتيب قائمة الصفحات. الصفحة غير المنشورة تُتخطّى.</p>
                     </fieldset>
                 }
+                else if (key.Rule == ContentRule.Switch)
+                {
+                    @* F13b: a نعم/لا select, always posted (stored neutral 1 / 0). *@
+                    var id = "content-" + key.Key.Replace('_', '-');
+                    var on = value.Ar?.Trim() == ContentKeys.Register.On;
+                    <div class="form-group">
+                        <label for="@id">@key.Label</label>
+                        <select id="@id" name="content[@key.Key].Ar" class="form-control">
+                            <option value="@ContentKeys.Register.On" selected="@on">نعم</option>
+                            <option value="@ContentKeys.Register.Off" selected="@(!on)">لا</option>
+                        </select>
+                    </div>
+                }
                 else if (key.Rule == ContentRule.PageKey)
                 {
                     var choices = ViewData[InnovestHolding.Controllers.Admin.ContentController.PageChoicesKey] as IReadOnlyList<KeyValuePair<string, string>> ?? [];

@@ -1,4 +1,5 @@
 using InnovestHolding.Infrastructure.Content;
+using InnovestHolding.Infrastructure.Forms;
 using InnovestHolding.Infrastructure.Localization;
 using InnovestHolding.ViewModels;
 using C = InnovestHolding.Infrastructure.Content.ContentItemGroups;
@@ -31,6 +32,7 @@ public sealed partial class SiteViews
             ("exhibit", LandingCards("exhibit", C.ForumExhibitCards, false, now, present)),
             ("startups", LandingSplit("startups", C.ForumStartupSteps, LText.Empty, LandingLink(L.StartupsCta, present), true)),
             ("tiers", ForumTiers(present)),
+            ("register", ForumRegister()),
             ("venues", LandingCards("venues", C.ForumVenues, true, now, present)),
             ("faq", LandingFaq()),
             ("final_cta", FinalCta(ctas)),
@@ -65,17 +67,24 @@ public sealed partial class SiteViews
         "tiers" => s.Ecosystem.PackagesOf(Models.SponsorshipUnits.Forum).Count > 0,
         "venues" => LandingItems(C.ForumVenues, now).Count > 0,
         "faq" => s.Faqs.Any(f => f.Scope == Models.FaqScopes.Forum),
-        // F13b adds the register section; until then it is not a section of the page.
+        // F13b: the register section is on the page while at least one of its four tabs is switched on.
+        "register" => ForumRegisterTabs.All.Any(t => ForumRegisterTabs.IsOn(s, t.Key)),
         _ => false,
     };
 
-    /// <summary>The anchors whose section is visible (PageSections) and has content.</summary>
+    /// <summary>
+    /// The anchors whose section is visible (PageSections) and has content; with the register section present, also
+    /// <c>register-{t}</c> for every tab switched on (F13b).
+    /// </summary>
     private HashSet<string> PresentAnchors(DateTimeOffset now)
     {
         var present = new HashSet<string>(StringComparer.Ordinal);
         foreach (var (def, visible) in PageSectionRegistry.Layout(s, PageKeys.Forum))
             if (visible && ForumLanding.Anchors.TryGetValue(def.Key, out var anchor) && HasLandingContent(def.Key, now))
                 present.Add(anchor);
+        if (present.Contains("register"))
+            foreach (var tab in ForumRegisterTabs.All.Where(t => ForumRegisterTabs.IsOn(s, t.Key)))
+                present.Add("register-" + tab.Key);
         return present;
     }
 
@@ -94,7 +103,14 @@ public sealed partial class SiteViews
         target = target?.Trim();
         if (string.IsNullOrEmpty(target)) return null;
         if (ForumLanding.IsAnchorLink(target))
-            return !label.IsEmpty && present.Contains(ForumLanding.SectionAnchorOf(target[1..])) ? new LinkVm(target, label) : null;
+        {
+            if (label.IsEmpty) return null;
+            var anchor = target[1..];
+            if (present.Contains(anchor)) return new LinkVm(target, label);
+            // F13b: a switched-off register tab falls back to the register section while it shows another tab.
+            return ForumLanding.SectionAnchorOf(anchor) is "register" && anchor != "register" && present.Contains("register")
+                ? new LinkVm("#register", label) : null;
+        }
         if (!ContentKeys.IsLink(target)) return null;
         // A page link keeps the C5 rule: the label in the page language, else the page's own title.
         var own = label.IsFallback ? LText.Empty : label;
@@ -200,6 +216,48 @@ public sealed partial class SiteViews
         if (tiers.Count == 0) return null;
         return new ForumTiersBlock("partners", new LandingHeadVm(Content.Text(L.TiersKicker), Content.Text(L.TiersTitle), Content.Text(L.TiersText)),
             tiers, LandingLink(L.TiersCta, present), Content.Text(L.TiersNote)) { NavLabel = Nav("partners") };
+    }
+
+    // ── F13b: the register section (four forms) ──
+
+    /// <summary>
+    /// The register section: the tabs switched on (attend, exhibit, partner, startup), each with its form and its own option
+    /// lists from the snapshot (active rows, admin order). Null when no tab is on (the section is not rendered).
+    /// </summary>
+    public ForumRegisterBlock? ForumRegister()
+    {
+        var tabs = new List<ForumTabVm>(4);
+        foreach (var tab in ForumRegisterTabs.All.Where(t => ForumRegisterTabs.IsOn(s, t.Key)))
+        {
+            LText T(string part) => Content.Text(ContentKeys.Register.Key(tab.Key, part));
+            IReadOnlyList<ChoiceVm> Choices(string group) => s.ItemsOf(group).Select(i => new ChoiceVm(i.Id, P(i.TextAr, i.TextEn))).ToList();
+            var action = CultureUrls.Form(tab.FormName, English);
+            var (consent, submit) = (T("consent"), T("submit"));
+            ForumFormVm form = tab.Key switch
+            {
+                ForumRegisterTabs.Attend => new ForumAttendFormVm(action, tab.IdPrefix, consent, submit,
+                    Choices(C.ForumAttendRoles), Choices(C.ForumAttendDays)),
+                ForumRegisterTabs.Exhibit => new ForumExhibitFormVm(action, tab.IdPrefix, consent, submit,
+                    Choices(C.ForumExhibitSectors), Choices(C.ForumBoothTypes)),
+                ForumRegisterTabs.Partner => new ForumPartnerFormVm(action, tab.IdPrefix, consent, submit, Choices(C.ForumPartnerTypes)),
+                _ => new ForumStartupFormVm(action, tab.IdPrefix, consent, submit,
+                    Choices(C.ForumStartupSectors), Choices(C.ForumStartupStages)),
+            };
+            form = form with { Privacy = PrivacyLink(), PrivacyTitle = Title(PageKeys.Privacy) };
+            tabs.Add(new ForumTabVm(tab.Key, T("tab"), T("title"), T("intro"), T("foot"), form));
+        }
+        if (tabs.Count == 0) return null;
+        var head = new LandingHeadVm(Content.Text(ContentKeys.Register.Kicker), Content.Text(ContentKeys.Register.Title),
+            Content.Text(ContentKeys.Register.Text));
+        return new ForumRegisterBlock(head, Content.Text(ContentKeys.Register.TablistLabel), tabs, ForumContactEmail());
+    }
+
+    /// <summary>The forum's email when set and valid, else the site's contact email when valid, else null.</summary>
+    public string? ForumContactEmail()
+    {
+        foreach (var key in new[] { L.ContactEmail, "contact_email" })
+            if (Content.Neutral(key).Trim() is { Length: > 0 } email && ContactFormats.IsEmail(email)) return email;
+        return null;
     }
 
     private LandingFaqBlock? LandingFaq()

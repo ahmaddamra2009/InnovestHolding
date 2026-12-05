@@ -413,4 +413,56 @@
   <data name="Field_CountryCode" xml:space="preserve"><value>Country code</value></data>
   <data name="Msg_ContentEmail" xml:space="preserve"><value>{0}: not a valid email address (e.g. info@example.com, no spaces)</value></data>
   <data name="Admin_LandingCairoTimeOutOfRange" xml:space="preserve"><value>«{0}»: choose a date and time between the years {1} and {2} (Cairo time).</value></data>
+  <!-- F13b backend (Dev A): forum register forms -->
+  <data name="Msg_ForumRegisterSuccess" xml:space="preserve"><value>Your request has been received. The forum team will be in touch shortly.</value></data>
+  <data name="ForumForm_AttendName" xml:space="preserve"><value>Full name</value></data>
+  <data name="ForumForm_AttendOrganization" xml:space="preserve"><value>Organisation / company</value></data>
+  <data name="ForumForm_JobTitle" xml:space="preserve"><value>Job title</value></data>
+  <data name="ForumForm_Role" xml:space="preserve"><value>Role</value></data>
+  <data name="ForumForm_Email" xml:space="preserve"><value>Email address</value></data>
+  <data name="ForumForm_PhoneWhatsapp" xml:space="preserve"><value>Mobile number (WhatsApp)</value></data>
+  <data name="ForumForm_Phone" xml:space="preserve"><value>Mobile number</value></data>
+  <data name="ForumForm_Country" xml:space="preserve"><value>Country</value></data>
+  <data name="ForumForm_Days" xml:space="preserve"><value>Days</value></data>
+  <data name="ForumForm_ExhibitOrganization" xml:space="preserve"><value>Company / organisation name</value></data>
+  <data name="ForumForm_Sector" xml:space="preserve"><value>Sector</value></data>
+  <data name="ForumForm_ContactName" xml:space="preserve"><value>Contact person</value></data>
+  <data name="ForumForm_BoothType" xml:space="preserve"><value>Booth type</value></data>
+  <data name="ForumForm_Notes" xml:space="preserve"><value>Notes (space required, special requirements)</value></data>
+  <data name="ForumForm_PartnerOrganization" xml:space="preserve"><value>Organisation name</value></data>
+  <data name="ForumForm_PartnershipType" xml:space="preserve"><value>Partnership type</value></data>
+  <data name="ForumForm_PartnerName" xml:space="preserve"><value>Name</value></data>
+  <data name="ForumForm_Goals" xml:space="preserve"><value>What would you like to achieve through the partnership?</value></data>
+  <data name="ForumForm_StartupName" xml:space="preserve"><value>Startup name</value></data>
+  <data name="ForumForm_FounderName" xml:space="preserve"><value>Founder's name</value></data>
+  <data name="ForumForm_Stage" xml:space="preserve"><value>Stage</value></data>
+  <data name="ForumForm_Website" xml:space="preserve"><value>Website or pitch-deck link</value></data>
+  <data name="ForumForm_Pitch" xml:space="preserve"><value>Project summary (about 3 lines)</value></data>
+  <data name="ForumForm_RequiredSr" xml:space="preserve"><value>(required)</value></data>
+  <data name="ForumForm_ErrorSummary" xml:space="preserve"><value>Please complete the required fields correctly.</value></data>
+  <data name="ForumForm_SendError" xml:space="preserve"><value>We couldn't send your request right now. Please try again or write to us at {0}</value></data>
+  <data name="ForumForm_SendErrorNoEmail" xml:space="preserve"><value>We couldn't send your request right now. Please try again.</value></data>
+  <data name="Admin_CsvOrganization" xml:space="preserve"><value>Organisation</value></data>
+  <data name="Admin_CsvJobTitle" xml:space="preserve"><value>Job title</value></data>
+  <data name="Admin_CsvRole" xml:space="preserve"><value>Role</value></data>
+  <data name="Admin_CsvDays" xml:space="preserve"><value>Days</value></data>
+  <data name="Admin_CsvCountry" xml:space="preserve"><value>Country</value></data>
+  <data name="Admin_CsvSector" xml:space="preserve"><value>Sector</value></data>
+  <data name="Admin_CsvBoothType" xml:space="preserve"><value>Booth type</value></data>
+  <data name="Admin_CsvNotes" xml:space="preserve"><value>Notes</value></data>
+  <data name="Admin_CsvPartnershipType" xml:space="preserve"><value>Partnership type</value></data>
+  <data name="Admin_CsvGoals" xml:space="preserve"><value>Partnership goals</value></data>
+  <data name="Admin_CsvStartupName" xml:space="preserve"><value>Startup name</value></data>
+  <data name="Admin_CsvStage" xml:space="preserve"><value>Stage</value></data>
+  <data name="Admin_CsvWebsite" xml:space="preserve"><value>Website / pitch deck</value></data>
+  <data name="Admin_CsvPitch" xml:space="preserve"><value>Pitch</value></data>
+  <data name="Admin_CsvConsentAt" xml:space="preserve"><value>Consent time (UTC)</value></data>
+  <data name="Admin_CsvUtmSource" xml:space="preserve"><value>utm_source</value></data>
+  <data name="Admin_CsvUtmMedium" xml:space="preserve"><value>utm_medium</value></data>
+  <data name="Admin_CsvUtmCampaign" xml:space="preserve"><value>utm_campaign</value></data>
+  <data name="Admin_CsvUtmTerm" xml:space="preserve"><value>utm_term</value></data>
+  <data name="Admin_CsvUtmContent" xml:space="preserve"><value>utm_content</value></data>
+  <!-- F13b UI (Dev B) -->
+  <data name="ForumUi_TooLarge" xml:space="preserve"><value>The form is too long to send. Please shorten the longer fields and try again.</value></data>
+  <data name="ForumUi_Expired" xml:space="preserve"><value>This page has expired. Please copy what you typed, reload the page and send it again.</value></data>
 </root>

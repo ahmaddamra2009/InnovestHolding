@@ -1,0 +1,206 @@
+@model ForumTabVm
+@using InnovestHolding.Infrastructure.Content
+@using F = InnovestHolding.Infrastructure.Localization.MessageKeys.ForumForms
+@* F13b — one register form of the landing (F13b-CONTRACT §2: names, order, limits; §4 antiforgery; §7 UTM). Labels above
+   the inputs, the visible * with a visually hidden «(required)», a message slot under each field (filled by
+   forum-landing.js, which also adds it to aria-describedby), the consent box with the {privacy} token, the honeypot and
+   the five UTM inputs. Posted with fetch() by forum-landing.js (class fl-reg-form, NOT js-ajax-form: main.js must not
+   bind it a second time); without JavaScript the form posts normally and the server validates everything.
+   The per-field client messages are the server's own resx messages, formatted with the same label. *@
+@{
+    var tab = Model;
+    var form = tab.Form;
+    var p = form.IdPrefix;
+    var email = ViewData["ContactEmail"] as string;
+    var sendError = string.IsNullOrEmpty(email) ? L[F.SendErrorNoEmail].Value : string.Format(System.Globalization.CultureInfo.CurrentCulture, L[F.SendError].Value, email);
+}
+@functions {
+    private const string PrivacyToken = "{privacy}";
+    // The server's phone rule (contract §2: 0-9 + - space ( ) .), written for the browser's v-flag pattern syntax.
+    private const string PhonePattern = "[0-9+\\-\\s\\(\\)\\.]*";
+    private static readonly System.Globalization.CultureInfo Inv = System.Globalization.CultureInfo.InvariantCulture;
+
+    private string Fmt(string key, string label) => string.Format(System.Globalization.CultureInfo.CurrentCulture, L[key].Value, label);
+
+    // The privacy link of the consent box: a new tab (the half-filled form stays), rel=noopener, a hidden note saying so.
+    // Same markup as _LeadForm (shared look, class consent-privacy).
+    private Microsoft.AspNetCore.Html.IHtmlContent PrivacyAnchor(LinkVm link)
+    {
+        var a = new Microsoft.AspNetCore.Html.HtmlContentBuilder();
+        a.AppendHtml("<a href=\"").Append(link.Href).AppendHtml("\" class=\"consent-privacy\" target=\"_blank\" rel=\"noopener\"");
+        if (link.Title.Lang is { } lang) a.AppendHtml(" lang=\"").Append(lang).AppendHtml("\" dir=\"").Append(link.Title.Dir ?? "rtl").AppendHtml("\"");
+        a.AppendHtml(">").Append(link.Title.Value).AppendHtml("<span class=\"visually-hidden\"> ").Append(L[K.Ui.OpensInNewTab].Value).AppendHtml("</span></a>");
+        return a;
+    }
+
+    // The consent sentence: each {privacy} token becomes the link, or the privacy page's title as plain text without one.
+    private Microsoft.AspNetCore.Html.IHtmlContent ConsentText(LeadFormVm form)
+    {
+        var b = new Microsoft.AspNetCore.Html.HtmlContentBuilder();
+        var parts = form.Consent.Value.Split(PrivacyToken);
+        for (var i = 0; i < parts.Length; i++)
+        {
+            if (i > 0)
+            {
+                if (form.Privacy is { } link) b.AppendHtml(PrivacyAnchor(link));
+                else b.Append(form.PrivacyTitle.Value);
+            }
+            b.Append(parts[i]);
+        }
+        return b;
+    }
+
+    private void Label(string id, string labelKey, bool required)
+    {
+        <label for="@id">@L[labelKey]@if (required){<span class="fl-req" aria-hidden="true">*</span><span class="visually-hidden"> @L[F.RequiredSr]</span>}</label>
+    }
+
+    private void Error(string id)
+    {
+        <p class="fl-field-error" id="@(id)-err" hidden></p>
+    }
+
+    /// <param name="kind">text | email | tel | url</param>
+    private void Text(string p, string name, string labelKey, int max, bool required = false, string kind = "text",
+        string? autocomplete = null)
+    {
+        var id = p + "-" + name.ToLowerInvariant();
+        var label = L[labelKey].Value;
+        var ltr = kind is "email" or "tel" or "url";
+        var invalid = kind switch { "email" => L[K.Email].Value, "url" => Fmt(K.HttpsUrl, label), _ => Fmt(K.InvalidValue, label) };
+        <div class="fl-field">
+            @{ Label(id, labelKey, required); }
+            <input type="@kind" id="@id" name="@name" maxlength="@max" required="@required" autocomplete="@autocomplete"
+                   dir="@(ltr ? "ltr" : null)" placeholder="@(kind == "tel" ? "+20" : kind == "url" ? "https://" : null)"
+                   pattern="@(kind == "tel" ? PhonePattern : null)"
+                   data-msg-required="@(required ? Fmt(K.ValueRequired, label) : null)" data-msg-invalid="@invalid">
+            @{ Error(id); }
+        </div>
+    }
+
+    private void Area(string p, string name, string labelKey, int max, bool required = false)
+    {
+        var id = p + "-" + name.ToLowerInvariant();
+        var label = L[labelKey].Value;
+        <div class="fl-field">
+            @{ Label(id, labelKey, required); }
+            <textarea id="@id" name="@name" maxlength="@max" rows="4" required="@required"
+                      data-msg-required="@(required ? Fmt(K.ValueRequired, label) : null)" data-msg-invalid="@Fmt(K.InvalidValue, label)"></textarea>
+            @{ Error(id); }
+        </div>
+    }
+
+    // An empty list is not offered: the server requires the select only while its list has active options (contract §2).
+    // <!option>: no tag helper inside these markup methods (as in _LeadForm).
+    private void Select(string p, string name, string labelKey, IReadOnlyList<ChoiceVm> choices)
+    {
+        if (choices.Count == 0) return;
+        var id = p + "-" + name.ToLowerInvariant();
+        var label = L[labelKey].Value;
+        <div class="fl-field">
+            @{ Label(id, labelKey, true); }
+            <select id="@id" name="@name" required data-msg-required="@Fmt(K.ValueRequired, label)" data-msg-invalid="@Fmt(K.InvalidValue, label)">
+                <!option value="">@L[K.Ui.FormChoose]</!option>
+                @foreach (var c in choices)
+                {
+                    <!option value="@c.Id.ToString(Inv)" lang="@c.Text.Lang" dir="@c.Text.Dir">@c.Text</!option>
+                }
+            </select>
+            @{ Error(id); }
+        </div>
+    }
+
+    // Two fields side by side (one column ≤640 px). Each argument renders one field; a select with an empty list renders
+    // nothing, and the row then holds one field.
+    private void Row(Action a, Action b)
+    {
+        <div class="fl-reg-row">
+            @{ a(); b(); }
+        </div>
+    }
+}
+<form class="fl-reg-form" id="@(p)-form" method="post" action="@form.Action" asp-antiforgery="true"
+      data-msg-busy="@L[K.Ui.FormSending]" data-msg-error="@sendError" data-msg-summary="@L[F.ErrorSummary]"
+      data-msg-consent="@L[K.ConsentRequired]" data-msg-too-many="@L[K.TooManyRequests]"
+      data-msg-too-large="@L[K.ForumUi.TooLarge]" data-msg-expired="@L[K.ForumUi.Expired]">
+  <p class="fl-reg-note">@L[K.Ui.FormRequiredNote]</p>
+
+  @switch (form)
+  {
+    case ForumAttendFormVm attend:
+      Row(() => Text(p, "FullName", F.AttendName, 200, required: true, autocomplete: "name"),
+          () => Text(p, "Organization", F.AttendOrganization, 200, autocomplete: "organization"));
+      Row(() => Text(p, "JobTitle", F.JobTitle, 150, autocomplete: "organization-title"),
+          () => Select(p, "RoleId", F.Role, attend.Roles));
+      Row(() => Text(p, "Email", F.Email, 200, required: true, kind: "email", autocomplete: "email"),
+          () => Text(p, "Phone", F.PhoneWhatsapp, 50, required: true, kind: "tel", autocomplete: "tel"));
+      Row(() => Text(p, "Country", F.Country, 100, autocomplete: "country-name"),
+          () => Select(p, "DaysId", F.Days, attend.Days));
+      break;
+
+    case ForumExhibitFormVm exhibit:
+      Row(() => Text(p, "Organization", F.ExhibitOrganization, 200, required: true, autocomplete: "organization"),
+          () => Select(p, "SectorId", F.Sector, exhibit.Sectors));
+      Row(() => Text(p, "FullName", F.ContactName, 200, required: true, autocomplete: "name"),
+          () => Select(p, "BoothTypeId", F.BoothType, exhibit.BoothTypes));
+      Row(() => Text(p, "Email", F.Email, 200, required: true, kind: "email", autocomplete: "email"),
+          () => Text(p, "Phone", F.Phone, 50, required: true, kind: "tel", autocomplete: "tel"));
+      Area(p, "Notes", F.Notes, 1000);
+      break;
+
+    case ForumPartnerFormVm partner:
+      Row(() => Text(p, "Organization", F.PartnerOrganization, 200, required: true, autocomplete: "organization"),
+          () => Select(p, "PartnershipTypeId", F.PartnershipType, partner.PartnershipTypes));
+      Row(() => Text(p, "FullName", F.PartnerName, 200, required: true, autocomplete: "name"),
+          () => Text(p, "JobTitle", F.JobTitle, 150, autocomplete: "organization-title"));
+      Row(() => Text(p, "Email", F.Email, 200, required: true, kind: "email", autocomplete: "email"),
+          () => Text(p, "Phone", F.Phone, 50, required: true, kind: "tel", autocomplete: "tel"));
+      Area(p, "Goals", F.Goals, 1000);
+      break;
+
+    case ForumStartupFormVm startup:
+      Row(() => Text(p, "StartupName", F.StartupName, 200, required: true),
+          () => Text(p, "FullName", F.FounderName, 200, required: true, autocomplete: "name"));
+      Row(() => Select(p, "SectorId", F.Sector, startup.Sectors),
+          () => Select(p, "StageId", F.Stage, startup.Stages));
+      Row(() => Text(p, "Email", F.Email, 200, required: true, kind: "email", autocomplete: "email"),
+          () => Text(p, "Phone", F.Phone, 50, required: true, kind: "tel", autocomplete: "tel"));
+      Row(() => Text(p, "WebsiteUrl", F.Website, 500, kind: "url", autocomplete: "url"),
+          () => Text(p, "Country", F.Country, 100, autocomplete: "country-name"));
+      Area(p, "Pitch", F.Pitch, 1000, required: true);
+      break;
+  }
+
+  <div class="fl-consent">
+    <input type="checkbox" id="@(p)-consent" name="Consent" value="true" required data-msg-required="@L[K.ConsentRequired]">
+    <div>
+      @if (!form.Consent.Value.Contains(PrivacyToken, StringComparison.Ordinal) && form.Privacy is { } after)
+      {
+        <label for="@(p)-consent"><span lang="@form.Consent.Lang" dir="@form.Consent.Dir">@form.Consent</span><span class="fl-req" aria-hidden="true">*</span><span class="visually-hidden"> @L[F.RequiredSr]</span></label>
+        @PrivacyAnchor(after)
+      }
+      else
+      {
+        <label for="@(p)-consent"><span lang="@form.Consent.Lang" dir="@form.Consent.Dir">@ConsentText(form)</span><span class="fl-req" aria-hidden="true">*</span><span class="visually-hidden"> @L[F.RequiredSr]</span></label>
+      }
+      @{ Error(p + "-consent"); }
+    </div>
+  </div>
+
+  <input type="text" name="Website" id="@(p)-hp" class="hp-field" tabindex="-1" autocomplete="off" aria-hidden="true">
+  <input type="hidden" name="UtmSource" value="">
+  <input type="hidden" name="UtmMedium" value="">
+  <input type="hidden" name="UtmCampaign" value="">
+  <input type="hidden" name="UtmTerm" value="">
+  <input type="hidden" name="UtmContent" value="">
+
+  <div id="@(p)-alert" class="fl-reg-alert" role="alert" tabindex="-1"></div>
+  <div class="fl-reg-foot">
+    <button type="submit" class="fl-btn fl-btn--red"><span lang="@form.SubmitLabel.Lang" dir="@form.SubmitLabel.Dir">@form.SubmitLabel</span></button>
+    @if (!tab.Foot.IsEmpty)
+    {
+      <small lang="@tab.Foot.Lang" dir="@tab.Foot.Dir">@tab.Foot</small>
+    }
+  </div>
+  <div id="@(p)-ok" class="fl-reg-success" role="status" tabindex="-1"></div>
+</form>

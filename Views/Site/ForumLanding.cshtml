@@ -106,6 +106,9 @@ else
         </div>
       </section>
       break;
+    case ForumRegisterBlock register:
+      <partial name="Blocks/_LandingRegister" model="register" />
+      break;
     case ForumFinalCtaBlock final:
       <partial name="Blocks/_LandingFinalCta" model="final" />
       break;

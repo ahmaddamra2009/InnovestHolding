@@ -5,7 +5,7 @@ namespace InnovestHolding.Infrastructure.Localization;
 /// resx files (neutral = Arabic, which is also the fallback for a missing English key). <c>const</c> so DataAnnotation
 /// attributes can use them; the parity test reflects over every constant here.
 /// </summary>
-public static class MessageKeys
+public static partial class MessageKeys
 {
     public const string Required = "Msg_Required";
     public const string MaxLength = "Msg_MaxLength";
@@ -31,6 +31,8 @@ public static class MessageKeys
     public const string JoinSuccess = "Msg_JoinSuccess";
     public const string SponsorshipSuccess = "Msg_SponsorshipSuccess";
     public const string InterestSuccess = "Msg_InterestSuccess";
+    /// <summary>F13b: the forum register forms' success reply when the tab has no success text.</summary>
+    public const string ForumRegisterSuccess = "Msg_ForumRegisterSuccess";
     public const string ConsentRequired = "Msg_ConsentRequired";
     public const string OptionInvalid = "Msg_OptionInvalid";
     public const string TooManyRequests = "Msg_TooManyRequests";
@@ -230,6 +232,27 @@ public static class MessageKeys
         public const string CsvMessage = "Admin_CsvMessage";
         public const string CsvReference = "Admin_CsvReference";
         public const string CsvReferenceId = "Admin_CsvReferenceId";
+        // F13b — the forum register forms' own CSV columns.
+        public const string CsvOrganization = "Admin_CsvOrganization";
+        public const string CsvJobTitle = "Admin_CsvJobTitle";
+        public const string CsvRole = "Admin_CsvRole";
+        public const string CsvDays = "Admin_CsvDays";
+        public const string CsvCountry = "Admin_CsvCountry";
+        public const string CsvSector = "Admin_CsvSector";
+        public const string CsvBoothType = "Admin_CsvBoothType";
+        public const string CsvNotes = "Admin_CsvNotes";
+        public const string CsvPartnershipType = "Admin_CsvPartnershipType";
+        public const string CsvGoals = "Admin_CsvGoals";
+        public const string CsvStartupName = "Admin_CsvStartupName";
+        public const string CsvStage = "Admin_CsvStage";
+        public const string CsvWebsite = "Admin_CsvWebsite";
+        public const string CsvPitch = "Admin_CsvPitch";
+        public const string CsvConsentAt = "Admin_CsvConsentAt";
+        public const string CsvUtmSource = "Admin_CsvUtmSource";
+        public const string CsvUtmMedium = "Admin_CsvUtmMedium";
+        public const string CsvUtmCampaign = "Admin_CsvUtmCampaign";
+        public const string CsvUtmTerm = "Admin_CsvUtmTerm";
+        public const string CsvUtmContent = "Admin_CsvUtmContent";
         public const string OptionAdded = "Admin_OptionAdded";
         public const string OptionUpdated = "Admin_OptionUpdated";
         public const string OptionDeleted = "Admin_OptionDeleted";
@@ -497,5 +520,41 @@ public static class MessageKeys
         public const string PhotoRequired = "Admin_EditionPhotoRequired";
         /// <summary>{0} = the maximum number of photos of one edition.</summary>
         public const string PhotoLimit = "Admin_EditionPhotoLimit";
+    }
+
+    /// <summary>
+    /// F13b — the forum landing's four register forms: field labels (also the {0} of the server's error messages, so a label
+    /// and its error name the field the same way) and the form texts. F13b-CONTRACT.md §6. (Dev B's own UI keys, if any, live
+    /// in <c>ForumUi</c>.)
+    /// </summary>
+    public static class ForumForms
+    {
+        public const string AttendName = "ForumForm_AttendName";
+        public const string AttendOrganization = "ForumForm_AttendOrganization";
+        public const string JobTitle = "ForumForm_JobTitle";
+        public const string Role = "ForumForm_Role";
+        public const string Email = "ForumForm_Email";
+        public const string PhoneWhatsapp = "ForumForm_PhoneWhatsapp";
+        public const string Phone = "ForumForm_Phone";
+        public const string Country = "ForumForm_Country";
+        public const string Days = "ForumForm_Days";
+        public const string ExhibitOrganization = "ForumForm_ExhibitOrganization";
+        public const string Sector = "ForumForm_Sector";
+        public const string ContactName = "ForumForm_ContactName";
+        public const string BoothType = "ForumForm_BoothType";
+        public const string Notes = "ForumForm_Notes";
+        public const string PartnerOrganization = "ForumForm_PartnerOrganization";
+        public const string PartnershipType = "ForumForm_PartnershipType";
+        public const string PartnerName = "ForumForm_PartnerName";
+        public const string Goals = "ForumForm_Goals";
+        public const string StartupName = "ForumForm_StartupName";
+        public const string FounderName = "ForumForm_FounderName";
+        public const string Stage = "ForumForm_Stage";
+        public const string Website = "ForumForm_Website";
+        public const string Pitch = "ForumForm_Pitch";
+        public const string RequiredSr = "ForumForm_RequiredSr";
+        public const string ErrorSummary = "ForumForm_ErrorSummary";
+        public const string SendError = "ForumForm_SendError";
+        public const string SendErrorNoEmail = "ForumForm_SendErrorNoEmail";
     }
 }

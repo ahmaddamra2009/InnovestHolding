@@ -72,7 +72,8 @@ public class CompanyProfileMigrationTests
         // purpose (covered by RenameHoldingAndForumTests); AddForumContent (F10) then adds forum events and partners
         // (covered by ForumContentMigrationTests).
         await db.GetService<IMigrator>().MigrateAsync("20261023011038_AddAdminControl");
-        Assert.Equal(["20261023141145_RenameHoldingAndForum", "20261023144143_AddForumContent", "20261205134615_AddForumLanding"],
+        Assert.Equal(["20261023141145_RenameHoldingAndForum", "20261023144143_AddForumContent", "20261205134615_AddForumLanding",
+                      "20261205163354_AddForumRegisterForms"],
             await db.Database.GetPendingMigrationsAsync());
 
         // Real data: byte-identical (events, news, partners are real); partners stay visible.
@@ -91,7 +92,8 @@ public class CompanyProfileMigrationTests
         Assert.Equal("network.join", await Content(db, "header_cta_page"));                           // new key
         var keys = await db.SiteContents.Select(c => c.SectionKey).ToListAsync();
         Assert.Empty(Infrastructure.Content.ContentKeys.All.Select(k => k.Key)                    // every registry key exists
-            .Except(AddForumContent.NewKeys.Select(k => k[0])).Except(AddForumLanding.NewKeys.Select(k => k[0])).Except(keys));                    // (but F10's, not yet applied)
+            .Except(AddForumContent.NewKeys.Select(k => k[0])).Except(AddForumLanding.NewKeys.Select(k => k[0]))
+            .Except(AddForumRegisterForms.NewKeys.Select(k => k[0])).Except(keys)); // (but F10's, F13a's and F13b's, not yet applied)
         Assert.Equal(keys.Count, keys.Distinct().Count());
         Assert.Equal("", await Content(db, "founder_message"));                                       // founder block hidden
 

@@ -175,6 +175,8 @@ public class PageSectionsController(AppDbContext db, ISiteContentCache cache) : 
             (PageKeys.Forum, "startups") => Items(C.ForumStartupSteps),
             (PageKeys.Forum, "tiers") => s.Ecosystem.PackagesOf(SponsorshipUnits.Forum).Count,
             (PageKeys.Forum, "venues") => Items(C.ForumVenues),
+            // F13b: the register section shows the tabs switched on (0 → not rendered).
+            (PageKeys.Forum, "register") => Infrastructure.Forms.ForumRegisterTabs.All.Count(t => Infrastructure.Forms.ForumRegisterTabs.IsOn(s, t.Key)),
             (PageKeys.Forum, "faq") => s.Faqs.Count(f => f.Scope == FaqScopes.Forum),
             (_, "hero_stats" or "stats") => s.Stats.Count,
             (PageKeys.Home, "ecosystem") or (PageKeys.Ecosystem, "units") => v.Cards(PageKeys.Ecosystem, false).Count,

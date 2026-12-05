@@ -16,6 +16,8 @@ namespace InnovestHolding.Infrastructure.Site;
 /// <see cref="AlsoPageKey"/>/<see cref="AlsoSectionKey"/>; it stays open while either place shows it. The legacy
 /// <see cref="LegacyPath"/> (/Home/Register, /Home/Contact — only the old one-page home ever posted there) counts the
 /// first place only.
+/// F13b: <see cref="SwitchKey"/> names a SiteContents switch (a forum register tab's <c>forum_reg_{t}_on</c>) that must also
+/// be <c>1</c>; switched off, the form answers 404 like a form that is not shown.
 /// </remarks>
 [AttributeUsage(AttributeTargets.Method)]
 public sealed class PublishedFormPageAttribute(string pageKey, string sectionKey) : Attribute, IAsyncResourceFilter
@@ -25,6 +27,9 @@ public sealed class PublishedFormPageAttribute(string pageKey, string sectionKey
     public string? AlsoPageKey { get; set; }
     public string? AlsoSectionKey { get; set; }
     public string? LegacyPath { get; set; }
+
+    /// <summary>F13b: a neutral SiteContents key whose value must be exactly <c>1</c> (else 404).</summary>
+    public string? SwitchKey { get; set; }
 
     private static bool Shown(SiteSnapshot s, string page, string section) =>
         s.IsPublished(page) && PageSectionRegistry.IsVisible(s, page, section);
@@ -37,6 +42,8 @@ public sealed class PublishedFormPageAttribute(string pageKey, string sectionKey
                      && string.Equals(http.Request.Path.Value?.TrimEnd('/'), LegacyPath, StringComparison.OrdinalIgnoreCase);
         var open = Shown(snapshot, PageKey, SectionKey)
                    || (!legacy && AlsoPageKey is not null && AlsoSectionKey is not null && Shown(snapshot, AlsoPageKey, AlsoSectionKey));
+        if (open && SwitchKey is not null)
+            open = snapshot.Content.GetValueOrDefault(SwitchKey)?.Ar?.Trim() == ContentKeys.Register.On;
         if (!open)
         {
             context.Result = new NotFoundResult();

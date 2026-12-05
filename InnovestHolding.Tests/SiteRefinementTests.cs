@@ -213,7 +213,8 @@ public class SiteRefinementTests(TestAppFactory f)
             foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static).Where(x => x.IsLiteral))
             {
                 var nested = type == typeof(MessageKeys) ? "" : type.Name + "\\.";
-                var alias = type == typeof(MessageKeys.Fields) ? "|F\\." : "";
+                // F13b: the register form partial (Dev B) aliases MessageKeys.ForumForms as F, like Fields elsewhere.
+                var alias = type == typeof(MessageKeys.Fields) || type == typeof(MessageKeys.ForumForms) ? "|F\\." : "";
                 var pattern = $"\\b(?:(?:MessageKeys|K)\\.{nested}{alias}){field.Name}\\b";
                 if (!Regex.IsMatch(source, pattern)) unused.Add($"{type.Name}.{field.Name}");
             }
