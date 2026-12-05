@@ -85,6 +85,8 @@ public static class PageSectionRegistry
                 new("exhibit", "المعرض"),
                 new("startups", "مسابقة الشركات الناشئة"),
                 new("tiers", "باقات الشراكة"),
+                // F13b (AddForumRegisterForms: SortOrder 190). Hideable (A3); hidden → the four forms answer 404.
+                new("register", "التسجيل (4 نماذج)"),
                 new("venues", "الأماكن"),
                 new("faq", "الأسئلة الشائعة (المنتدى)"),
                 new("final_cta", "الدعوة الختامية"),

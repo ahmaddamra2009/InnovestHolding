@@ -159,6 +159,11 @@ public class SiteRefinementTests(TestAppFactory f)
         Assert.Equal(HttpStatusCode.NotFound, r.StatusCode);
     }
 
+    /// <summary>F13b: keys only the register-form partial of the UI branch (Dev B, _ForumRegisterForm.cshtml) reads. The
+    /// backend branch defines them per F13b-CONTRACT.md; REMOVE this list when the two branches are merged.</summary>
+    private static readonly HashSet<string> RenderedByF13bUi =
+        ["ForumForms.RequiredSr", "ForumForms.ErrorSummary", "ForumForms.SendError", "ForumForms.SendErrorNoEmail"];
+
     [Fact] // every message key constant is referenced by code or a view (an unused key is dead translation work)
     public void Every_message_key_is_used()
     {
@@ -176,9 +181,10 @@ public class SiteRefinementTests(TestAppFactory f)
             foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static).Where(x => x.IsLiteral))
             {
                 var nested = type == typeof(MessageKeys) ? "" : type.Name + "\\.";
-                var alias = type == typeof(MessageKeys.Fields) ? "|F\\." : "";
+                // F13b: the register form partial (Dev B) aliases MessageKeys.ForumForms as F, like Fields elsewhere.
+                var alias = type == typeof(MessageKeys.Fields) || type == typeof(MessageKeys.ForumForms) ? "|F\\." : "";
                 var pattern = $"\\b(?:(?:MessageKeys|K)\\.{nested}{alias}){field.Name}\\b";
-                if (!Regex.IsMatch(source, pattern)) unused.Add($"{type.Name}.{field.Name}");
+                if (!Regex.IsMatch(source, pattern) && !RenderedByF13bUi.Contains(type.Name + "." + field.Name)) unused.Add($"{type.Name}.{field.Name}");
             }
         Assert.Empty(unused);
     }

@@ -168,9 +168,10 @@ public class ForumLandingMigrationTests
     {
         var landingGroups = ContentItemGroups.All.Where(g => ContentKeys.IsLandingGroup(g.ContentGroup)).ToList();
         Assert.Equal(landingGroups.Select(g => g.Key).Order(StringComparer.Ordinal), AddForumLanding.ItemGroups.Select(g => g.Group).Order(StringComparer.Ordinal));
-        var registry = ContentKeys.All.Where(k => ContentKeys.IsLandingGroup(k.Group)).Select(k => k.Key).Order(StringComparer.Ordinal);
+        var registry = ContentKeys.All.Where(k => ContentKeys.IsLandingGroup(k.Group) && k.Group != ContentKeys.Register.Group) // register: F13b (AddForumRegisterForms)
+           .Select(k => k.Key).Order(StringComparer.Ordinal);
         Assert.Equal(registry, AddForumLanding.NewKeys.Select(k => k[0]).Order(StringComparer.Ordinal));
-        Assert.Equal(PageSectionRegistry.Of(PageKeys.Forum).SkipWhile(d => d.Key != "hero").Select(d => d.Key), AddForumLanding.SectionRows.Select(r => r.Section));
+        Assert.Equal(PageSectionRegistry.Of(PageKeys.Forum).SkipWhile(d => d.Key != "hero").Where(d => d.Key != "register").Select(d => d.Key), AddForumLanding.SectionRows.Select(r => r.Section));
         Assert.All(AddForumLanding.HiddenLegacy.Concat(AddForumLanding.MovedLegacy), s => Assert.NotNull(PageSectionRegistry.Find(PageKeys.Forum, s.Section)));
         Assert.All(ForumLanding.Anchors.Keys.Where(k => k != "register"), k => Assert.NotNull(PageSectionRegistry.Find(PageKeys.Forum, k))); // register: F13b
     }

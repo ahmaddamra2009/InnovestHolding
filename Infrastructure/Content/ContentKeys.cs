@@ -57,6 +57,8 @@ public enum ContentRule
     LandingLink,
     /// <summary>F13a: an email address, or empty (<see cref="ContactFormats.IsEmail"/>; the same check the page uses).</summary>
     Email,
+    /// <summary>F13b: an on/off switch, stored neutral as <c>1</c> or <c>0</c> (the editor shows a نعم/لا select).</summary>
+    Switch,
 }
 
 /// <param name="Key">SiteContents.SectionKey.</param>
@@ -184,6 +186,29 @@ public static class ContentKeys
         public static readonly IReadOnlyList<string> NavAnchors = ["about", "program", "exhibit", "startups", "partners", "faq"];
     }
 
+    /// <summary>
+    /// F13b — the landing's register section and its four tabs (AddForumRegisterForms inserts every key). Admin card
+    /// «صفحة المنتدى — التسجيل» (<see cref="Group"/>, one of the landing cards: <see cref="IsLandingGroup"/>).
+    /// </summary>
+    public static class Register
+    {
+        public const string Group = "forum_landing_register";
+
+        public const string Kicker = "forum_register_kicker";
+        public const string Title = "forum_register_title";
+        public const string Text = "forum_register_text";
+        public const string TablistLabel = "forum_register_tablist_label";
+
+        /// <summary>The value of a switched-on <c>forum_reg_{t}_on</c>.</summary>
+        public const string On = "1";
+        public const string Off = "0";
+
+        /// <summary><c>forum_reg_{tab}_{part}</c>: on, tab, title, intro, submit, consent, foot, success.</summary>
+        public static string Key(string tab, string part) => $"forum_reg_{tab}_{part}";
+
+        public static string Switch(string tab) => Key(tab, "on");
+    }
+
     /// <summary>The three admin cards of the landing (ContentController.Edit?group=forum_landing shows them together).</summary>
     public static bool IsLandingGroup(string? group) => group is not null && group.StartsWith(Landing.Filter + "_", StringComparison.Ordinal);
 
@@ -259,6 +284,7 @@ public static class ContentKeys
         (Landing.HeroGroup, "صفحة المنتدى (الهبوط) — الواجهة والعدّاد"),
         (Landing.SectionsGroup, "صفحة المنتدى (الهبوط) — نصوص الأقسام والقائمة العلوية"),
         (Landing.ListsGroup, "صفحة المنتدى (الهبوط) — عناوين القوائم"),
+        (Register.Group, "صفحة المنتدى (الهبوط) — التسجيل (النماذج الأربعة)"),
         ("founder", "كلمة المؤسس (تُخفى ما دام نص الكلمة فارغاً)"),
         ("register", "قسم التسجيل"),
         ("forms", "نماذج الطلبات (الانضمام، الرعاية، الاهتمام بالفرص)"),
@@ -422,6 +448,9 @@ public static class ContentKeys
         // F13a — the forum landing (AddForumLanding). Buttons: a page, an https address or an in-page section (#…).
         .. LandingKeys(),
 
+        // F13b — the landing's register section and its four forms (AddForumRegisterForms).
+        .. RegisterKeys(),
+
         // Headings of the lists (ContentItems) on the pages: one title + optional lead sentence per group (+ an optional
         // closing paragraph for the F10 groups that have one). Forum lists sit in the «صفحات المنتدى» card.
         .. ContentItemGroups.All.Where(g => !g.FormOptions && g.TitleKey != "values_title").Select(g =>
@@ -491,6 +520,27 @@ public static class ContentKeys
         yield return new(Landing.ContactEmail, sec, "طرق التواصل — البريد الإلكتروني للمنتدى (فارغ = لا يظهر)", 200, Rule: ContentRule.Email, Neutral: true, AllowEmpty: true);
         yield return new(Landing.ContactPhone2, sec, "طرق التواصل — هاتف إضافي (فارغ = لا يظهر)", 50, Rule: ContentRule.Phone, Neutral: true, AllowEmpty: true);
         yield return new(Landing.ContactPhone3, sec, "طرق التواصل — هاتف إضافي ثانٍ (فارغ = لا يظهر)", 50, Rule: ContentRule.Phone, Neutral: true, AllowEmpty: true);
+    }
+
+    private static IEnumerable<ContentKey> RegisterKeys()
+    {
+        const string g = Register.Group;
+        yield return new(Register.Kicker, g, "التسجيل — السطر الصغير فوق العنوان", 100, AllowEmpty: true);
+        yield return new(Register.Title, g, "التسجيل — العنوان (المميز بين { })", 200, ContentFormat.Highlight);
+        yield return new(Register.Text, g, "التسجيل — النص التمهيدي", 500, AllowEmpty: true, Multiline: true);
+        yield return new(Register.TablistLabel, g, "التسجيل — الاسم المقروء لشريط التبويبات (لقارئ الشاشة)", 100);
+        foreach (var (tab, name) in new[] { ("attend", "الحضور"), ("exhibit", "المعرض"), ("partner", "الشراكات"), ("startup", "الشركات الناشئة") })
+        {
+            var p = $"نموذج {name} — ";
+            yield return new(Register.Switch(tab), g, p + "مفعّل؟ (لا = يختفي التبويب ويُرفض الإرسال)", 1, Rule: ContentRule.Switch, Neutral: true);
+            yield return new(Register.Key(tab, "tab"), g, p + "اسم التبويب", 60);
+            yield return new(Register.Key(tab, "title"), g, p + "العنوان", 200);
+            yield return new(Register.Key(tab, "intro"), g, p + "النص التمهيدي", 1000, Multiline: true);
+            yield return new(Register.Key(tab, "submit"), g, p + "نص زر الإرسال", 100);
+            yield return new(Register.Key(tab, "consent"), g, p + "نص الموافقة ({privacy} = رابط سياسة الخصوصية)", 500, Multiline: true);
+            yield return new(Register.Key(tab, "foot"), g, p + "سطر بجانب الزر (اختياري)", 300, AllowEmpty: true);
+            yield return new(Register.Key(tab, "success"), g, p + "رسالة النجاح بعد الإرسال", 500, Multiline: true);
+        }
     }
 
     private static readonly Dictionary<string, ContentKey> ByKey = All.ToDictionary(k => k.Key);

@@ -30,7 +30,7 @@ public sealed class LeadRow
     public int? ReferenceId { get; init; }
 }
 
-/// <summary>Unread rows per lead type (one query; the admin sidebar and dashboard read it).</summary>
+/// <summary>Unread rows per form (one query; the admin sidebar and dashboard read it). No total across forms (F13b R2).</summary>
 public sealed class UnreadCounts
 {
     public int Quick { get; init; }
@@ -41,8 +41,21 @@ public sealed class UnreadCounts
     public int Interest { get; init; }
     public int Messages { get; init; }
 
-    /// <summary>Every lead of the applications inbox (contact messages have their own inbox).</summary>
-    public int Leads => Quick + Forum + Investor + Startup + Sponsorship + Interest;
+    // F13b — the forum landing's four register forms (each its own table and screen; keyed by controller name).
+    public int ForumAttend { get; init; }
+    public int ForumExhibit { get; init; }
+    public int ForumPartner { get; init; }
+    public int ForumStartup { get; init; }
+
+    /// <summary>The unread count of a forum register form's screen (its controller name), 0 for anything else.</summary>
+    public int OfForum(string controller) => controller switch
+    {
+        nameof(ForumAttend) => ForumAttend,
+        nameof(ForumExhibit) => ForumExhibit,
+        nameof(ForumPartner) => ForumPartner,
+        nameof(ForumStartup) => ForumStartup,
+        _ => 0,
+    };
 
     public int Of(string type) => type switch
     {
@@ -57,9 +70,10 @@ public sealed class UnreadCounts
 }
 
 /// <summary>
-/// The applications inbox: every lead of the public forms in one list (registrations — quick and Forum —, Join the
-/// Network applications, sponsorship enquiries, opportunity interests), filtered by type and read state, newest first.
-/// The rows stay in their own tables; nothing is copied or moved. Contact messages keep their own inbox («الرسائل»).
+/// The inboxes of the older public forms (registrations — quick and Forum —, Join the Network applications, sponsorship
+/// enquiries, opportunity interests): ONE form's leads at a time, filtered by read state and status, newest first. F13b
+/// (Anas, 2026-12-05: nothing shared in the admin): there is no all-forms list any more. The forum landing's four forms
+/// have their own screens (<see cref="ForumInboxes"/>). Contact messages keep their own inbox («الرسائل»).
 /// </summary>
 public static class LeadInbox
 {
@@ -85,8 +99,8 @@ public static class LeadInbox
 
     public static string Label(string type) => Types.FirstOrDefault(t => t.Key == type).Label ?? type;
 
-    /// <summary>All leads, or one type, as list rows (a UNION ALL in SQL; paging and counting stay in the database).</summary>
-    public static IQueryable<LeadRow> Query(AppDbContext db, string? type)
+    /// <summary>One form's leads as list rows (paging and counting stay in the database). Never several forms together.</summary>
+    public static IQueryable<LeadRow> Query(AppDbContext db, string type)
     {
         IQueryable<LeadRow> Registrations(string kind) => db.Registrations.Where(r => r.Kind == kind).Select(r => new LeadRow
         {
@@ -123,8 +137,7 @@ public static class LeadInbox
             Investor or Startup => Network(type),
             Sponsorship => Sponsorships(),
             Interest => Interests(),
-            _ => Registrations(Forum).Concat(Registrations(Quick)).Concat(Network(Investor)).Concat(Network(Startup))
-                .Concat(Sponsorships()).Concat(Interests()),
+            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Not a lead form."),
         };
     }
 
@@ -153,6 +166,27 @@ public static class LeadInbox
               (SELECT COUNT(*) FROM NetworkApplications WHERE IsRead = 0 AND Kind = {3}) AS Startup,
               (SELECT COUNT(*) FROM SponsorshipEnquiries WHERE IsRead = 0) AS Sponsorship,
               (SELECT COUNT(*) FROM OpportunityInterests WHERE IsRead = 0) AS Interest,
-              (SELECT COUNT(*) FROM ContactMessages WHERE IsRead = 0) AS Messages
+              (SELECT COUNT(*) FROM ContactMessages WHERE IsRead = 0) AS Messages,
+              (SELECT COUNT(*) FROM ForumAttendRegistrations WHERE IsRead = 0) AS ForumAttend,
+              (SELECT COUNT(*) FROM ForumExhibitBookings WHERE IsRead = 0) AS ForumExhibit,
+              (SELECT COUNT(*) FROM ForumPartnerRequests WHERE IsRead = 0) AS ForumPartner,
+              (SELECT COUNT(*) FROM ForumStartupApplications WHERE IsRead = 0) AS ForumStartup
             """, Quick, Forum, Investor, Startup).SingleAsync(ct);
+}
+
+/// <summary>F13b — the forum landing's four register forms' admin screens, in tab order (sidebar, dashboard).</summary>
+public static class ForumInboxes
+{
+    public const string GroupTitle = "تسجيلات المنتدى";
+
+    /// <summary>(controller name, sidebar/screen title).</summary>
+    public static readonly IReadOnlyList<(string Controller, string Title)> All =
+    [
+        ("ForumAttend", "تسجيل حضور المنتدى"),
+        ("ForumExhibit", "حجز أجنحة المعرض"),
+        ("ForumPartner", "طلبات الشراكة والرعاية (المنتدى)"),
+        ("ForumStartup", "طلبات مسابقة الشركات الناشئة"),
+    ];
+
+    public static string Title(string controller) => All.FirstOrDefault(i => i.Controller == controller).Title ?? controller;
 }
