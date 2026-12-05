@@ -321,13 +321,11 @@
   <data name="Admin_LeadStatusNew" xml:space="preserve"><value>New</value></data>
   <data name="Admin_LeadStatusContacted" xml:space="preserve"><value>Contacted</value></data>
   <data name="Admin_LeadStatusClosed" xml:space="preserve"><value>Closed</value></data>
-  <data name="Admin_CsvType" xml:space="preserve"><value>Type</value></data>
   <data name="Admin_CsvId" xml:space="preserve"><value>No.</value></data>
   <data name="Admin_CsvDate" xml:space="preserve"><value>Date (UTC)</value></data>
   <data name="Admin_CsvName" xml:space="preserve"><value>Name</value></data>
   <data name="Admin_CsvEmail" xml:space="preserve"><value>Email</value></data>
   <data name="Admin_CsvPhone" xml:space="preserve"><value>Phone</value></data>
-  <data name="Admin_CsvDetails" xml:space="preserve"><value>Details</value></data>
   <data name="Admin_CsvStatus" xml:space="preserve"><value>Status</value></data>
   <data name="Admin_CsvRead" xml:space="preserve"><value>Read</value></data>
   <data name="Admin_CsvCulture" xml:space="preserve"><value>Page language</value></data>
@@ -338,8 +336,6 @@
   <data name="Admin_CsvEnglish" xml:space="preserve"><value>English</value></data>
   <data name="Admin_CsvSubject" xml:space="preserve"><value>Subject</value></data>
   <data name="Admin_CsvMessage" xml:space="preserve"><value>Message</value></data>
-  <data name="Admin_CsvReference" xml:space="preserve"><value>Reference (opportunity / package / event)</value></data>
-  <data name="Admin_CsvReferenceId" xml:space="preserve"><value>Reference ID</value></data>
   <data name="Field_AdminNote" xml:space="preserve"><value>Internal note</value></data>
   <data name="Admin_FooterLimit" xml:space="preserve"><value>At most {0} columns and {1} links per column.</value></data>
   <data name="Admin_SocialExists" xml:space="preserve"><value>This network is already added.</value></data>
@@ -462,6 +458,19 @@
   <data name="Admin_CsvUtmCampaign" xml:space="preserve"><value>utm_campaign</value></data>
   <data name="Admin_CsvUtmTerm" xml:space="preserve"><value>utm_term</value></data>
   <data name="Admin_CsvUtmContent" xml:space="preserve"><value>utm_content</value></data>
+  <data name="Admin_CsvInterest" xml:space="preserve"><value>Interest</value></data>
+  <data name="Admin_CsvEvent" xml:space="preserve"><value>Event</value></data>
+  <data name="Admin_CsvEventId" xml:space="preserve"><value>Event ID</value></data>
+  <data name="Admin_CsvInvestorType" xml:space="preserve"><value>Investor type</value></data>
+  <data name="Admin_CsvTicketSize" xml:space="preserve"><value>Ticket size</value></data>
+  <data name="Admin_CsvSectors" xml:space="preserve"><value>Sectors</value></data>
+  <data name="Admin_CsvLinkedIn" xml:space="preserve"><value>LinkedIn / website</value></data>
+  <data name="Admin_CsvFundingSought" xml:space="preserve"><value>Funding sought</value></data>
+  <data name="Admin_CsvCompany" xml:space="preserve"><value>Company</value></data>
+  <data name="Admin_CsvPackage" xml:space="preserve"><value>Package</value></data>
+  <data name="Admin_CsvPackageId" xml:space="preserve"><value>Package ID</value></data>
+  <data name="Admin_CsvOpportunity" xml:space="preserve"><value>Opportunity</value></data>
+  <data name="Admin_CsvOpportunityId" xml:space="preserve"><value>Opportunity ID</value></data>
   <!-- F13b register forms: client-only messages -->
   <data name="ForumUi_TooLarge" xml:space="preserve"><value>The form is too long to send. Please shorten the longer fields and try again.</value></data>
   <data name="ForumUi_Expired" xml:space="preserve"><value>This page has expired. Please copy what you typed, reload the page and send it again.</value></data>

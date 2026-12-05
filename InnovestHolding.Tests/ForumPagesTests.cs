@@ -469,7 +469,7 @@ public class ForumPagesTests(TestAppFactory f)
         }
         finally
         {
-            await Db(async db => db.Registrations.RemoveRange(await db.Registrations.Where(r => r.EventId == past || r.EventId == future).ToListAsync()));
+            await Db(async db => db.ForumRegistrations.RemoveRange(await db.ForumRegistrations.Where(r => r.EventId == past || r.EventId == future).ToListAsync()));
             await RemoveEventsAsync(past, future);
         }
     }

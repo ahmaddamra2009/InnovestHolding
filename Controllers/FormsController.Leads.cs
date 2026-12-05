@@ -104,9 +104,8 @@ public partial class FormsController
         }
 
         var now = DateTime.UtcNow;
-        data.Registrations.Add(new Registration
+        data.ForumRegistrations.Add(new ForumRegistration
         {
-            Kind = Registration.Forum,
             FullName = input.FullName!.Trim(),
             Email = input.Email!.Trim(),
             Phone = input.Phone?.Trim() ?? "",
@@ -152,18 +151,7 @@ public partial class FormsController
         if (!ModelState.IsValid) return Invalid(LeadFieldOrder.Join);
 
         var now = DateTime.UtcNow;
-        var row = new NetworkApplication
-        {
-            Kind = investor ? NetworkApplication.Investor : NetworkApplication.Startup,
-            FullName = input.FullName!.Trim(),
-            Email = input.Email!.Trim(),
-            Phone = LeadText.Optional(input.Phone),
-            Country = input.Country!.Trim(),
-            ConsentAt = now,
-            Culture = Cultures.CurrentName,
-            CreatedAt = now,
-        };
-
+        // F14: each kind has its own table — investors in NetworkApplications, startups in StartupApplications.
         if (investor)
         {
             var type = LeadFormChoices.Find(choices.InvestorTypes, input.InvestorTypeId);
@@ -176,12 +164,23 @@ public partial class FormsController
                 if (LeadFormChoices.Find(choices.Sectors, id) is not { } sector) return BadChoice(F.Sectors, nameof(input.SectorIds));
                 sectors.Add(sector);
             }
-            row.Organization = LeadText.Optional(input.Organization);
-            row.InvestorType = LeadText.Snap(type?.TextAr, 100);
-            row.TicketSize = LeadText.Snap(ticket?.TextAr, 100);
-            row.Sectors = LeadText.Snap(string.Join("، ", sectors.Select(s => s.TextAr.Trim())), 500);
-            row.LinkedInUrl = LeadText.Optional(input.LinkedInUrl);
-            row.Message = LeadText.Optional(input.Message);
+            if (!Admit(nameof(Join))) return await FullAsync();
+            data.NetworkApplications.Add(new NetworkApplication
+            {
+                FullName = input.FullName!.Trim(),
+                Email = input.Email!.Trim(),
+                Phone = LeadText.Optional(input.Phone),
+                Country = input.Country!.Trim(),
+                Organization = LeadText.Optional(input.Organization),
+                InvestorType = LeadText.Snap(type?.TextAr, 100),
+                TicketSize = LeadText.Snap(ticket?.TextAr, 100),
+                Sectors = LeadText.Snap(string.Join("، ", sectors.Select(s => s.TextAr.Trim())), 500),
+                LinkedInUrl = LeadText.Optional(input.LinkedInUrl),
+                Message = LeadText.Optional(input.Message),
+                ConsentAt = now,
+                Culture = Cultures.CurrentName,
+                CreatedAt = now,
+            });
         }
         else
         {
@@ -191,16 +190,25 @@ public partial class FormsController
             if (input.StageId is not null && stage is null) return BadChoice(F.Stage, nameof(input.StageId));
             var funding = LeadFormChoices.Find(choices.FundingRanges, input.FundingId);
             if (input.FundingId is not null && funding is null) return BadChoice(F.FundingSought, nameof(input.FundingId));
-            row.Organization = input.StartupName!.Trim();
-            row.Sectors = LeadText.Snap(sector?.TextAr, 500);
-            row.Stage = LeadText.Snap(stage?.TextAr, 100);
-            row.FundingSought = LeadText.Snap(funding?.TextAr, 100);
-            row.WebsiteUrl = LeadText.Optional(input.WebsiteUrl);
-            row.Pitch = LeadText.Optional(input.Pitch);
+            if (!Admit(nameof(Join))) return await FullAsync();
+            data.StartupApplications.Add(new StartupApplication
+            {
+                FullName = input.FullName!.Trim(),
+                Email = input.Email!.Trim(),
+                Phone = LeadText.Optional(input.Phone),
+                Country = input.Country!.Trim(),
+                StartupName = input.StartupName!.Trim(),
+                Sector = LeadText.Snap(sector?.TextAr, 500),
+                Stage = LeadText.Snap(stage?.TextAr, 100),
+                FundingSought = LeadText.Snap(funding?.TextAr, 100),
+                WebsiteUrl = LeadText.Optional(input.WebsiteUrl),
+                Pitch = LeadText.Optional(input.Pitch),
+                ConsentAt = now,
+                Culture = Cultures.CurrentName,
+                CreatedAt = now,
+            });
         }
 
-        if (!Admit(nameof(Join))) return await FullAsync();
-        data.NetworkApplications.Add(row);
         await data.SaveChangesAsync(HttpContext.RequestAborted);
         return Success(MessageKeys.JoinSuccess);
     }
@@ -226,20 +234,35 @@ public partial class FormsController
 
         if (!Admit(nameof(Sponsorship))) return await FullAsync();
         var now = DateTime.UtcNow;
-        data.SponsorshipEnquiries.Add(new SponsorshipEnquiry
-        {
-            Unit = input.Unit!,
-            PackageId = package?.Id,
-            PackageTitle = LeadText.Snap(package?.TextAr, 150),
-            CompanyName = input.CompanyName!.Trim(),
-            ContactName = input.FullName!.Trim(),
-            Email = input.Email!.Trim(),
-            Phone = LeadText.Optional(input.Phone),
-            Message = LeadText.Optional(input.Message),
-            ConsentAt = now,
-            Culture = Cultures.CurrentName,
-            CreatedAt = now,
-        });
+        // F14: each unit has its own table (the form and its URL are unchanged; the posted unit picks the table).
+        if (input.Unit == SponsorshipEnquiry.Forum)
+            data.ForumSponsorshipEnquiries.Add(new ForumSponsorshipEnquiry
+            {
+                PackageId = package?.Id,
+                PackageTitle = LeadText.Snap(package?.TextAr, 150),
+                CompanyName = input.CompanyName!.Trim(),
+                ContactName = input.FullName!.Trim(),
+                Email = input.Email!.Trim(),
+                Phone = LeadText.Optional(input.Phone),
+                Message = LeadText.Optional(input.Message),
+                ConsentAt = now,
+                Culture = Cultures.CurrentName,
+                CreatedAt = now,
+            });
+        else
+            data.SponsorshipEnquiries.Add(new SponsorshipEnquiry
+            {
+                PackageId = package?.Id,
+                PackageTitle = LeadText.Snap(package?.TextAr, 150),
+                CompanyName = input.CompanyName!.Trim(),
+                ContactName = input.FullName!.Trim(),
+                Email = input.Email!.Trim(),
+                Phone = LeadText.Optional(input.Phone),
+                Message = LeadText.Optional(input.Message),
+                ConsentAt = now,
+                Culture = Cultures.CurrentName,
+                CreatedAt = now,
+            });
         await data.SaveChangesAsync(HttpContext.RequestAborted);
         return Success(MessageKeys.SponsorshipSuccess);
     }

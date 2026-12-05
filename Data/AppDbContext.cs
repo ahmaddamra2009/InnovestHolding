@@ -36,6 +36,10 @@ public class AppDbContext : DbContext
     public DbSet<SponsorshipPackage> SponsorshipPackages => Set<SponsorshipPackage>();
     public DbSet<NetworkApplication> NetworkApplications => Set<NetworkApplication>();
     public DbSet<SponsorshipEnquiry> SponsorshipEnquiries => Set<SponsorshipEnquiry>();
+    // F14: the forms that used to share a table with another form.
+    public DbSet<ForumRegistration> ForumRegistrations => Set<ForumRegistration>();
+    public DbSet<StartupApplication> StartupApplications => Set<StartupApplication>();
+    public DbSet<ForumSponsorshipEnquiry> ForumSponsorshipEnquiries => Set<ForumSponsorshipEnquiry>();
     public DbSet<OpportunityInterest> OpportunityInterests => Set<OpportunityInterest>();
     // F13b — the forum landing's four register forms: four tables (ForumFormEntry is shared code, not an entity).
     public DbSet<ForumAttendRegistration> ForumAttendRegistrations => Set<ForumAttendRegistration>();
@@ -245,31 +249,40 @@ public class AppDbContext : DbContext
 
         // ── Lead forms ──
         // The read-state indexes hold only UNREAD rows (filtered): the badge counts on every admin page read just those,
-        // so their cost follows the unread backlog, not the table size (C4 review F2). Kind is included where the counts
-        // split by kind, so no lookup is needed.
-        // Existing registrations came from the quick form: the column default gives them "quick".
-        modelBuilder.Entity<Registration>(e =>
-        {
-            e.Property(r => r.Kind).IsUnicode(false).HasDefaultValue(Registration.Quick);
-            // Deleting an event keeps the registrations (EventTitle is a snapshot).
-            e.HasOne(r => r.Event).WithMany().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.SetNull);
-            e.HasIndex(r => r.IsRead).HasFilter(UnreadOnly).IncludeProperties(r => r.Kind);
-        });
+        // so their cost follows the unread backlog, not the table size (C4 review F2).
+        // F14: one form, one table — no discriminator column (Kind / Unit) anywhere.
+        modelBuilder.Entity<Registration>().HasIndex(r => r.IsRead).HasFilter(UnreadOnly);
         modelBuilder.Entity<ContactMessage>().HasIndex(m => m.IsRead).HasFilter(UnreadOnly);
 
         modelBuilder.Entity<NetworkApplication>(e =>
         {
-            e.Property(a => a.Kind).IsUnicode(false);
-            e.HasIndex(a => new { a.Kind, a.CreatedAt });
             e.HasIndex(a => a.CreatedAt);
-            e.HasIndex(a => a.IsRead).HasFilter(UnreadOnly).IncludeProperties(a => a.Kind);
+            e.HasIndex(a => a.IsRead).HasFilter(UnreadOnly);
         });
         modelBuilder.Entity<SponsorshipEnquiry>(e =>
         {
-            e.Property(s => s.Unit).IsUnicode(false);
             e.HasIndex(s => s.CreatedAt);
             e.HasIndex(s => s.IsRead).HasFilter(UnreadOnly);
             // Deleting a package keeps the enquiry (PackageTitle is a snapshot).
+            e.HasOne(s => s.Package).WithMany().HasForeignKey(s => s.PackageId).OnDelete(DeleteBehavior.SetNull);
+        });
+        modelBuilder.Entity<ForumRegistration>(e =>
+        {
+            e.HasIndex(r => r.CreatedAt);
+            e.HasIndex(r => r.IsRead).HasFilter(UnreadOnly);
+            // Deleting an option or an event keeps the registration (Interest / EventTitle are snapshots).
+            e.HasOne(r => r.InterestOption).WithMany().HasForeignKey(r => r.InterestOptionId).OnDelete(DeleteBehavior.SetNull);
+            e.HasOne(r => r.Event).WithMany().HasForeignKey(r => r.EventId).OnDelete(DeleteBehavior.SetNull);
+        });
+        modelBuilder.Entity<StartupApplication>(e =>
+        {
+            e.HasIndex(a => a.CreatedAt);
+            e.HasIndex(a => a.IsRead).HasFilter(UnreadOnly);
+        });
+        modelBuilder.Entity<ForumSponsorshipEnquiry>(e =>
+        {
+            e.HasIndex(s => s.CreatedAt);
+            e.HasIndex(s => s.IsRead).HasFilter(UnreadOnly);
             e.HasOne(s => s.Package).WithMany().HasForeignKey(s => s.PackageId).OnDelete(DeleteBehavior.SetNull);
         });
         modelBuilder.Entity<OpportunityInterest>(e =>

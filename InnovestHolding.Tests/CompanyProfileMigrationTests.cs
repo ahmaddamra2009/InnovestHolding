@@ -73,7 +73,7 @@ public class CompanyProfileMigrationTests
         // (covered by ForumContentMigrationTests).
         await db.GetService<IMigrator>().MigrateAsync("20261023011038_AddAdminControl");
         Assert.Equal(["20261023141145_RenameHoldingAndForum", "20261023144143_AddForumContent", "20261205134615_AddForumLanding",
-                      "20261205163354_AddForumRegisterForms"],
+                      "20261205163354_AddForumRegisterForms", "20261205210608_SplitSharedLeadTables"],
             await db.Database.GetPendingMigrationsAsync());
 
         // Real data: byte-identical (events, news, partners are real); partners stay visible.

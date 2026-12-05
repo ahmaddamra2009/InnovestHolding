@@ -33,7 +33,10 @@ public class UnpublishedFormPostTests(TestAppFactory f)
         await db.Registrations.CountAsync(r => r.Email == email)
         + await db.NetworkApplications.CountAsync(r => r.Email == email)
         + await db.SponsorshipEnquiries.CountAsync(r => r.Email == email)
-        + await db.OpportunityInterests.CountAsync(r => r.Email == email));
+        + await db.OpportunityInterests.CountAsync(r => r.Email == email)
+        + await db.ForumRegistrations.CountAsync(r => r.Email == email)          // F14: the split tables
+        + await db.StartupApplications.CountAsync(r => r.Email == email)
+        + await db.ForumSponsorshipEnquiries.CountAsync(r => r.Email == email));
 
     [Theory]
     [MemberData(nameof(Forms))]

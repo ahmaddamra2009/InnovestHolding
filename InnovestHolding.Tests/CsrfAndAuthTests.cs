@@ -133,8 +133,9 @@ public class AdminAuthTests(TestAppFactory f)
 
         // An empty scan cannot pass: 15 + Pages, ContentItems, PartnerGroups + Speakers, TvGuests, TvEpisodes,
         // Opportunities, SponsorshipPackages + Leads + (C5) SiteTexts, Brand, PageSections + (F9) ForumIdentity + (F10) ForumEditions
-        // + (F13b) ForumAttend, ForumExhibit, ForumPartner, ForumStartup.
-        Assert.Equal(33, controllers.Count);
+        // + (F13b) ForumAttend, ForumExhibit, ForumPartner, ForumStartup + (F14) QuickRegistrations, ForumRegistrations,
+        // InvestorApplications, StartupApplications, TvSponsorship, ForumSponsorship, OpportunityInterests.
+        Assert.Equal(40, controllers.Count);
         Assert.All(controllers, t => Assert.True(typeof(AdminControllerBase).IsAssignableFrom(t), t.Name));
 
         var authorize = typeof(AdminControllerBase).GetCustomAttribute<AuthorizeAttribute>();

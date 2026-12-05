@@ -174,7 +174,7 @@ public class MigrationTests(TestAppFactory f)
             "20261022200000_CorrectCoreValuesEnglish", "20261022202359_AddMediaAndDetailPages", "20261022213309_AddEcosystemEntities",
             "20261022221815_AddLeadForms", "20261023011038_AddAdminControl", "20261023141145_RenameHoldingAndForum",
             "20261023144143_AddForumContent", "20261205134615_AddForumLanding",
-            "20261205163354_AddForumRegisterForms"], await db.Database.GetPendingMigrationsAsync());
+            "20261205163354_AddForumRegisterForms", "20261205210608_SplitSharedLeadTables"], await db.Database.GetPendingMigrationsAsync());
     }
 
     [Fact] // a fresh install (migration + DbSeeder) equals an upgraded old install, row by row
@@ -244,7 +244,7 @@ public class MigrationTests(TestAppFactory f)
 
         const string q = """
             SELECT CONCAT(TABLE_NAME, '.', COLUMN_NAME, ' ', DATA_TYPE, '(', CHARACTER_MAXIMUM_LENGTH, ') ', IS_NULLABLE) AS [Value]
-            FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME NOT IN ('__EFMigrationsHistory', '__RenameHoldingAndForumLog', '__AddForumLandingLog', '__AddForumRegisterFormsLog') ORDER BY TABLE_NAME, COLUMN_NAME
+            FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME NOT IN ('__EFMigrationsHistory', '__RenameHoldingAndForumLog', '__AddForumLandingLog', '__AddForumRegisterFormsLog', '__SplitSharedLeadTablesLog') ORDER BY TABLE_NAME, COLUMN_NAME
             """;
         var a = await Rows(model, q);
         var b = await Rows(migrated, q);

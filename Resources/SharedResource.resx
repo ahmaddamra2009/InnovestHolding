@@ -321,13 +321,11 @@
   <data name="Admin_LeadStatusNew" xml:space="preserve"><value>جديد</value></data>
   <data name="Admin_LeadStatusContacted" xml:space="preserve"><value>تم التواصل</value></data>
   <data name="Admin_LeadStatusClosed" xml:space="preserve"><value>مغلق</value></data>
-  <data name="Admin_CsvType" xml:space="preserve"><value>النوع</value></data>
   <data name="Admin_CsvId" xml:space="preserve"><value>الرقم</value></data>
   <data name="Admin_CsvDate" xml:space="preserve"><value>التاريخ (UTC)</value></data>
   <data name="Admin_CsvName" xml:space="preserve"><value>الاسم</value></data>
   <data name="Admin_CsvEmail" xml:space="preserve"><value>البريد الإلكتروني</value></data>
   <data name="Admin_CsvPhone" xml:space="preserve"><value>الهاتف</value></data>
-  <data name="Admin_CsvDetails" xml:space="preserve"><value>التفاصيل</value></data>
   <data name="Admin_CsvStatus" xml:space="preserve"><value>الحالة</value></data>
   <data name="Admin_CsvRead" xml:space="preserve"><value>مقروء</value></data>
   <data name="Admin_CsvCulture" xml:space="preserve"><value>لغة الصفحة</value></data>
@@ -338,8 +336,6 @@
   <data name="Admin_CsvEnglish" xml:space="preserve"><value>الإنجليزية</value></data>
   <data name="Admin_CsvSubject" xml:space="preserve"><value>الموضوع</value></data>
   <data name="Admin_CsvMessage" xml:space="preserve"><value>الرسالة</value></data>
-  <data name="Admin_CsvReference" xml:space="preserve"><value>المرجع (الفرصة / الباقة / الفعالية)</value></data>
-  <data name="Admin_CsvReferenceId" xml:space="preserve"><value>رقم المرجع</value></data>
   <data name="Field_AdminNote" xml:space="preserve"><value>الملاحظة الداخلية</value></data>
   <data name="Admin_FooterLimit" xml:space="preserve"><value>الحد الأقصى {0} أعمدة و{1} روابط في كل عمود.</value></data>
   <data name="Admin_SocialExists" xml:space="preserve"><value>هذه الشبكة مضافة بالفعل.</value></data>
@@ -462,6 +458,19 @@
   <data name="Admin_CsvUtmCampaign" xml:space="preserve"><value>utm_campaign</value></data>
   <data name="Admin_CsvUtmTerm" xml:space="preserve"><value>utm_term</value></data>
   <data name="Admin_CsvUtmContent" xml:space="preserve"><value>utm_content</value></data>
+  <data name="Admin_CsvInterest" xml:space="preserve"><value>مجال الاهتمام</value></data>
+  <data name="Admin_CsvEvent" xml:space="preserve"><value>الفعالية</value></data>
+  <data name="Admin_CsvEventId" xml:space="preserve"><value>رقم الفعالية</value></data>
+  <data name="Admin_CsvInvestorType" xml:space="preserve"><value>نوع المستثمر</value></data>
+  <data name="Admin_CsvTicketSize" xml:space="preserve"><value>حجم الاستثمار</value></data>
+  <data name="Admin_CsvSectors" xml:space="preserve"><value>القطاعات</value></data>
+  <data name="Admin_CsvLinkedIn" xml:space="preserve"><value>رابط LinkedIn أو الموقع</value></data>
+  <data name="Admin_CsvFundingSought" xml:space="preserve"><value>التمويل المطلوب</value></data>
+  <data name="Admin_CsvCompany" xml:space="preserve"><value>الشركة</value></data>
+  <data name="Admin_CsvPackage" xml:space="preserve"><value>الباقة</value></data>
+  <data name="Admin_CsvPackageId" xml:space="preserve"><value>رقم الباقة</value></data>
+  <data name="Admin_CsvOpportunity" xml:space="preserve"><value>الفرصة</value></data>
+  <data name="Admin_CsvOpportunityId" xml:space="preserve"><value>رقم الفرصة</value></data>
   <!-- F13b register forms: client-only messages -->
   <data name="ForumUi_TooLarge" xml:space="preserve"><value>النموذج أطول من المسموح. اختصر الحقول الطويلة ثم أعد الإرسال.</value></data>
   <data name="ForumUi_Expired" xml:space="preserve"><value>انتهت صلاحية الصفحة. انسخ ما كتبته، ثم أعد تحميل الصفحة وأرسل مرة أخرى.</value></data>

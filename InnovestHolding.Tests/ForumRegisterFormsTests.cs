@@ -511,7 +511,7 @@ public class ForumRegisterFormsTests(TestAppFactory f)
         var list = await client.GetStringAsync(Admin(tab));
         Assert.Contains(Names[i] + " " + marker, list);
         foreach (var other in Names.Where((_, j) => j != i)) Assert.DoesNotContain(other + " " + marker, list);   // R2
-        Assert.Contains("<title>" + ForumInboxes.Title(Admin(tab)[7..]) + " - ", list);
+        Assert.Contains("<title>" + FormInboxes.Title(Admin(tab)[7..]) + " - ", list);
 
         var detail = await client.GetStringAsync($"{Admin(tab)}/Details/{id}");
         Assert.Contains(Names[i] + " " + marker, detail);
@@ -632,7 +632,7 @@ public class ForumRegisterFormsTests(TestAppFactory f)
         string[] all = [MessageKeys.Admin.CsvRole, MessageKeys.Admin.CsvDays, MessageKeys.Admin.CsvBoothType, MessageKeys.Admin.CsvNotes,
             MessageKeys.Admin.CsvPartnershipType, MessageKeys.Admin.CsvGoals, MessageKeys.Admin.CsvStartupName, MessageKeys.Admin.CsvPitch];
         foreach (var k in all) Assert.Equal(own.Contains(k), header.Contains(H(k)));
-        Assert.DoesNotContain("\"" + Msg.Ar(MessageKeys.Admin.CsvType) + "\"", header);   // one form: no type column
+        Assert.DoesNotContain("\"النوع\"", header);   // one form: no type column
         var i = Index(tab);
         Assert.Contains(Names[i] + " " + marker, text);
         foreach (var other in Names.Where((_, j) => j != i)) Assert.DoesNotContain(other + " " + marker, text);
@@ -651,12 +651,12 @@ public class ForumRegisterFormsTests(TestAppFactory f)
             Assert.Equal(HttpStatusCode.Redirect, r.StatusCode);
             Assert.Equal("/Admin", r.Headers.Location!.OriginalString);
         }
-        foreach (var (key, _) in LeadInbox.Types)
-            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/Admin/Leads?type=" + key)).StatusCode);
+        // F14: every older form has its own screen (its own table).
+        foreach (var form in FormInboxes.Leads)
+            Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/Admin/" + form.Controller)).StatusCode);
         var dashboard = await client.GetStringAsync("/Admin/Dashboard");
         Assert.DoesNotContain("كل الطلبات", dashboard);
-        Assert.DoesNotContain("href=\"/Admin/Leads\"", dashboard);
-        Assert.ThrowsAny<ArgumentException>(() => LeadInbox.Query(null!, "all"));
+        Assert.DoesNotContain("href=\"/Admin/Leads", dashboard);
     }
 
     [Fact]
@@ -677,8 +677,8 @@ public class ForumRegisterFormsTests(TestAppFactory f)
         Assert.Equal((2, 0, 0, 0), (counts.ForumAttend, counts.ForumExhibit, counts.ForumPartner, counts.ForumStartup));
         var client = await f.SignedInClientAsync();
         var html = await client.GetStringAsync("/Admin/Dashboard");
-        Assert.Contains(ForumInboxes.GroupTitle, html);
-        foreach (var (controller, title) in ForumInboxes.All)
+        Assert.Contains(FormInboxes.ForumGroupTitle, html);
+        foreach (var (controller, title, _) in FormInboxes.Forum)
         {
             var link = Regex.Match(html, $"<a href=\"/Admin/{controller}\" class=\"sidebar-link( active)?\"[^>]*>(.*?)</a>", RegexOptions.Singleline);
             Assert.True(link.Success, controller);
@@ -737,7 +737,7 @@ public class ForumRegisterFormsTests(TestAppFactory f)
         foreach (var name in new[] { "ForumAttend", "ForumExhibit", "ForumPartner", "ForumStartup" })
             Assert.Contains(name, AdminControllerConstraint.Names);
         Assert.DoesNotContain(AdminControllerConstraint.Names, n => n.StartsWith("FormInbox", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(["ForumAttend", "ForumExhibit", "ForumPartner", "ForumStartup"], ForumInboxes.All.Select(i => i.Controller));
+        Assert.Equal(["ForumAttend", "ForumExhibit", "ForumPartner", "ForumStartup"], FormInboxes.Forum.Select(i => i.Controller));
     }
 
     [Theory] // pins: the two POST URLs of each form, with JSON-429, the rate limit and the 32 KB cap

@@ -9,7 +9,7 @@ namespace InnovestHolding.Models;
 // submission). Culture, ConsentAt, CreatedAt, IsRead and Status are written by the server, never bound from a request.
 
 /// <summary>The columns every forum register form stores (each in its own table).</summary>
-public abstract class ForumFormEntry : ILead
+public abstract class ForumFormEntry : IInboxEntry, IConsentedEntry
 {
     public int Id { get; set; }
 
