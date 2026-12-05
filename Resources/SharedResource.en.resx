@@ -413,7 +413,7 @@
   <data name="Field_CountryCode" xml:space="preserve"><value>Country code</value></data>
   <data name="Msg_ContentEmail" xml:space="preserve"><value>{0}: not a valid email address (e.g. info@example.com, no spaces)</value></data>
   <data name="Admin_LandingCairoTimeOutOfRange" xml:space="preserve"><value>«{0}»: choose a date and time between the years {1} and {2} (Cairo time).</value></data>
-  <!-- F13b backend (Dev A): forum register forms -->
+  <!-- F13b: forum register forms -->
   <data name="Msg_ForumRegisterSuccess" xml:space="preserve"><value>Your request has been received. The forum team will be in touch shortly.</value></data>
   <data name="ForumForm_AttendName" xml:space="preserve"><value>Full name</value></data>
   <data name="ForumForm_AttendOrganization" xml:space="preserve"><value>Organisation / company</value></data>
@@ -462,7 +462,13 @@
   <data name="Admin_CsvUtmCampaign" xml:space="preserve"><value>utm_campaign</value></data>
   <data name="Admin_CsvUtmTerm" xml:space="preserve"><value>utm_term</value></data>
   <data name="Admin_CsvUtmContent" xml:space="preserve"><value>utm_content</value></data>
-  <!-- F13b UI (Dev B) -->
+  <!-- F13b register forms: client-only messages -->
   <data name="ForumUi_TooLarge" xml:space="preserve"><value>The form is too long to send. Please shorten the longer fields and try again.</value></data>
   <data name="ForumUi_Expired" xml:space="preserve"><value>This page has expired. Please copy what you typed, reload the page and send it again.</value></data>
+  <!-- F13b register section: the texts shown when the admin leaves the section title or a tab's title and label empty -->
+  <data name="ForumUi_RegisterTitle" xml:space="preserve"><value>Forum registration</value></data>
+  <data name="ForumUi_TabAttend" xml:space="preserve"><value>Attend</value></data>
+  <data name="ForumUi_TabExhibit" xml:space="preserve"><value>Exhibit</value></data>
+  <data name="ForumUi_TabPartner" xml:space="preserve"><value>Partner</value></data>
+  <data name="ForumUi_TabStartup" xml:space="preserve"><value>Startups</value></data>
 </root>

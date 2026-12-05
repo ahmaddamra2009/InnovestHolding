@@ -524,8 +524,8 @@ public static partial class MessageKeys
 
     /// <summary>
     /// F13b — the forum landing's four register forms: field labels (also the {0} of the server's error messages, so a label
-    /// and its error name the field the same way) and the form texts. F13b-CONTRACT.md §6. (Dev B's own UI keys, if any, live
-    /// in <c>ForumUi</c>.)
+    /// and its error name the field the same way) and the form texts. F13b-CONTRACT.md §6. (The client-only UI keys live in
+    /// <c>ForumUi</c>.)
     /// </summary>
     public static class ForumForms
     {

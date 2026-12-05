@@ -5,8 +5,9 @@
    the inputs, the visible * with a visually hidden «(required)», a message slot under each field (filled by
    forum-landing.js, which also adds it to aria-describedby), the consent box with the {privacy} token, the honeypot and
    the five UTM inputs. Posted with fetch() by forum-landing.js (class fl-reg-form, NOT js-ajax-form: main.js must not
-   bind it a second time); without JavaScript the form posts normally and the server validates everything.
-   The per-field client messages are the server's own resx messages, formatted with the same label. *@
+   bind it a second time). Without JavaScript the form posts normally and the reply is the JSON body: no-JS is not a
+   supported submit path. The per-field client messages are the server's own resx messages for the same rule (email:
+   Msg_Email, phone: Msg_Phone, URL: Msg_HttpsUrl, required: Msg_Required), formatted with the same label. *@
 @{
     var tab = Model;
     var form = tab.Form;
@@ -67,13 +68,13 @@
         var id = p + "-" + name.ToLowerInvariant();
         var label = L[labelKey].Value;
         var ltr = kind is "email" or "tel" or "url";
-        var invalid = kind switch { "email" => L[K.Email].Value, "url" => Fmt(K.HttpsUrl, label), _ => Fmt(K.InvalidValue, label) };
+        var invalid = kind switch { "email" => L[K.Email].Value, "tel" => L[K.Phone].Value, "url" => Fmt(K.HttpsUrl, label), _ => Fmt(K.InvalidValue, label) };
         <div class="fl-field">
             @{ Label(id, labelKey, required); }
             <input type="@kind" id="@id" name="@name" maxlength="@max" required="@required" autocomplete="@autocomplete"
                    dir="@(ltr ? "ltr" : null)" placeholder="@(kind == "tel" ? "+20" : kind == "url" ? "https://" : null)"
                    pattern="@(kind == "tel" ? PhonePattern : null)"
-                   data-msg-required="@(required ? Fmt(K.ValueRequired, label) : null)" data-msg-invalid="@invalid">
+                   data-msg-required="@(required ? Fmt(K.Required, label) : null)" data-msg-invalid="@invalid">
             @{ Error(id); }
         </div>
     }
@@ -85,7 +86,7 @@
         <div class="fl-field">
             @{ Label(id, labelKey, required); }
             <textarea id="@id" name="@name" maxlength="@max" rows="4" required="@required"
-                      data-msg-required="@(required ? Fmt(K.ValueRequired, label) : null)" data-msg-invalid="@Fmt(K.InvalidValue, label)"></textarea>
+                      data-msg-required="@(required ? Fmt(K.Required, label) : null)" data-msg-invalid="@Fmt(K.InvalidValue, label)"></textarea>
             @{ Error(id); }
         </div>
     }
@@ -99,7 +100,7 @@
         var label = L[labelKey].Value;
         <div class="fl-field">
             @{ Label(id, labelKey, true); }
-            <select id="@id" name="@name" required data-msg-required="@Fmt(K.ValueRequired, label)" data-msg-invalid="@Fmt(K.InvalidValue, label)">
+            <select id="@id" name="@name" required data-msg-required="@Fmt(K.Required, label)" data-msg-invalid="@Fmt(K.InvalidValue, label)">
                 <!option value="">@L[K.Ui.FormChoose]</!option>
                 @foreach (var c in choices)
                 {

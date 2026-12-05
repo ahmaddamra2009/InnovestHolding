@@ -32,7 +32,7 @@ public static class ForumRegisterTabs
     public static readonly ForumRegisterTab StartupTab = new(Startup, "forum-startup", "fs",
         [ContentItemGroups.ForumStartupSectors, ContentItemGroups.ForumStartupStages]);
 
-    /// <summary>The four tabs in page order (= <see cref="Site.ForumLanding.RegisterTabs"/>).</summary>
+    /// <summary>The four tabs in page order (<see cref="Site.ForumLanding.RegisterTabs"/> is derived from it).</summary>
     public static readonly IReadOnlyList<ForumRegisterTab> All = [AttendTab, ExhibitTab, PartnerTab, StartupTab];
 
     /// <summary>Whether the tab is switched on in the snapshot (the stored neutral value is exactly "1").</summary>
@@ -67,6 +67,28 @@ public sealed class ForumFormChoices
     public IReadOnlyList<FormChoice> Of(string group) => _byGroup.GetValueOrDefault(group) ?? [];
 }
 
+/// <summary>
+/// F13b: the character filter of every free-text value a forum form posts (names, organization, notes, pitch, UTM…).
+/// Removes control characters (Unicode Cc) and format characters (Cf: bidi overrides and isolates such as U+202E,
+/// zero-width characters, the BOM), so a value cannot look different in the admin list, detail screen or CSV from what
+/// it is (display spoofing). A multi-line field keeps its line feeds (a CR is dropped, so CRLF becomes LF).
+/// </summary>
+public static class ForumText
+{
+    /// <summary>The value without control and format characters (line feeds kept when <paramref name="multiline"/>); null stays null.</summary>
+    public static string? Strip(string? value, bool multiline = false)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+        var kept = new System.Text.StringBuilder(value.Length);
+        foreach (var c in value)
+        {
+            if (multiline && c == '\n') { kept.Append(c); continue; }
+            if (!char.IsControl(c) && CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.Format) kept.Append(c);
+        }
+        return kept.Length == value.Length ? value : kept.ToString();
+    }
+}
+
 /// <summary>F13b: the UTM values a forum form posts, made safe to store and to show.</summary>
 public static class ForumUtm
 {
@@ -77,12 +99,7 @@ public static class ForumUtm
     public static string? Clean(string? value)
     {
         if (string.IsNullOrEmpty(value)) return null;
-        var kept = new System.Text.StringBuilder(Math.Min(value.Length, 256));
-        foreach (var c in value)
-        {
-            if (!char.IsControl(c) && CharUnicodeInfo.GetUnicodeCategory(c) != UnicodeCategory.Format) kept.Append(c);
-        }
-        var t = kept.ToString().Trim();
+        var t = ForumText.Strip(value, multiline: false)!.Trim();
         if (t.Length == 0) return null;
         if (t.Length > ForumUtmLimits.Max)
         {

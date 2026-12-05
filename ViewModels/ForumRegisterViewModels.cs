@@ -3,7 +3,7 @@ using InnovestHolding.Infrastructure.Localization;
 namespace InnovestHolding.ViewModels;
 
 // F13b — the forum landing's register section (F13b-CONTRACT.md §3): built by SiteViews.ForumRegister from the snapshot,
-// already resolved for the page language. Rendered by Views/Shared/Blocks/_LandingRegister.cshtml (Dev B).
+// already resolved for the page language. Rendered by Views/Shared/Blocks/_LandingRegister.cshtml.
 
 /// <summary>
 /// <c>section#register</c>: the heading, the tablist's accessible name, the tabs switched ON (attend, exhibit, partner,

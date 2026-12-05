@@ -3,11 +3,14 @@ using InnovestHolding.Data;
 using InnovestHolding.Infrastructure.Localization;
 using InnovestHolding.Models;
 using Microsoft.EntityFrameworkCore;
+using FF = InnovestHolding.Infrastructure.Localization.MessageKeys.ForumForms;
 
 namespace InnovestHolding.Controllers.Admin;
 
 // F13b — the four forum register forms' own admin screens (/Admin/ForumAttend, /Admin/ForumExhibit, /Admin/ForumPartner,
 // /Admin/ForumStartup). Each reads ONLY its own table (FormInboxController.Set). Titles: Infrastructure/Leads/ForumInboxes.
+// Field labels are the public form's own resx labels (the admin runs in Arabic), so the two never drift; the detail
+// fields and the CSV columns follow the form's field order.
 
 /// <summary>«تسجيل حضور المنتدى» — ForumAttendRegistrations.</summary>
 public sealed class ForumAttendController(AppDbContext db) : FormInboxController<ForumAttendRegistration>(db)
@@ -16,18 +19,18 @@ public sealed class ForumAttendController(AppDbContext db) : FormInboxController
     protected override string CsvPrefix => "forum-attend";
     protected override Expression<Func<ForumAttendRegistration, string>> Summary => r =>
         r.Role == "" ? r.Days : r.Days == "" ? r.Role : r.Role + " · " + r.Days;
-    protected override string NameLabel => "الاسم بالكامل";
+    protected override string NameLabel => L(FF.AttendName);
 
     protected override IReadOnlyList<LeadField> OwnFields(ForumAttendRegistration r) =>
     [
-        new("الجهة / الشركة", r.Organization, false), new("المسمى الوظيفي", r.JobTitle, false), new("الصفة", r.Role, false),
-        new("الدولة", r.Country, false), new("الأيام", r.Days, false),
+        new(L(FF.AttendOrganization), r.Organization, false), new(L(FF.JobTitle), r.JobTitle, false), new(L(FF.Role), r.Role, false),
+        new(L(FF.Country), r.Country, false), new(L(FF.Days), r.Days, false),
     ];
 
     protected override IReadOnlyList<(string HeaderKey, Func<ForumAttendRegistration, string?> Value)> OwnCsv =>
     [
         (MessageKeys.Admin.CsvOrganization, r => r.Organization), (MessageKeys.Admin.CsvJobTitle, r => r.JobTitle), (MessageKeys.Admin.CsvRole, r => r.Role),
-        (MessageKeys.Admin.CsvDays, r => r.Days), (MessageKeys.Admin.CsvCountry, r => r.Country),
+        (MessageKeys.Admin.CsvCountry, r => r.Country), (MessageKeys.Admin.CsvDays, r => r.Days),
     ];
 }
 
@@ -38,12 +41,12 @@ public sealed class ForumExhibitController(AppDbContext db) : FormInboxControlle
     protected override string CsvPrefix => "forum-exhibit";
     protected override Expression<Func<ForumExhibitBooking, string>> Summary => r =>
         r.BoothType == "" ? r.Organization : r.Organization + " · " + r.BoothType;
-    protected override string NameLabel => "اسم مسؤول التواصل";
+    protected override string NameLabel => L(FF.ContactName);
 
     protected override IReadOnlyList<LeadField> OwnFields(ForumExhibitBooking r) =>
     [
-        new("اسم الشركة / الجهة", r.Organization, false), new("القطاع", r.Sector, false), new("نوع الجناح", r.BoothType, false),
-        new("ملاحظات", r.Notes, false),
+        new(L(FF.ExhibitOrganization), r.Organization, false), new(L(FF.Sector), r.Sector, false), new(L(FF.BoothType), r.BoothType, false),
+        new(L(FF.Notes), r.Notes, false),
     ];
 
     protected override IReadOnlyList<(string HeaderKey, Func<ForumExhibitBooking, string?> Value)> OwnCsv =>
@@ -60,11 +63,12 @@ public sealed class ForumPartnerController(AppDbContext db) : FormInboxControlle
     protected override string CsvPrefix => "forum-partner";
     protected override Expression<Func<ForumPartnerRequest, string>> Summary => r =>
         r.PartnershipType == "" ? r.Organization : r.Organization + " · " + r.PartnershipType;
+    protected override string NameLabel => L(FF.PartnerName);
 
     protected override IReadOnlyList<LeadField> OwnFields(ForumPartnerRequest r) =>
     [
-        new("اسم الجهة", r.Organization, false), new("نوع الشراكة", r.PartnershipType, false), new("المسمى الوظيفي", r.JobTitle, false),
-        new("ما الذي يودون تحقيقه من الشراكة", r.Goals, false),
+        new(L(FF.PartnerOrganization), r.Organization, false), new(L(FF.PartnershipType), r.PartnershipType, false), new(L(FF.JobTitle), r.JobTitle, false),
+        new(L(FF.Goals), r.Goals, false),
     ];
 
     protected override IReadOnlyList<(string HeaderKey, Func<ForumPartnerRequest, string?> Value)> OwnCsv =>
@@ -81,12 +85,12 @@ public sealed class ForumStartupController(AppDbContext db) : FormInboxControlle
     protected override string CsvPrefix => "forum-startup";
     protected override Expression<Func<ForumStartupApplication, string>> Summary => r =>
         r.Stage == "" ? r.StartupName : r.StartupName + " · " + r.Stage;
-    protected override string NameLabel => "اسم المؤسس";
+    protected override string NameLabel => L(FF.FounderName);
 
     protected override IReadOnlyList<LeadField> OwnFields(ForumStartupApplication r) =>
     [
-        new("اسم الشركة الناشئة", r.StartupName, false), new("القطاع", r.Sector, false), new("المرحلة", r.Stage, false),
-        new("الموقع أو رابط العرض التقديمي", r.WebsiteUrl, true), new("الدولة", r.Country, false), new("نبذة عن المشروع", r.Pitch, false),
+        new(L(FF.StartupName), r.StartupName, false), new(L(FF.Sector), r.Sector, false), new(L(FF.Stage), r.Stage, false),
+        new(L(FF.Website), r.WebsiteUrl, true), new(L(FF.Country), r.Country, false), new(L(FF.Pitch), r.Pitch, false),
     ];
 
     protected override IReadOnlyList<(string HeaderKey, Func<ForumStartupApplication, string?> Value)> OwnCsv =>

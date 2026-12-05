@@ -200,23 +200,34 @@ public class SiteRefinementTests(TestAppFactory f)
     public void Every_message_key_is_used()
     {
         var root = BilingualUnitTests.RepoRoot();
-        var source = string.Join("\n", Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories)
+        var files = Directory.EnumerateFiles(root, "*.*", SearchOption.AllDirectories)
             .Where(p => p.EndsWith(".cs") || p.EndsWith(".cshtml"))
             .Where(p => !p.Contains($"{Path.DirectorySeparatorChar}bin{Path.DirectorySeparatorChar}")
                         && !p.Contains($"{Path.DirectorySeparatorChar}obj{Path.DirectorySeparatorChar}")
                         && !p.Contains($"{Path.DirectorySeparatorChar}InnovestHolding.Tests{Path.DirectorySeparatorChar}")
                         && !p.EndsWith("MessageKeys.cs"))
-            .Select(File.ReadAllText));
+            .Select(File.ReadAllText).ToList();
+        var source = string.Join("\n", files);
+
+        // A nested class's alias (using F = …MessageKeys.Fields) counts only in the files that declare it: F.Email in a
+        // file aliasing Fields never stands in for ForumForms.Email, and the reverse (several names exist in both).
+        var aliased = new Dictionary<string, List<(string Alias, string Text)>>();
+        foreach (var text in files)
+            foreach (Match m in Regex.Matches(text, "using (\\w+) = InnovestHolding\\.Infrastructure\\.Localization\\.MessageKeys\\.(\\w+)\\b"))
+            {
+                if (!aliased.TryGetValue(m.Groups[2].Value, out var list)) aliased[m.Groups[2].Value] = list = [];
+                list.Add((m.Groups[1].Value, text));
+            }
 
         var unused = new List<string>();
         foreach (var type in new[] { typeof(MessageKeys) }.Concat(typeof(MessageKeys).GetNestedTypes()))
             foreach (var field in type.GetFields(BindingFlags.Public | BindingFlags.Static).Where(x => x.IsLiteral))
             {
                 var nested = type == typeof(MessageKeys) ? "" : type.Name + "\\.";
-                // F13b: the register form partial (Dev B) aliases MessageKeys.ForumForms as F, like Fields elsewhere.
-                var alias = type == typeof(MessageKeys.Fields) || type == typeof(MessageKeys.ForumForms) ? "|F\\." : "";
-                var pattern = $"\\b(?:(?:MessageKeys|K)\\.{nested}{alias}){field.Name}\\b";
-                if (!Regex.IsMatch(source, pattern)) unused.Add($"{type.Name}.{field.Name}");
+                var used = Regex.IsMatch(source, $"\\b(?:MessageKeys|K)\\.{nested}{field.Name}\\b")
+                           || (aliased.TryGetValue(type.Name, out var aliases)
+                               && aliases.Any(a => Regex.IsMatch(a.Text, $"\\b{a.Alias}\\.{field.Name}\\b")));
+                if (!used) unused.Add($"{type.Name}.{field.Name}");
             }
         Assert.Empty(unused);
     }

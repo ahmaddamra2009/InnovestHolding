@@ -21,7 +21,7 @@ namespace InnovestHolding.Tests;
 /// cases, empty option lists, the English fallback marking, the {privacy} token, and the CSS/JS rules that cannot be
 /// exercised without a browser (logical properties, the computed-direction arrow keys). Behaviour in a browser
 /// (keyboard, deep links, submit) is Stage 9's.
-/// The page tests run against the section as the page model carries it (Dev A's builder with the migration's seeds —
+/// The page tests run against the section as the page model carries it (SiteViews.ForumRegister with the migration's seeds —
 /// the assertions are structural, never the seed text).
 /// </summary>
 [Collection("App")]
@@ -86,7 +86,8 @@ public class ForumRegisterUiTests(TestAppFactory f)
         Assert.Matches("aria-label=\"[^\"]+\"", tablist);
         Assert.Contains(" hidden", tablist);
         Assert.Equal(4, Regex.Matches(s, "role=\"tab\"").Count);
-        Assert.Equal(4, Regex.Matches(s, "role=\"tabpanel\"").Count);
+        // No-JS state: the panels are plain regions (the script adds role=tabpanel, aria-labelledby and tabindex with the tablist).
+        Assert.DoesNotContain("role=\"tabpanel\"", s);
         for (var i = 0; i < Keys.Length; i++)
         {
             var k = Keys[i];
@@ -96,7 +97,8 @@ public class ForumRegisterUiTests(TestAppFactory f)
             Assert.Contains(i == 0 ? "aria-selected=\"true\"" : "aria-selected=\"false\"", tab);
             Assert.Contains(i == 0 ? "tabindex=\"0\"" : "tabindex=\"-1\"", tab);
             var panel = Tag(s, $"<div class=\"fl-reg-panel\"[^>]*id=\"panel-{k}\"[^>]*>");
-            Assert.Contains($"aria-labelledby=\"tab-{k}\"", panel);
+            Assert.DoesNotContain("aria-labelledby", panel);
+            Assert.DoesNotContain("tabindex", panel);
             Assert.DoesNotContain("hidden", panel);   // no JS → every panel shows
             Assert.Single(Regex.Matches(s, $"id=\"register-{k}\""));
         }
@@ -176,6 +178,11 @@ public class ForumRegisterUiTests(TestAppFactory f)
         Assert.Contains(R(MessageKeys.ForumUi.TooLarge), s);
         Assert.Contains(R(MessageKeys.ForumUi.Expired), s);
         Assert.Contains(R(MessageKeys.Ui.FormRequiredNote), s);
+        // Review L3: the client's per-field messages are the server's own (phone: Msg_Phone; required: Msg_Required).
+        var phone = Tag(Form(s, "fa"), "<input type=\"tel\"[^>]*>");
+        Assert.Contains($"data-msg-invalid=\"{R(MessageKeys.Phone)}\"", phone);
+        var label = Msg.Resources.GetString(MessageKeys.ForumForms.PhoneWhatsapp, culture)!;
+        Assert.Contains($"data-msg-required=\"{WebUtility.HtmlEncode(string.Format(culture, Msg.Resources.GetString(MessageKeys.Required, culture)!, label))}\"", phone);
         var other = english ? Cultures.Arabic : Cultures.English;
         Assert.DoesNotContain(WebUtility.HtmlEncode(Msg.Resources.GetString(MessageKeys.ForumForms.BoothType, other)!), s);
     }
@@ -284,6 +291,40 @@ public class ForumRegisterUiTests(TestAppFactory f)
         Assert.Contains("<h3>Title attend</h3>", await RenderAsync(Block(Tab("attend", Attend()))));
     }
 
+    [Fact] // SEO Low: the h3s never stand without the section h2; a tab never renders an empty button or no heading
+    public async Task Empty_section_title_and_empty_tab_names_fall_back_to_the_resx()
+    {
+        var tab = Tab("partner", new ForumPartnerFormVm("/forms/forum-partner", "fp", new LText("ok", false), new LText("Go", false), []))
+            with { Label = LText.Empty, Title = LText.Empty };
+        var block = Block(Tab("attend", Attend()), tab) with
+        {
+            Head = new LandingHeadVm(new LText("K", false), LText.Empty, LText.Empty),
+        };
+        foreach (var english in new[] { true, false })
+        {
+            var culture = english ? Cultures.English : Cultures.Arabic;
+            string R(string key) => WebUtility.HtmlEncode(Msg.Resources.GetString(key, culture)!);
+            var html = await RenderAsync(block, english);
+            Assert.Contains("aria-labelledby=\"fl-h-register\"", html);
+            Assert.Contains($"<h2 class=\"fl-h2\" id=\"fl-h-register\">{R(MessageKeys.ForumUi.RegisterTitle)}</h2>", html);
+            Assert.Matches($"<button[^>]*id=\"tab-partner\"[^>]*>{Regex.Escape(R(MessageKeys.ForumUi.TabPartner))}</button>", html);
+            Assert.Contains($"<h3>{R(MessageKeys.ForumUi.TabPartner)}</h3>", html);
+            Assert.Equal(2, Regex.Matches(html, "<h3[ >]").Count);
+        }
+
+        // Negative control: the admin's texts win over the resx.
+        var own = await RenderAsync(Block(Tab("attend", Attend()), Tab("partner", tab.Form)));
+        Assert.Contains("<h2 class=\"fl-h2\" id=\"fl-h-register\">", own);
+        Assert.Contains("Choose <", own);
+        Assert.DoesNotContain(WebUtility.HtmlEncode(Msg.Resources.GetString(MessageKeys.ForumUi.RegisterTitle, Cultures.English)!), own);
+        Assert.Matches("<button[^>]*id=\"tab-partner\"[^>]*>Tab partner</button>", own);
+        Assert.Contains("<h3>Title partner</h3>", own);
+
+        // A tab with a label but no title: the label is its heading too.
+        var labelOnly = await RenderAsync(Block(Tab("attend", Attend()), tab with { Label = new LText("Partners", false) }));
+        Assert.Contains("<h3>Partners</h3>", labelOnly);
+    }
+
     [Fact]
     public async Task Consent_privacy_token_becomes_the_link_or_the_title()
     {
@@ -341,6 +382,14 @@ public class ForumRegisterUiTests(TestAppFactory f)
         Assert.Contains("form.fl-reg-form", js);
         Assert.Contains("aria-invalid", js);
         Assert.Contains("res.status === 413", js);
+        // Review L2: once the server said the row is saved, the send-error message can no longer appear.
+        var success = Regex.Match(js, "if \\(data && data\\.success\\) \\{(.*?)\\n          \\}", RegexOptions.Singleline);
+        Assert.True(success.Success, "success branch not found");
+        Assert.Matches("^\\s*saved = true;\\s*\\n\\s*//[^\\n]*\\n\\s*try \\{", success.Groups[1].Value);
+        Assert.Matches("\\.catch\\(function \\(\\) \\{\\s*busy\\(false\\);\\s*if \\(saved\\) return;\\s*showAlert\\(d\\.msgError\\)", js);
+        // The panels get their tab roles only when the tablist is revealed.
+        Assert.Contains("panel.setAttribute('role', 'tabpanel')", js);
+        Assert.Contains("panel.setAttribute('aria-labelledby', t.id)", js);
         Assert.DoesNotContain("innerHTML", js);   // server and admin text only through textContent
         // main.js must not bind the register forms (they are not js-ajax-form).
         Assert.Contains("form.js-ajax-form", Asset("js", "main.js"));

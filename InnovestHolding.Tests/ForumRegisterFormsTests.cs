@@ -760,4 +760,106 @@ public class ForumRegisterFormsTests(TestAppFactory f)
         });
         Assert.Contains(name, CultureUrls.FormNames);
     }
+
+    // ── Review round (F13b-REVIEW L1, F13b-SECURITY L1/L2) ──
+
+    [Fact] // contract §2: a select is required only while its list has an active option
+    public async Task A_select_whose_list_has_no_active_option_is_not_required()
+    {
+        var email = Unique("emptylist") + "@example.com";
+        var body = Without(await ValidAsync(Partner, email), "PartnershipTypeId");
+        var active = await f.DbAsync(db => db.ContentItems.Where(i => i.Group == ContentItemGroups.ForumPartnerTypes && i.IsActive).Select(i => i.Id).ToListAsync());
+        Assert.NotEmpty(active);
+
+        // Control first: while the list has active options, leaving it out is a missing field.
+        var (c0, t0) = await ClientAsync();
+        var refused = await c0.PostAsync(Endpoint(Partner), Form(t0, [.. body]));
+        Assert.Equal(HttpStatusCode.BadRequest, refused.StatusCode);
+        Assert.Equal(["PartnershipTypeId"], (await refused.JsonAsync()).GetProperty("errors").EnumerateArray().Select(e => e.GetProperty("field").GetString()).ToList());
+        Assert.Equal(new int[4], await CountsAsync(email));
+
+        await f.DbAsync(async db =>
+        {
+            foreach (var item in db.ContentItems.Where(i => active.Contains(i.Id))) item.IsActive = false;
+            return await db.SaveChangesAsync();
+        });
+        try
+        {
+            var (c, t) = await ClientAsync();
+            var r = await c.PostAsync(Endpoint(Partner), Form(t, [.. body]));
+            Assert.Equal(HttpStatusCode.OK, r.StatusCode);
+            Assert.Equal(Only(Partner), await CountsAsync(email));
+            Assert.Equal("", ((ForumPartnerRequest)await RowAsync(Partner, email)).PartnershipType);
+        }
+        finally
+        {
+            await f.DbAsync(async db =>
+            {
+                foreach (var item in db.ContentItems.Where(i => active.Contains(i.Id))) item.IsActive = true;
+                return await db.SaveChangesAsync();
+            });
+        }
+    }
+
+    [Fact] // Security L1: no control or bidi/zero-width character reaches a lead's free text (line feeds kept in multi-line fields)
+    public async Task Free_text_fields_drop_control_and_format_characters()
+    {
+        const string rlo = "‮", zw = "​", iso = "⁦", bom = "﻿";
+        var email = Unique("bidi") + "@example.com";
+        var body = await ValidAsync(Startup, email);
+        body = With(body, "StartupName", "QA" + rlo + " Start" + zw + "up\t");
+        body = With(body, "FullName", bom + "QA\u0007 Founder" + iso);
+        body = With(body, "Country", "Jor" + zw + "dan");
+        body = With(body, "Pitch", "Line one" + rlo + "\r\nLine" + zw + " two");
+        var (c, t) = await ClientAsync();
+        Assert.Equal(HttpStatusCode.OK, (await c.PostAsync(Endpoint(Startup), Form(t, [.. body]))).StatusCode);
+        var row = (ForumStartupApplication)await RowAsync(Startup, email);
+        Assert.Equal(("QA Startup", "QA Founder", "Jordan", "Line one\nLine two"), (row.StartupName, row.FullName, row.Country, row.Pitch));
+
+        var exhibitEmail = Unique("bidi-ex") + "@example.com";
+        var ex = With(With(await ValidAsync(Exhibit, exhibitEmail), "Organization", rlo + "QA Org"), "Notes", "a\nb" + iso);
+        var (c2, t2) = await ClientAsync();
+        Assert.Equal(HttpStatusCode.OK, (await c2.PostAsync(Endpoint(Exhibit), Form(t2, [.. ex]))).StatusCode);
+        var booking = (ForumExhibitBooking)await RowAsync(Exhibit, exhibitEmail);
+        Assert.Equal(("QA Org", "a\nb"), (booking.Organization, booking.Notes));
+
+        // A required field made only of invisible characters is missing (the checks see the cleaned value).
+        var emptyEmail = Unique("bidi-empty") + "@example.com";
+        var (c3, t3) = await ClientAsync();
+        var r = await c3.PostAsync(Endpoint(Attend), Form(t3, [.. With(await ValidAsync(Attend, emptyEmail), "FullName", rlo + zw + iso)]));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        Assert.Equal(["FullName"], (await r.JsonAsync()).GetProperty("errors").EnumerateArray().Select(e => e.GetProperty("field").GetString()).ToList());
+        Assert.Equal(new int[4], await CountsAsync(emptyEmail));
+    }
+
+    [Theory] // Security L2: the email is one address (ContactFormats.IsEmail), not "anything with one @"
+    [InlineData("qa user@example.com")]
+    [InlineData("<qa@example.com>")]
+    [InlineData("QA <qa@example.com>")]
+    [InlineData("qa@exam‮ple.com")]
+    public async Task An_email_that_is_not_one_address_is_refused(string bad)
+    {
+        var marker = Unique("mail");
+        var body = With(await ValidAsync(Attend, "unused@example.com", name: marker), "Email", bad);
+        var (c, t) = await ClientAsync(english: true);
+        var r = await c.PostAsync(Endpoint(Attend, true), Form(t, [.. body]));
+        Assert.Equal(HttpStatusCode.BadRequest, r.StatusCode);
+        var json = await r.JsonAsync();
+        Assert.Equal("Email", json.GetProperty("field").GetString());
+        Assert.Equal(Msg.En(MessageKeys.Email), json.GetProperty("message").GetString());
+        Assert.Equal(0, await f.DbAsync(db => db.ForumAttendRegistrations.CountAsync(x => x.FullName == marker)));
+
+        // Control: the same body with a plain address (spaces around it are trimmed) is stored.
+        var good = Unique("mail-ok") + "@example.com";
+        var (c2, t2) = await ClientAsync(english: true);
+        Assert.Equal(HttpStatusCode.OK, (await c2.PostAsync(Endpoint(Attend, true), Form(t2, [.. With(body, "Email", " " + good + " ")]))).StatusCode);
+        Assert.Equal(1, await f.DbAsync(db => db.ForumAttendRegistrations.CountAsync(x => x.FullName == marker && x.Email == good)));
+    }
+
+    [Fact] // Review L6: the link targets and the rendered tabs come from one list
+    public void Register_link_tabs_are_the_form_tabs()
+    {
+        Assert.Equal(ForumRegisterTabs.All.Select(t => t.Key), ForumLanding.RegisterTabs);
+        Assert.Equal(ForumRegisterTabs.All.Select(t => "register-" + t.Key), ForumLanding.LinkAnchors.Where(a => a.StartsWith("register-")));
+    }
 }

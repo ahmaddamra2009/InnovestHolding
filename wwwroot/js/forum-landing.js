@@ -95,8 +95,10 @@
   }
 
   // ---- F13b: the register section — tabs, deep links, UTM, submit ----
-  // Without this script the four panels are stacked (each with its h3) and every form posts normally: the server
-  // renders the tablist hidden and no panel hidden. The script reveals the tablist and shows one panel at a time.
+  // Without this script the four panels are stacked (each with its h3, plain regions without tab roles): the server
+  // renders the tablist hidden and no panel hidden. A form then posts normally and the reply is the JSON body: no-JS is
+  // not a supported submit path. The script reveals the tablist, gives each panel its tab roles and shows one panel at
+  // a time.
   var reg = document.getElementById('register');
   var tablist = reg ? reg.querySelector('[role="tablist"]') : null;
   var tabs = tablist ? Array.prototype.slice.call(tablist.querySelectorAll('[role="tab"]')) : [];
@@ -139,6 +141,14 @@
   if (tabs.length) {
     tablist.hidden = false;
     reg.classList.add('fl-reg--tabs');
+    // The panels become tab panels only now that their tabs are visible.
+    tabs.forEach(function (t) {
+      var panel = document.getElementById(t.getAttribute('aria-controls'));
+      if (!panel) return;
+      panel.setAttribute('role', 'tabpanel');
+      panel.setAttribute('aria-labelledby', t.id);
+      panel.tabIndex = 0;
+    });
     selectTab(tabs.filter(function (t) { return t.getAttribute('aria-selected') === 'true'; })[0] || tabs[0], false);
 
     tabs.forEach(function (t) {
@@ -289,6 +299,9 @@
       }
 
       busy(true);
+      // Set once the server has said the request was saved: from then on nothing may show "couldn't send" (a resend
+      // would be a duplicate).
+      var saved = false;
       fetch(form.action, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded', 'Accept': 'application/json' },
@@ -305,10 +318,14 @@
           busy(false);
           var data = res.data;
           if (data && data.success) {
-            form.reset();
-            okBox.textContent = data.message || '';
-            okBox.scrollIntoView({ block: 'center' });
-            okBox.focus();
+            saved = true;
+            // The success UI in its own try: a failure here is cosmetic and never reaches the send-error path below.
+            try {
+              okBox.textContent = data.message || '';
+              form.reset();
+              okBox.scrollIntoView({ block: 'center' });
+              okBox.focus();
+            } catch (e) { /* the request was saved: say nothing more */ }
             return;
           }
           // Not sent: the typed data stays.
@@ -335,6 +352,7 @@
         })
         .catch(function () {
           busy(false);
+          if (saved) return;
           showAlert(d.msgError);
           alertBox.focus();
         });

@@ -40,8 +40,11 @@ public static class ForumLanding
         ["final_cta"] = "final",
     };
 
-    /// <summary>The register tabs a link may open (F13b renders them; until then the register section does not exist).</summary>
-    public static readonly IReadOnlyList<string> RegisterTabs = ["attend", "exhibit", "partner", "startup"];
+    /// <summary>
+    /// The register tabs a link may open, in page order: the keys of <see cref="Forms.ForumRegisterTabs.All"/> (one source
+    /// of truth: a tab added there is a link target here). Rendered by the register section while the tab is switched on.
+    /// </summary>
+    public static readonly IReadOnlyList<string> RegisterTabs = [.. Forms.ForumRegisterTabs.All.Select(t => t.Key)];
 
     /// <summary>The in-page targets a button may point to (#…): the anchors the admin can see named, plus the register tabs.</summary>
     public static readonly IReadOnlyList<string> LinkAnchors =

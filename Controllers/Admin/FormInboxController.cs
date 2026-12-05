@@ -34,14 +34,14 @@ public abstract class FormInboxController<T>(AppDbContext db) : AdminControllerB
     /// <summary>The list's «التفاصيل» column (translated to SQL).</summary>
     protected abstract Expression<Func<T, string>> Summary { get; }
 
-    /// <summary>The detail screen's own fields (after name, email and phone), Arabic labels.</summary>
+    /// <summary>The detail screen's own fields (after name, email and phone), labelled with the form's resx labels.</summary>
     protected abstract IReadOnlyList<LeadField> OwnFields(T entry);
 
     /// <summary>The form's own CSV columns (after Id, date, name, email, phone): resx header key + value.</summary>
     protected abstract IReadOnlyList<(string HeaderKey, Func<T, string?> Value)> OwnCsv { get; }
 
-    /// <summary>The detail label of <see cref="ForumFormEntry.FullName"/> on this form.</summary>
-    protected virtual string NameLabel => "الاسم";
+    /// <summary>The detail label of <see cref="ForumFormEntry.FullName"/> on this form (the form's own resx label).</summary>
+    protected abstract string NameLabel { get; }
 
     /// <summary>The controller name (= the URL segment and the sidebar/badge key).</summary>
     protected string Name => ControllerContext.ActionDescriptor.ControllerName;
@@ -82,7 +82,7 @@ public abstract class FormInboxController<T>(AppDbContext db) : AdminControllerB
         var entry = await Set.AsNoTracking().FirstOrDefaultAsync(r => r.Id == id);
         if (entry is null) return NotFound();
         static LeadField F(string label, string? value, bool ltr = false) => new(label, value, ltr);
-        LeadField[] common = [F(NameLabel, entry.FullName), F("البريد الإلكتروني", entry.Email, true), F("الهاتف", entry.Phone, true)];
+        LeadField[] common = [F(NameLabel, entry.FullName), F(L(MessageKeys.ForumForms.Email), entry.Email, true), F(L(MessageKeys.ForumForms.Phone), entry.Phone, true)];
         LeadField[] utm =
         [
             F("utm_source", entry.UtmSource, true), F("utm_medium", entry.UtmMedium, true), F("utm_campaign", entry.UtmCampaign, true),
