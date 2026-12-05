@@ -35,8 +35,8 @@ public class ForumLandingMigrationTests
         INSERT INTO SponsorshipPackages (Unit, TitleAr, PriceTextAr, BenefitsAr, SortOrder, IsActive, CreatedAt, UpdatedAt) VALUES ('tv', N'باقة المشرف', N'', N'', 9, 1, '2026-11-01T10:00:00', '2026-11-01T10:00:00');
         """;
 
-    /// <summary>A 100-character label (the column's limit) packed with the old English name: renamed it would be 175
-    /// characters, so the rename skips it (never a truncation error that would stop the migration).</summary>
+    /// <summary>A 99-character label (the column holds 100) packed with the old English name: renamed it would be 174
+    /// characters, so the rename skips it (never a truncation error that would stop the migration) and logs the skip.</summary>
     private const string SocialPacked = "Innovest Arab Forum Innovest Arab Forum Innovest Arab Forum Innovest Arab Forum Innovest Arab Forum";
 
     private static async Task<AppDbContext> AtBeforeAsync()
@@ -71,6 +71,20 @@ public class ForumLandingMigrationTests
             await One(db, "SELECT ContentEn AS [Value] FROM SiteContents WHERE SectionKey = 'forum_tagline'"));
         Assert.True(await Count(db, $"SELECT COUNT(*) AS [Value] FROM [{AddForumLanding.LogTable}] WHERE Step = 'rename_en'") >= 1);
         Assert.Equal(SocialPacked, await One(db, "SELECT Label AS [Value] FROM SocialLinks WHERE SortOrder = 90"));
+        const string skipped = "SELECT COUNT(*) AS [Value] FROM [" + AddForumLanding.LogTable + "] WHERE Step = 'rename_en_skip' " +
+            "AND TableName = 'SocialLinks' AND ColumnName = 'Label' AND RowId = (SELECT Id FROM SocialLinks WHERE SortOrder = 90) AND NewValue IS NULL";
+        Assert.Equal(1, await Count(db, skipped)); // R5-2: the skip is visible
+        Assert.Equal(1, await Count(db, $"SELECT COUNT(*) AS [Value] FROM [{AddForumLanding.LogTable}] WHERE Step = 'rename_en_skip'"));
+        // R5-9: history keeps the name the forum carried then — only the Arabic half loses the hamza; the same cell's other
+        // mention of the forum is renamed. The Arabic text holds the old English name only inside that phrase: not logged.
+        var historical = $"under the name: (Innovest Arab Forum \u2013 {ForumNames.Ar})";
+        var aboutEn = await One(db, "SELECT ContentEn AS [Value] FROM SiteContents WHERE SectionKey = 'forum_about_text'");
+        Assert.Contains(historical, aboutEn);
+        Assert.Contains($"The fifth edition of the {ForumNames.En} is launched", aboutEn);
+        Assert.Contains($"تحت اسم: (Innovest Arab Forum \u2013 {ForumNames.Ar})",
+            await One(db, "SELECT ContentAr AS [Value] FROM SiteContents WHERE SectionKey = 'forum_about_text'"));
+        Assert.Equal(0, await Count(db, $"SELECT COUNT(*) AS [Value] FROM [{AddForumLanding.LogTable}] WHERE Step = 'rename_en' " +
+            "AND TableName = 'SiteContents' AND ColumnName = 'ContentAr' AND RowId = (SELECT Id FROM SiteContents WHERE SectionKey = 'forum_about_text')"));
         Assert.Equal(0, await Count(db, "SELECT COUNT(*) AS [Value] FROM Pages WHERE MetaTitleEn LIKE N'%Innovest Arab Forum%' OR TitleEn LIKE N'%Innovest Arab Forum%' OR IntroEn LIKE N'%Innovest Arab Forum%'"));
         // Inserted: 13 sections, the hidden / moved legacy rows, 6 forum FAQs, 3 tiers (the TV package does not count).
         Assert.Equal(AddForumLanding.SectionRows.Length, await Count(db,
@@ -87,6 +101,10 @@ public class ForumLandingMigrationTests
         var afterUp = await AdminControlMigrationTests.DumpAsync(db, afterColumns, withoutIdsAndTimes: true);
         foreach (var sql in AddForumLanding.UpSql()) await db.Database.ExecuteSqlRawAsync(sql.Replace("{", "{{").Replace("}", "}}")); // literal {highlight} braces
         Assert.Equal(afterUp, await AdminControlMigrationTests.DumpAsync(db, afterColumns, withoutIdsAndTimes: true));
+        Assert.Equal(1, await Count(db, skipped)); // the skip is logged once, not once per Up
+        Assert.Equal(0, await Count(db, $"SELECT COUNT(*) AS [Value] FROM [{AddForumLanding.LogTable}] WHERE Step = 'rename_en' " +
+            "AND TableName = 'SiteContents' AND ColumnName = 'ContentEn' AND RowId = (SELECT Id FROM SiteContents WHERE SectionKey = 'forum_about_text') " +
+            "AND OldValue NOT LIKE N'%The fifth edition of the Innovest Arab Forum%'")); // the second Up did not log the historical phrase again
 
         // Down: the database is exactly as before (log table gone, rename reversed, nothing left behind).
         await db.GetService<IMigrator>().MigrateAsync(before);

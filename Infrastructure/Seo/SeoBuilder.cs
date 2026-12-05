@@ -260,17 +260,22 @@ public static class SeoBuilder
     /// <summary>Sets <paramref name="key"/> unless the value is empty (the JSON-LD never carries empty values).</summary>
     public static void Set(Dictionary<string, object> d, string key, object? value) => Put(d, key, value);
 
-    /// <summary>At most 155 characters, cut at a word boundary, no ellipsis.</summary>
     /// <summary>Search results cut a title after about 60 characters.</summary>
     public const int MaxTitle = 60;
 
     /// <summary>
     /// "{title} | {site name}", or the title alone when the suffix would push it past <see cref="MaxTitle"/> (F13a round 5:
-    /// the forum's English name is long; the brand suffix goes first, never words of the page's own title).
+    /// the forum's English name is long; the brand suffix goes first, never words of the page's own title) or when the
+    /// title already names the site, in either language, case ignored (F13a: /en/news read "Innovest Holding News &amp;
+    /// Updates | Innovest Holding").
     /// </summary>
     public static string FullTitle(string title, string siteName) =>
-        string.IsNullOrWhiteSpace(siteName) || title.Length + 3 + siteName.Length > MaxTitle ? title : $"{title} | {siteName}";
+        string.IsNullOrWhiteSpace(siteName) || title.Length + 3 + siteName.Length > MaxTitle ||
+        title.Contains(siteName.Trim(), StringComparison.OrdinalIgnoreCase)
+            ? title
+            : $"{title} | {siteName}";
 
+    /// <summary>At most 155 characters, cut at a word boundary, no ellipsis.</summary>
     public static string Shorten(string text, int max = 155)
     {
         text = text.Replace("\r", " ").Replace("\n", " ").Trim();

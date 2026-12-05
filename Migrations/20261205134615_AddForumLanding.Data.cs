@@ -53,6 +53,16 @@ namespace InnovestHolding.Migrations
             (OldForumNameEn, ForumNameEn),
         ];
 
+        /// <summary>
+        /// History, never renamed (CTO, F13a R5-9): forum_about_text (AddForumContent) says the editions were launched under
+        /// the name "(Innovest Arab Forum – …)". Step 1 has already given its Arabic half the spelling without hamza; the
+        /// English half stays the name the forum carried then. Both the Arabic and the English text hold this phrase.
+        /// </summary>
+        public const string HistoricalNameEn = "(" + OldForumNameEn + " \u2013 " + ForumNameAr + ")";
+
+        /// <summary>Holds <see cref="HistoricalNameEn"/>'s place during the English REPLACE chain (no "Innovest Arab Forum" in it).</summary>
+        private const string HistoricalSentinel = "(\u27E6F13a-historical-name\u27E7)";
+
         /// <summary>The columns renamed: N8's list (frozen there) + ForumEditions (created after N8 by AddForumContent).</summary>
         public static readonly (string Table, string[] Columns)[] RenameTargets =
         [
@@ -377,16 +387,30 @@ namespace InnovestHolding.Migrations
         private static string Renamed(string column) => $"REPLACE([{column}] {Bin}, {L(OldForumNameAr)}, {L(ForumNameAr)})";
 
         /// <summary>
+        /// A cell the English rename would change: it holds the old name outside <see cref="HistoricalNameEn"/> (a cell whose
+        /// only occurrence is the historical phrase is neither logged nor updated, on the first Up or a later one).
+        /// </summary>
+        private static string MatchEn(string table, string column) =>
+            RenameGuard(table, column).Replace(L("%" + OldForumNameAr + "%"), L("%" + OldForumNameEn + "%")) +
+            $" AND {RenamedEn(column)} <> [{column}] {Bin}";
+
+        /// <summary>
         /// The English name is 15 characters longer. A cell whose renamed text would not fit its column (only possible for
         /// an admin text packed with the old name up to a bounded column's limit) is skipped and keeps the old name, rather
-        /// than failing the whole migration on production; the admin can shorten it by hand.
+        /// than failing the whole migration on production; it is logged as 'rename_en_skip' (Down ignores those rows) so the
+        /// admin can find and shorten it (F13a-DEPLOY-NOTE). DATALENGTH / 2 counts what the column stores — LEN would drop
+        /// trailing spaces (F13a R5-3). COL_LENGTH is -1 for nvarchar(max).
         /// </summary>
-        private static string RenameGuardEn(string table, string column) =>
-            RenameGuard(table, column).Replace(L("%" + OldForumNameAr + "%"), L("%" + OldForumNameEn + "%")) +
-            $" AND (COL_LENGTH(N'{table}', N'{column}') = -1 OR LEN({RenamedEn(column)}) <= COL_LENGTH(N'{table}', N'{column}') / 2)";
+        private static string FitsEn(string table, string column) =>
+            $"(COL_LENGTH(N'{table}', N'{column}') = -1 OR DATALENGTH({RenamedEn(column)}) / 2 <= COL_LENGTH(N'{table}', N'{column}') / 2)";
 
-        private static string RenamedEn(string column) =>
-            EnglishPairs.Aggregate($"[{column}] {Bin}", (inner, p) => $"REPLACE({inner}, {L(p.Find)}, {L(p.Replace)})");
+        /// <summary>The English pairs in array order (pair 0 innermost), with the historical phrase held aside around them.</summary>
+        private static string RenamedEn(string column)
+        {
+            var protectedText = $"REPLACE([{column}] {Bin}, {L(HistoricalNameEn)}, {L(HistoricalSentinel)})";
+            var renamed = EnglishPairs.Aggregate(protectedText, (inner, p) => $"REPLACE({inner}, {L(p.Find)}, {L(p.Replace)})");
+            return $"REPLACE({renamed}, {L(HistoricalSentinel)}, {L(HistoricalNameEn)})";
+        }
 
         private static string ItemValues(Item[] rows) => string.Join(",\n", rows.Select((r, i) =>
             $"({L(r.TextAr)}, {L(r.TextEn)}, {T(r.DescriptionAr, "nvarchar(3370)")}, {T(r.DescriptionEn, "nvarchar(3370)")}, " +
@@ -423,7 +447,13 @@ namespace InnovestHolding.Migrations
             foreach (var (table, columns) in RenameTargets)
                 foreach (var column in columns)
                 {
-                    var where = RenameGuardEn(table, column);
+                    var match = MatchEn(table, column);
+                    var where = $"{match} AND {FitsEn(table, column)}";
+                    // Skipped (would overflow): logged once, NewValue NULL, for the admin to shorten by hand.
+                    sql.Add($"INSERT INTO [{LogTable}] ([Step], [TableName], [ColumnName], [RowId], [OldValue], [NewValue]) " +
+                            $"SELECT 'rename_en_skip', '{table}', '{column}', t.[Id], t.[{column}], NULL FROM [{table}] t WHERE {match} " +
+                            $"AND NOT {FitsEn(table, column)} AND NOT EXISTS (SELECT 1 FROM [{LogTable}] s WHERE s.[Step] = 'rename_en_skip' " +
+                            $"AND s.[TableName] = '{table}' AND s.[ColumnName] = '{column}' AND s.[RowId] = t.[Id]);");
                     sql.Add($"INSERT INTO [{LogTable}] ([Step], [TableName], [ColumnName], [RowId], [OldValue], [NewValue]) " +
                             $"SELECT 'rename_en', '{table}', '{column}', [Id], [{column}], {RenamedEn(column)} FROM [{table}] WHERE {where};");
                     sql.Add($"UPDATE [{table}] SET [{column}] = {RenamedEn(column)} WHERE {where};");
@@ -551,7 +581,7 @@ namespace InnovestHolding.Migrations
                     $"ON l.[Step] = 'page' AND l.[ColumnName] = 'UpdatedAt' AND l.[RowId] = x.Id WHERE {allBack};");
 
             // 5. The renames back, only where the cell still holds Up's result: the English one first (it ran second), then
-            //    the Arabic one (the hamza spelling).
+            //    the Arabic one (the hamza spelling). 'rename_en_skip' rows changed nothing and are not read.
             foreach (var step in new[] { "rename_en", "rename" })
             foreach (var (table, columns) in RenameTargets)
                 foreach (var column in columns)

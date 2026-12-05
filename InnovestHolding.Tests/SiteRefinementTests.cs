@@ -49,9 +49,36 @@ public class SiteRefinementTests(TestAppFactory f)
     [InlineData("Events", "Innovest Holding", "Events | Innovest Holding")]
     [InlineData("Arab Innovation & Investment Forum Speakers", "Innovest Holding", "Arab Innovation & Investment Forum Speakers")]
     [InlineData("1234567890123456789012345678901234567890-", "Innovest Holding", "1234567890123456789012345678901234567890- | Innovest Holding")] // exactly 60
+    [InlineData("12345678901234567890123456789012345678901-", "Innovest Holding", "12345678901234567890123456789012345678901-")] // 61: title alone
     [InlineData("Title", "", "Title")]
     public void Full_title_drops_the_suffix_past_60(string title, string site, string expected) =>
         Assert.Equal(expected, InnovestHolding.Infrastructure.Seo.SeoBuilder.FullTitle(title, site));
+
+    [Theory] // F13a (Nader, /en/news): a title that already names the site gets no second brand — ar and en, case ignored
+    [InlineData("Innovest Holding News & Updates", "Innovest Holding", "Innovest Holding News & Updates")]
+    [InlineData("INNOVEST HOLDING news", "Innovest Holding", "INNOVEST HOLDING news")]
+    [InlineData("أخبار إنوفست القابضة ومستجداتها", "إنوفست القابضة", "أخبار إنوفست القابضة ومستجداتها")]
+    [InlineData("الأخبار والمستجدات", "إنوفست القابضة", "الأخبار والمستجدات | إنوفست القابضة")]
+    public void Full_title_does_not_repeat_the_site_name(string title, string site, string expected) =>
+        Assert.Equal(expected, InnovestHolding.Infrastructure.Seo.SeoBuilder.FullTitle(title, site));
+
+    [Fact] // the same on the rendered pages: no <title> in Arabic or English carries the brand suffix twice
+    public async Task No_page_title_repeats_the_site_name()
+    {
+        var checkedTitles = 0;
+        var repeated = new List<string>();
+        foreach (var page in SiteRoutes.All)
+            foreach (var english in new[] { false, true })
+            {
+                var title = Meta(await PageAsync(CultureUrls.Page(page.Key, english)), "<title>(.*?)</title>")!;
+                var cut = title.LastIndexOf(" | ", StringComparison.Ordinal);
+                if (cut > 0 && title[..cut].Contains(title[(cut + 3)..], StringComparison.OrdinalIgnoreCase))
+                    repeated.Add($"{CultureUrls.Page(page.Key, english)}: «{title}»");
+                checkedTitles++;
+            }
+        Assert.True(repeated.Count == 0, string.Join(" ‖ ", repeated));
+        Assert.Equal(42, checkedTitles); // 21 pages × ar + en
+    }
 
     [Fact] // a node referenced by @id (isPartOf, publisher, about, parentOrganization) is in the same page's graph
     public async Task Every_json_ld_reference_resolves_inside_the_same_graph()

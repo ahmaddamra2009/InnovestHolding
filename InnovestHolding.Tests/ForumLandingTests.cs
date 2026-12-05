@@ -293,11 +293,18 @@ public class ForumLandingTests(TestAppFactory f)
         Assert.Matches(@"\.fl-tier--strategic\s*\{[^}]*border:\s*2px solid var\(--forum-gold\)", css);
     }
 
-    [Fact] // Hassan (round 3) — the interest form's anchor clears the sticky unit tabs on pages that have them
+    [Fact] // Hassan (round 3) — the interest form's anchor clears the sticky unit tabs on pages that have them; Nader N4-2 —
+           // one offset: html's scroll-padding-top clears the header, the element's scroll-margin-top only the 56px bar
+           // (the two add up; header + 56px in the margin landed the heading a header's height too low).
     public void Lead_form_anchor_clears_the_sticky_unit_tabs()
     {
-        var css = File.ReadAllText(Path.Combine(ForumIdentityUnitTests.ProjectDir(), "wwwroot", "css", "pages.css"));
-        Assert.Matches(@"body:has\(\.unit-tabs\) \.lead-section\s*\{\s*scroll-margin-top:\s*calc\(var\(--header-height\) \+ 56px\)", css);
+        string Css(string file) => File.ReadAllText(Path.Combine(ForumIdentityUnitTests.ProjectDir(), "wwwroot", "css", file));
+        Assert.Matches(@"html\s*\{[^}]*scroll-padding-top:\s*var\(--header-height\);", Css("style.css"));
+        Assert.Matches(@"body:has\(\.unit-tabs\) \.lead-section\s*\{\s*scroll-margin-top:\s*56px;\s*\}", Css("pages.css"));
+        Assert.Matches(@"\.forum-landing section\[id\]\s*\{\s*scroll-margin-top:\s*56px;\s*\}", Css("forum-landing.css"));
+        Assert.Matches(@"\.section-anchor\s*\{\s*display:\s*block;\s*\}", Css("pages.css")); // home anchors: the padding alone
+        foreach (var file in new[] { "pages.css", "forum-landing.css", "sections.css", "style.css" })
+            Assert.DoesNotMatch(@"scroll-margin-top:\s*[^;]*--header-height", Css(file));
     }
 
     // ── Yasser L-F13a-1/2: instants bounded to 2000–2100; out of range = validation error / "off", never a 500 ──

@@ -22,7 +22,8 @@
   font-size: 1.0625rem;
 }
 .forum-landing .container { max-width: max(var(--container-max), 1180px); }
-.forum-landing section[id] { scroll-margin-top: calc(var(--header-height) + 56px); }
+/* Below the sticky sub-nav (56px); html's scroll-padding-top (style.css) already clears the header — the two add up. */
+.forum-landing section[id] { scroll-margin-top: 56px; }
 .fl-center { text-align: center; }
 .fl-narrow { max-width: 860px; }
 

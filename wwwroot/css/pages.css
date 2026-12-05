@@ -149,9 +149,10 @@ html[dir="ltr"] :is(.page-title, .page-intro)[dir="rtl"] { width: fit-content; }
 }
 .unit-tabs-inner { overflow-x: auto; scrollbar-width: none; }
 /* Since the unit tabs stick (F13a QA-F13a-1), a form reached by its anchor (?opportunity=N#interest-section) lands below
-   them, not under them — the same offset the forum landing's sections use (forum-landing.css). Pages without unit tabs
-   are unchanged; a browser without :has keeps today's offset. */
-body:has(.unit-tabs) .lead-section { scroll-margin-top: calc(var(--header-height) + 56px); }
+   them, not under them — the same offset the forum landing's sections use (forum-landing.css). Only the tabs' height:
+   html's scroll-padding-top (style.css) already clears the header, and the two add up (F13a N4-2). Pages without unit
+   tabs are unchanged; a browser without :has keeps today's offset. */
+body:has(.unit-tabs) .lead-section { scroll-margin-top: 56px; }
 .unit-tabs-inner::-webkit-scrollbar { display: none; }
 .unit-tabs ul { display: flex; gap: 4px; white-space: nowrap; }
 .unit-tabs a {
@@ -494,7 +495,9 @@ html[lang="en"] .page-body p { line-height: 1.8; }
 /* Controls in the drawer must not transition the inherited visibility ("transition: all" would keep them hidden for the
    first frame after opening, so focus could not move into the drawer). */
 .mobile-nav a, .mobile-nav button { transition-property: color, background-color, border-color, box-shadow, transform, opacity; }
-.section-anchor { display: block; scroll-margin-top: var(--header-height); }
+/* No scroll-margin: html's scroll-padding-top (style.css) already clears the header; a margin of the header's height
+   on top of it landed the home page's sections a header's height too low (F13a N4-2). */
+.section-anchor { display: block; }
 
 /* Two-column desktop layouts of the home page. */
 @media (min-width: 1025px) {
