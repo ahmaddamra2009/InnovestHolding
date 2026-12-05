@@ -221,8 +221,47 @@ public class SplitSharedLeadTablesTests
         Assert.Equal(schemaUp, await SchemaAsync(db));
     }
 
-    [Fact] // F14 delta review: Ahmed's rollback is the generated script (sqlcmd), not MigrateAsync — it must run as written
-    public async Task Rollback_script_runs_as_generated_and_restores_exactly()
+    /// <summary>
+    /// Ahmed's rollback is the generated script run by sqlcmd, not MigrateAsync: the same text as
+    /// `dotnet ef migrations script SplitSharedLeadTables AddForumRegisterForms --idempotent`, sent batch by batch (split on
+    /// GO lines only) over a plain connection, after <paramref name="session"/> (e.g. the classic sqlcmd's QI OFF).
+    /// Returns the error that stopped it, or null. The connection is closed before returning (as sqlcmd exits).
+    /// </summary>
+    private static async Task<SqlException?> RunRollbackScriptAsync(AppDbContext db, string? session = null, bool twice = false)
+    {
+        var (before, target) = Ids(db);
+        var script = db.GetService<IMigrator>().GenerateScript(target, before, MigrationsSqlGenerationOptions.Idempotent);
+        var batches = System.Text.RegularExpressions.Regex.Split(script, @"^\s*GO\s*$", System.Text.RegularExpressions.RegexOptions.Multiline)
+            .Where(b => !string.IsNullOrWhiteSpace(b)).ToList();
+        Assert.Single(batches);   // one transaction, one batch: every hand-written block must compile inside it
+        // Not pooled: the session's SET options must not reach another test.
+        await using var cn = new SqlConnection(new SqlConnectionStringBuilder(db.Database.GetConnectionString()) { Pooling = false }.ConnectionString);
+        await cn.OpenAsync();
+        if (session is not null)
+        {
+            await using var set = cn.CreateCommand();
+            set.CommandText = session;
+            await set.ExecuteNonQueryAsync();
+        }
+        try
+        {
+            for (var run = 0; run < (twice ? 2 : 1); run++)   // idempotent: a second run changes nothing
+            {
+                await using var cmd = cn.CreateCommand();
+                cmd.CommandText = batches[0];
+                await cmd.ExecuteNonQueryAsync();
+            }
+            return null;
+        }
+        catch (SqlException e) { return e; }
+    }
+
+    private static async Task<string> LastMigrationAsync(AppDbContext db) => (await db.Database.GetAppliedMigrationsAsync()).Last();
+
+    [Theory] // F14 delta review: the generated script runs as written and restores exactly — also on the classic sqlcmd's QI OFF (D2-H1)
+    [InlineData(null)]
+    [InlineData("SET QUOTED_IDENTIFIER OFF;")]
+    public async Task Rollback_script_runs_as_generated_and_restores_exactly(string? session)
     {
         await using var db = await AtBeforeAsync();
         var (before, target) = Ids(db);
@@ -231,29 +270,51 @@ public class SplitSharedLeadTablesTests
         var schemaBefore = await SchemaAsync(db);
         await db.GetService<IMigrator>().MigrateAsync(target);
 
-        // The same script as `dotnet ef migrations script SplitSharedLeadTables AddForumRegisterForms --idempotent`,
-        // sent batch by batch as sqlcmd does (split on GO lines only).
-        var script = db.GetService<IMigrator>().GenerateScript(target, before, MigrationsSqlGenerationOptions.Idempotent);
-        var batches = System.Text.RegularExpressions.Regex.Split(script, @"^\s*GO\s*$", System.Text.RegularExpressions.RegexOptions.Multiline)
-            .Where(b => !string.IsNullOrWhiteSpace(b)).ToList();
-        Assert.Single(batches);   // one transaction, one batch: every hand-written block must compile inside it
-        await using (var cn = new SqlConnection(db.Database.GetConnectionString()))
-        {
-            await cn.OpenAsync();
-            foreach (var batch in batches)
-            {
-                await using var cmd = cn.CreateCommand();
-                cmd.CommandText = batch;
-                await cmd.ExecuteNonQueryAsync();
-            }
-            await using var again = cn.CreateCommand();   // idempotent: a second run changes nothing
-            again.CommandText = batches[0];
-            await again.ExecuteNonQueryAsync();
-        }
+        var error = await RunRollbackScriptAsync(db, session, twice: true);
 
-        Assert.Equal(before, (await db.Database.GetAppliedMigrationsAsync()).Last());
+        Assert.True(error is null, $"script stopped: {error?.Number} {error?.Message}; last migration now {await LastMigrationAsync(db)}");
+        Assert.Equal(before, await LastMigrationAsync(db));
         Assert.Equal(rowsBefore, await OldTablesAsync(db, columns));
         Assert.Equal(schemaBefore, await SchemaAsync(db));
+    }
+
+    /// <summary>A failing rollback script leaves the database exactly at F14: history, rows, log and schema (D2-H1).</summary>
+    private static async Task AssertScriptFailureLeavesF14Async(AppDbContext db, string sabotage, string undo, int expected)
+    {
+        var target = Ids(db).Target;
+        await db.GetService<IMigrator>().MigrateAsync(target);
+        await db.Database.ExecuteSqlRawAsync(sabotage);
+        var state = await StateAfterUpAsync(db);
+        var schema = await SchemaAsync(db);
+
+        var error = await RunRollbackScriptAsync(db);
+
+        var last = await LastMigrationAsync(db);
+        var stateNow = await StateAfterUpAsync(db);   // throws if a new table is gone (a half rollback was committed)
+        Assert.True(error is not null, $"the script did not stop; last migration now {last}");
+        Assert.Equal(expected, error!.Number);
+        Assert.Equal(target, last);
+        Assert.Equal(state, stateNow);
+        Assert.Equal(schema, await SchemaAsync(db));
+        await db.Database.ExecuteSqlRawAsync(undo);
+    }
+
+    [Fact] // a statement error that is not a THROW (here 2714: the stash name is taken) rolls the whole script back
+    public async Task Rollback_script_stopped_by_a_statement_error_leaves_F14_exactly()
+    {
+        await using var db = await AtBeforeAsync();
+        var stash = SplitSharedLeadTables.StashPrefix + "ForumRegistrations";
+        await AssertScriptFailureLeavesF14Async(db, $"CREATE TABLE [{stash}] ([x] int);", $"DROP TABLE [{stash}];", 2714);
+    }
+
+    [Fact] // the 50107 path through the script: rows that do not land in the old table stop Down, and nothing changes
+    public async Task Rollback_script_stopped_by_50107_leaves_F14_exactly()
+    {
+        await using var db = await AtBeforeAsync();
+        // An INSTEAD OF trigger swallows the inserts back into Registrations (the INSERT still reports its row count).
+        await AssertScriptFailureLeavesF14Async(db,
+            "EXEC(N'CREATE TRIGGER [__F14Swallow] ON [Registrations] INSTEAD OF INSERT AS BEGIN SET NOCOUNT ON; END');",
+            "DROP TRIGGER [__F14Swallow];", 50107);
     }
 
     [Fact] // Down never loses a row: an id taken in the old table since Up gets a new id, logged; every other id is kept

@@ -138,8 +138,18 @@ namespace InnovestHolding.Migrations
         private static string Lock(IEnumerable<string> tables) =>
             string.Concat(tables.Select(t => $"SELECT TOP (0) 1 FROM [{t}] WITH (TABLOCKX, HOLDLOCK);\n"));
 
+        /// <summary>
+        /// F14 delta review D2-H1: the FIRST statement of Up and of Down, plain (a SET inside EXEC would end with it).
+        /// XACT_ABORT ON: any runtime error (not only a THROW) rolls the whole transaction back and ends the batch, so the
+        /// generated script (one batch under sqlcmd) is all-or-nothing like MigrateAsync; without it a statement error inside
+        /// an EXEC ends that statement only and the batch runs on to COMMIT. QUOTED_IDENTIFIER ON: the classic Windows
+        /// sqlcmd connects with it OFF unless -I is given, and DML on a table with a filtered index (IsRead = 0) then fails.
+        /// </summary>
+        public const string SessionSql = "SET XACT_ABORT ON;\nSET QUOTED_IDENTIFIER ON;";
+
         internal static void UpBefore(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql(SessionSql);
             migrationBuilder.Sql(LockSql());   // inside EF's migration transaction (never suppressTransaction): held to commit
             foreach (var sql in GuardSql()) Run(migrationBuilder, sql);
 
@@ -169,6 +179,7 @@ namespace InnovestHolding.Migrations
 
         internal static void DownBefore(MigrationBuilder migrationBuilder)
         {
+            migrationBuilder.Sql(SessionSql);
             migrationBuilder.Sql(DownLockSql());   // inside EF's migration transaction: held to commit
             foreach (var s in Splits)
                 Run(migrationBuilder, $"SELECT {Cols(s.Columns.Select(c => c.New))} INTO [{Stash(s)}] FROM [{s.NewTable}];");
@@ -201,7 +212,7 @@ namespace InnovestHolding.Migrations
                             [At] datetime2 NOT NULL DEFAULT SYSUTCDATETIME());
                     """);
                 Run(migrationBuilder, $"""
-                    DECLARE @moved int, @old int, @new int;
+                    DECLARE @moved int, @old int, @new int, @rc int;
                     SET IDENTITY_INSERT [{s.OldTable}] ON;
                     INSERT INTO [{s.OldTable}] ([{s.Discriminator}], {oldCols})
                     SELECT '{s.MovedValue}', {Cols(s.Columns.Select(c => c.New))} FROM [{Stash(s)}]
@@ -215,14 +226,17 @@ namespace InnovestHolding.Migrations
                     BEGIN
                         INSERT INTO [{s.OldTable}] ([{s.Discriminator}], {oldColsNoId})
                         SELECT '{s.MovedValue}', {newColsNoId} FROM [{Stash(s)}] WHERE [Id] = @old;
-                        SET @new = CAST(SCOPE_IDENTITY() AS int);
-                        SET @moved += 1;
+                        SELECT @rc = @@ROWCOUNT, @new = CAST(SCOPE_IDENTITY() AS int);
+                        IF @rc <> 1 OR @new IS NULL {Fail(50107, $"Down could not move row of {s.NewTable} back under a new id.")}
+                        SET @moved += @rc;
                         INSERT INTO [{ReIdTable}] ([Split], [OldId], [NewId]) VALUES (N'{s.Key}', @old, @new);
                         FETCH NEXT FROM reid INTO @old;
                     END;
                     CLOSE reid;
                     DEALLOCATE reid;
-                    IF @moved <> (SELECT COUNT(*) FROM [{Stash(s)}]) {Fail(50107, $"Down could not move every row of {s.NewTable} back.")}
+                    IF @moved <> (SELECT COUNT(*) FROM [{Stash(s)}])
+                       OR (SELECT COUNT(*) FROM [{s.OldTable}] WHERE {Is(s, s.MovedValue)}) <> (SELECT COUNT(*) FROM [{Stash(s)}])
+                        {Fail(50107, $"Down could not move every row of {s.NewTable} back.")}
                     DROP TABLE [{taken}];
                     DROP TABLE [{Stash(s)}];
                     """);
