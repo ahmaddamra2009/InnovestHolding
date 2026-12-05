@@ -13,7 +13,8 @@ namespace InnovestHolding.Tests;
 /// </summary>
 public class ProductionDbGuardConnectionTests
 {
-    private const string LocalDb = @"Server=(localdb)\InnovestLocal;Database=master;Trusted_Connection=True;TrustServerCertificate=True";
+    /// <summary>The tests' local server (LocalDB, or the loopback server of INNOVEST_TEST_SQL), database master.</summary>
+    private static readonly string LocalServer = TestDb.ConnectionString("master");
     private const string Remote = "Server=tcp:example.invalid,1433;Database=SecretDb;User Id=someone;Password=hunter2;Connect Timeout=10";
 
     /// <summary>The app's own registration (the one the app, the tests and the EF tools use).</summary>
@@ -21,7 +22,7 @@ public class ProductionDbGuardConnectionTests
     {
         var services = new ServiceCollection();
         services.AddLogging();
-        services.AddAppDbContext(LocalDb);
+        services.AddAppDbContext(LocalServer);
         return services.BuildServiceProvider().CreateScope().ServiceProvider.GetRequiredService<AppDbContext>();
     }
 
@@ -66,8 +67,8 @@ public class ProductionDbGuardConnectionTests
         Assert.IsType<ProductionDbGuardException>(Record.Exception(() => db.Database.OpenConnection()));
     }
 
-    [Fact] // positive control: the LocalDB test database still opens through the same registration
-    public void The_localdb_test_database_opens()
+    [Fact] // positive control: the local test server still opens through the same registration
+    public void The_local_test_database_opens()
     {
         using var db = NewContext();
         db.Database.OpenConnection();

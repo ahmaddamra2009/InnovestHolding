@@ -15,7 +15,7 @@ namespace InnovestHolding.Tests;
 /// forum_components swap), a second run is a no-op, Down/Up round-trips; T2 insert-only guards with in-test negative
 /// controls; T3 the forum_components swap rule; T4 frozen literals (lengths, old names, registries); T6 the migration
 /// before AddForumContent is found by position (it becomes N8's RenameHoldingAndForum after the rebase).
-/// Own LocalDB migration database (MigrationTests.Database).
+/// Own local migration test database (MigrationTests.Database).
 /// </summary>
 [Collection("App")]
 public class ForumContentMigrationTests

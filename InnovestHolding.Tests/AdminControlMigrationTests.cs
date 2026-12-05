@@ -22,7 +22,7 @@ namespace InnovestHolding.Tests;
 /// <summary>
 /// C5 AddAdminControl (Dev 1): T5.1 upgrade of a C4 database holding admin edits changes no existing value, a second run
 /// is a no-op and Down/Up round-trips; T5.2 fresh == upgraded; T5.3 registry == frozen migration rows; T5.14 the TV intro
-/// is filled only where empty; T5.13 the shared MoveAsync. Own LocalDB migration database (MigrationTests.Database).
+/// is filled only where empty; T5.13 the shared MoveAsync. Own local migration test database (MigrationTests.Database).
 /// </summary>
 [Collection("App")]
 public class AdminControlMigrationTests
