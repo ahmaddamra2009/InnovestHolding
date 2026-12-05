@@ -28,10 +28,16 @@ public class ForumLandingMigrationTests
 
     /// <summary>Admin rows of a pre-F13 database that hold the hamza spelling of the forum name, and an admin's TV package.</summary>
     private const string Fixture = $"""
-        UPDATE SiteContents SET ContentAr = N'نص المشرف عن {AddForumLanding.OldForumNameAr} 2026' WHERE SectionKey = 'forum_tagline';
+        UPDATE SiteContents SET ContentAr = N'نص المشرف عن {AddForumLanding.OldForumNameAr} 2026',
+            ContentEn = N'Admin text on the {AddForumLanding.OldForumNameEn} for Investment 2026 and the {AddForumLanding.OldForumNameEn}' WHERE SectionKey = 'forum_tagline';
+        INSERT INTO SocialLinks (Network, Url, SortOrder, IsActive, CreatedAt, Label) VALUES (N'custom', N'https://example.com/x', 90, 0, '2026-11-01T10:00:00', N'{SocialPacked}');
         INSERT INTO Faqs (QuestionAr, QuestionEn, AnswerAr, AnswerEn, SortOrder, IsActive) VALUES (N'سؤال عام عن {AddForumLanding.OldForumNameAr}', NULL, N'جواب', NULL, 50, 1);
         INSERT INTO SponsorshipPackages (Unit, TitleAr, PriceTextAr, BenefitsAr, SortOrder, IsActive, CreatedAt, UpdatedAt) VALUES ('tv', N'باقة المشرف', N'', N'', 9, 1, '2026-11-01T10:00:00', '2026-11-01T10:00:00');
         """;
+
+    /// <summary>A 100-character label (the column's limit) packed with the old English name: renamed it would be 175
+    /// characters, so the rename skips it (never a truncation error that would stop the migration).</summary>
+    private const string SocialPacked = "Innovest Arab Forum Innovest Arab Forum Innovest Arab Forum Innovest Arab Forum Innovest Arab Forum";
 
     private static async Task<AppDbContext> AtBeforeAsync()
     {
@@ -59,6 +65,13 @@ public class ForumLandingMigrationTests
         Assert.Equal($"نص المشرف عن {ForumNames.Ar} 2026", await One(db, "SELECT ContentAr AS [Value] FROM SiteContents WHERE SectionKey = 'forum_tagline'"));
         Assert.Equal(0, await Count(db, $"SELECT COUNT(*) AS [Value] FROM Faqs WHERE QuestionAr LIKE N'%{AddForumLanding.OldForumNameAr}%'"));
         Assert.True(await Count(db, $"SELECT COUNT(*) AS [Value] FROM [{AddForumLanding.LogTable}] WHERE Step = 'rename'") >= 2);
+        // The English name (Anas 2026-12-05): the long "… for Investment" form and the plain one both become the new name,
+        // logged as 'rename_en'; a cell that would overflow its column is skipped, not cut and not an error.
+        Assert.Equal($"Admin text on the {ForumNames.En} 2026 and the {ForumNames.En}",
+            await One(db, "SELECT ContentEn AS [Value] FROM SiteContents WHERE SectionKey = 'forum_tagline'"));
+        Assert.True(await Count(db, $"SELECT COUNT(*) AS [Value] FROM [{AddForumLanding.LogTable}] WHERE Step = 'rename_en'") >= 1);
+        Assert.Equal(SocialPacked, await One(db, "SELECT Label AS [Value] FROM SocialLinks WHERE SortOrder = 90"));
+        Assert.Equal(0, await Count(db, "SELECT COUNT(*) AS [Value] FROM Pages WHERE MetaTitleEn LIKE N'%Innovest Arab Forum%' OR TitleEn LIKE N'%Innovest Arab Forum%' OR IntroEn LIKE N'%Innovest Arab Forum%'"));
         // Inserted: 13 sections, the hidden / moved legacy rows, 6 forum FAQs, 3 tiers (the TV package does not count).
         Assert.Equal(AddForumLanding.SectionRows.Length, await Count(db,
             "SELECT COUNT(*) AS [Value] FROM PageSections WHERE PageKey = 'forum' AND SortOrder >= 100 AND SectionKey NOT IN ('patronage', 'editions', 'contact')"));

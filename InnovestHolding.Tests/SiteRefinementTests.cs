@@ -31,17 +31,27 @@ public class SiteRefinementTests(TestAppFactory f)
     public async Task English_titles_fit_60_characters_and_descriptions_160()
     {
         var checkedPages = 0;
+        var tooLong = new List<string>(); // every page is checked, then all offenders are reported at once
         foreach (var page in SiteRoutes.All)
         {
             var html = await PageAsync(CultureUrls.Page(page.Key, true));
             var title = Meta(html, "<title>(.*?)</title>")!;
             var description = Meta(html, "<meta name=\"description\" content=\"(.*?)\"");
-            Assert.True(title.Length <= 60, $"{page.Key}: title {title.Length} «{title}»");
-            Assert.True((description?.Length ?? 0) <= 160, $"{page.Key}: description {description?.Length} «{description}»");
+            if (title.Length > 60) tooLong.Add($"{page.Key}: title {title.Length} «{title}»");
+            if ((description?.Length ?? 0) > 160) tooLong.Add($"{page.Key}: description {description?.Length} «{description}»");
             checkedPages++;
         }
+        Assert.True(tooLong.Count == 0, string.Join(" ‖ ", tooLong));
         Assert.Equal(21, checkedPages); // + privacy (C5), + forum.editions (F10)
     }
+
+    [Theory] // F13a round 5: the brand suffix is dropped before a title passes 60 characters; the page's own words never are
+    [InlineData("Events", "Innovest Holding", "Events | Innovest Holding")]
+    [InlineData("Arab Innovation & Investment Forum Speakers", "Innovest Holding", "Arab Innovation & Investment Forum Speakers")]
+    [InlineData("1234567890123456789012345678901234567890-", "Innovest Holding", "1234567890123456789012345678901234567890- | Innovest Holding")] // exactly 60
+    [InlineData("Title", "", "Title")]
+    public void Full_title_drops_the_suffix_past_60(string title, string site, string expected) =>
+        Assert.Equal(expected, InnovestHolding.Infrastructure.Seo.SeoBuilder.FullTitle(title, site));
 
     [Fact] // a node referenced by @id (isPartOf, publisher, about, parentOrganization) is in the same page's graph
     public async Task Every_json_ld_reference_resolves_inside_the_same_graph()

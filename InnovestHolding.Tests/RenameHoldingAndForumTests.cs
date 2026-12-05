@@ -26,7 +26,9 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
     private const string OldHolding = "هولدينغ";
     private const string OldForumAr = "منتدى إنوفست العربي";
     private const string NewForumAr = RenameHoldingAndForum.ForumNameAr;
-    private const string ForumEn = "Innovest Arab Forum"; // the official English name: never rewritten
+    /// <summary>The English name at N8's time: N8 never rewrote English. Since 2026-12-05 it is an OLD name (AddForumLanding
+    /// renames it to ForumNames.En), so the rendered-page checks below use ForumNames.En.</summary>
+    private const string ForumEn = AddForumLanding.OldForumNameEn;
 
     /// <summary>Tables the migration must never write (lead/visitor data, accounts, slug history).</summary>
     private static readonly string[] Untouchable =
@@ -390,8 +392,8 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
     [InlineData("/forum", ForumNames.Ar)] // Anas 2026-12-05 (AddForumLanding): the official spelling has no hamza
     [InlineData("/forum/events", ForumNames.Ar)]
     [InlineData("/en", "Innovest Holding")]
-    [InlineData("/en/forum", ForumEn)]
-    [InlineData("/en/forum/events", ForumEn)]
+    [InlineData("/en/forum", ForumNames.En)]
+    [InlineData("/en/forum/events", ForumNames.En)]
     public async Task Rendered_pages_show_the_new_names(string path, string expected)
     {
         var response = await f.NewClient().GetAsync(path);
@@ -403,7 +405,7 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
 
     [Theory] // Anas 2026-10-23: the home forum card carries the official name (title and the components line); spelling 2026-12-05
     [InlineData("/", ForumNames.Ar)]
-    [InlineData("/en", ForumEn)]
+    [InlineData("/en", ForumNames.En)]
     public async Task Home_forum_card_shows_the_official_name(string path, string name)
     {
         var html = Decode(await f.NewClient().GetStringAsync(path)).Replace("\n", " ");
@@ -412,10 +414,12 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
     }
 
     /// <summary>Old forum names: «منتدى إنوفست» on its own or with «العربي» (any use), "Innovest Forum" (not followed by
-    /// " Arab"), the 2026-10-23 hamza spelling of the long name (Anas 2026-12-05: the official one has none), the generic
+    /// " Arab"), the English name until 2026-12-05 "Innovest Arab Forum" (any case), the 2026-10-23 hamza spelling of the
+    /// long name (Anas 2026-12-05: the official one has none), the generic
     /// «المنتدى العربي», and the old company word.</summary>
     private static readonly Regex OldNames = new(
-        "هولدينغ|منتدى إنوفست|Innovest Forum(?! Arab)|INNOVEST FORUM|" + AddForumLanding.OldForumNameAr + "|المنتدى العربي", RegexOptions.CultureInvariant);
+        "هولدينغ|منتدى إنوفست|Innovest Forum(?! Arab)|INNOVEST FORUM|(?i:Innovest Arab Forum)|" + AddForumLanding.OldForumNameAr + "|المنتدى العربي",
+        RegexOptions.CultureInvariant);
 
     internal static void AssertNoOldName(string path, string text)
     {
@@ -429,9 +433,9 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
     public void Old_name_check_catches_old_names_and_passes_the_official_ones()
     {
         foreach (var old in new[] { "منتدى إنوفست", "منتدى إنوفست العربي", "Innovest Forum", "the Innovest Forum 2025", "INNOVEST FORUM",
-                     "إنوفست هولدينغ", AddForumLanding.OldForumNameAr })
+                     "إنوفست هولدينغ", AddForumLanding.OldForumNameAr, "the Innovest Arab Forum 2025", "INNOVEST ARAB FORUM" })
             Assert.ThrowsAny<Xunit.Sdk.XunitException>(() => AssertNoOldName("x", "<p>" + old + "</p>"));
-        AssertNoOldName("x", "<p>" + ForumNames.Ar + " 2025 — Innovest Arab Forum 2025 — INNOVEST ARAB FORUM — إنوفست القابضة</p>");
+        AssertNoOldName("x", "<p>" + ForumNames.Ar + " 2025 — " + ForumNames.En + " 2025 — ARAB INNOVATION & INVESTMENT FORUM — إنوفست القابضة</p>");
     }
 
     [Fact] // SEO-N8: every sitemap URL (ar + en) carries no old name

@@ -222,7 +222,7 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
 .fl-tier--silver .fl-dot { background: var(--forum-primary-deep); }
 /* An untoned tier keeps the red top bar wherever it stands (the generic card grid alternates red/gold). A toned tier is
    EXCLUDED here rather than out-ranked: this rule is (0,4,0) and would beat the tone rules below (QA-F13a-2). */
-.fl-card-grid > .fl-tier:nth-child(even):not(.fl-tier--strategic) { border-block-start-color: var(--forum-primary); }
+.fl-card-grid > .fl-tier:nth-child(even):not(.fl-tier--strategic, .fl-tier--gold) { border-block-start-color: var(--forum-primary); }
 /* Gold tone (fix round 3, QA N1): the UX-SPEC card modifier "--gold" (6px gold top) plus a gold dot, so «ذهبي» is visibly
    different from «عادي» (red top, red dot) in any position; the strategic card keeps the full gold frame and cream gradient. */
 .fl-card-grid > .fl-tier.fl-tier--gold { border-block-start-color: var(--forum-gold); }

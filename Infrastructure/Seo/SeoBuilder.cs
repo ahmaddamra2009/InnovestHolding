@@ -47,7 +47,7 @@ public static class SeoBuilder
 
         var metaTitle = row is null ? "" : v.P(row.MetaTitleAr, row.MetaTitleEn).Value;
         var title = string.IsNullOrWhiteSpace(metaTitle) ? v.Title(page.Key).Value : metaTitle;
-        var fullTitle = string.IsNullOrWhiteSpace(title) ? siteName : $"{title} | {siteName}";
+        var fullTitle = string.IsNullOrWhiteSpace(title) ? siteName : FullTitle(title, siteName);
 
         var description = row is null ? "" : v.P(row.MetaDescriptionAr, row.MetaDescriptionEn).Value;
         if (string.IsNullOrWhiteSpace(description) && row is not null)
@@ -121,7 +121,7 @@ public static class SeoBuilder
         var english = v.English;
         var siteName = v.Content.Text("site_name").Value;
         var name = string.IsNullOrWhiteSpace(metaTitle) ? title.Value : metaTitle.Trim();
-        var fullTitle = $"{name} | {siteName}";
+        var fullTitle = FullTitle(name, siteName);
         var robots = indexable ? SeoPolicy.DecideDetail(english, englishAvailable) : RobotsDecision.NoIndexFollow;
         var paired = indexable && englishAvailable;
 
@@ -261,6 +261,16 @@ public static class SeoBuilder
     public static void Set(Dictionary<string, object> d, string key, object? value) => Put(d, key, value);
 
     /// <summary>At most 155 characters, cut at a word boundary, no ellipsis.</summary>
+    /// <summary>Search results cut a title after about 60 characters.</summary>
+    public const int MaxTitle = 60;
+
+    /// <summary>
+    /// "{title} | {site name}", or the title alone when the suffix would push it past <see cref="MaxTitle"/> (F13a round 5:
+    /// the forum's English name is long; the brand suffix goes first, never words of the page's own title).
+    /// </summary>
+    public static string FullTitle(string title, string siteName) =>
+        string.IsNullOrWhiteSpace(siteName) || title.Length + 3 + siteName.Length > MaxTitle ? title : $"{title} | {siteName}";
+
     public static string Shorten(string text, int max = 155)
     {
         text = text.Replace("\r", " ").Replace("\n", " ").Trim();

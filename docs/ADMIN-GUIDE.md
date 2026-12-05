@@ -28,7 +28,7 @@ This guide describes the site up to branch `feature/10-forum-content` (the new n
 - **الروابط:** روابط التواصل الاجتماعي ورابط الجهة المطوّرة يجب أن تبدأ بـ `https://`. روابط القائمة والخدمات
   والأخبار تقبل `#قسم` أو `/مسار` أو `https://…`، وتُرفض `javascript:` وما شابهه. اتركوا الحقل فارغاً إن لم يوجد رابط.
 - لا تكتبوا كلمات مرور أو بيانات سرية في أي حقل: كل ما يُكتب في المحتوى يظهر للعامة.
-- **الأسماء الجديدة:** الاسم العربي للشركة صار **«إنوفست القابضة»** (بدل «إنوفست هولدينغ»)، واسم المنتدى **«منتدى الابتكار والاستثمار العربي»** (بلا همزة، كما في صفحة المنتدى الجديدة) / **"Innovest Arab Forum"**
+- **الأسماء الجديدة:** الاسم العربي للشركة صار **«إنوفست القابضة»** (بدل «إنوفست هولدينغ»)، واسم المنتدى **«منتدى الابتكار والاستثمار العربي»** (بلا همزة، كما في صفحة المنتدى الجديدة) / **"Arab Innovation & Investment Forum"** (بالإنجليزية منذ 5 ديسمبر 2026، بدل "Innovest Arab Forum")
   (بدل «منتدى إنوفست العربي»؛ الاسم الإنجليزي لم يتغير). الاسم الإنجليزي للشركة "Innovest Holding" لم يتغير. استبدل الترحيل `RenameHoldingAndForum` الاسمين القديمين
   في نصوص الموقع المحفوظة (الصفحات والنصوص العامة والأخبار والفعاليات والشركاء والأسئلة الشائعة وغيرها)، بما فيها ما عدّلتموه يدوياً إن احتوى العبارة القديمة نفسها. لا يغيّر الروابط
   ولا النطاق ولا الطلبات المستلمة. **نص تكتبونه بعد ذلك بالاسم القديم لا يُصحَّح تلقائياً**: استعملوا الأسماء الجديدة.
@@ -632,7 +632,7 @@ which language you are typing.
   links accept `#section`, `/path` or `https://…`; `javascript:` and similar are refused. Leave the field empty when
   there is no link.
 - Never type passwords or secrets into any field: whatever is entered as content is public.
-- **The new names:** the company's Arabic name is now **«إنوفست القابضة»** (instead of «إنوفست هولدينغ»), and the forum is **«منتدى الابتكار والاستثمار العربي»** (without the hamza, as on the new forum page) / **"Innovest Arab Forum"**
+- **The new names:** the company's Arabic name is now **«إنوفست القابضة»** (instead of «إنوفست هولدينغ»), and the forum is **«منتدى الابتكار والاستثمار العربي»** (without the hamza, as on the new forum page) / **"Arab Innovation & Investment Forum"** (English, since 5 December 2026, replacing "Innovest Arab Forum")
   (instead of «منتدى إنوفست العربي»; the English name did not change). The English company name "Innovest Holding" did not change. The migration `RenameHoldingAndForum` replaced the two old names
   in the saved site texts (pages, general texts, news, events, partners, FAQ and so on), including text you edited by hand when it contained the same old phrase. It does not touch links,
   the domain or the requests already received. **Text you type afterwards with an old name is not corrected automatically:** use the new names.

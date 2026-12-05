@@ -145,8 +145,12 @@ public class ForumPolishTests(TestAppFactory f)
         // Anas 2026-12-05 (AddForumLanding): the official Arabic spelling has no hamza; the landing writes its own meta title.
         Assert.Contains(AddForumLanding.ForumNameAr, home);
         Assert.DoesNotContain(AddForumLanding.OldForumNameAr, home);
-        Assert.Contains(AddForumContent.ForumFullNameEn, await f.NewClient().GetStringAsync("/en"));
-        Assert.Contains("<title>" + System.Net.WebUtility.HtmlEncode(AddForumLanding.PageTexts.Single(p => p.Column == "MetaTitleEn").Value) + " | ",
+        // English (Anas 2026-12-05): AddForumContent's frozen name is renamed by AddForumLanding; only the new one shows.
+        var en = System.Net.WebUtility.HtmlDecode(await f.NewClient().GetStringAsync("/en"));
+        Assert.Contains(ForumNames.En, en);
+        Assert.DoesNotContain(AddForumContent.ForumFullNameEn, en);
+        // The landing's own meta title; the " | site" suffix is left out when it would pass 60 characters (SeoBuilder.FullTitle).
+        Assert.Contains("<title>" + System.Net.WebUtility.HtmlEncode(AddForumLanding.PageTexts.Single(p => p.Column == "MetaTitleEn").Value) + "</title>",
             await f.NewClient().GetStringAsync("/en/forum"));
     }
 

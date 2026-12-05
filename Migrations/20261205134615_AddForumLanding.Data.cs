@@ -8,10 +8,11 @@ namespace InnovestHolding.Migrations
     /// The data steps of AddForumLanding (F13a). Every literal is FROZEN here: the Arabic from the INNOVEST 2027 landing
     /// (`.claude/work/f13-forum-landing/source`), the English from Layla's UX-SPEC §7 with Khaled's corrections (the `{…}`
     /// highlight, Western digits) and the forum's names as decided by Anas on 2026-12-05: «منتدى الابتكار والاستثمار العربي»
-    /// (no hamza) / "Innovest Arab Forum".
+    /// (no hamza) / "Arab Innovation &amp; Investment Forum" (the English name, also Anas 2026-12-05, replacing "Innovest Arab Forum").
     ///
-    /// Up, in order: (1) the forum's Arabic name loses its hamza everywhere N8 renamed (plus ForumEditions, created later),
-    /// each changed cell logged; (2) the landing's content keys, lists, forum FAQ and sponsorship tiers, each INSERTed only
+    /// Up, in order: (1) the forum's Arabic name loses its hamza, and the old English name "Innovest Arab Forum" becomes the
+    /// new one, everywhere N8 renamed (plus ForumEditions, created later), each changed cell logged (steps 'rename' and
+    /// 'rename_en'); (2) the landing's content keys, lists, forum FAQ and sponsorship tiers, each INSERTed only
     /// where missing; (3) the landing's sections, the legacy sections hidden or moved (logged); (4) the forum page's intro
     /// and meta overwritten (logged). Lead tables are never touched.
     /// Down reverses it: rows Up inserted are deleted only while they still equal what Up wrote, logged values are restored
@@ -30,7 +31,27 @@ namespace InnovestHolding.Migrations
         public const string OldForumNameAr = "منتدى الإبتكار والإستثمار العربي";
 
         public const string ForumNameAr = "منتدى الابتكار والاستثمار العربي";
-        public const string ForumNameEn = "Innovest Arab Forum";
+        public const string ForumNameEn = "Arab Innovation & Investment Forum";
+
+        /// <summary>The English name until 2026-12-05 (frozen; never rewritten by N8).</summary>
+        public const string OldForumNameEn = "Innovest Arab Forum";
+
+        /// <summary>
+        /// The English rename, applied in this order (longest phrase first, so the short one never consumes part of a long
+        /// one). The two long forms carried the "for (Innovation &amp;) Investment" that is now inside the name itself.
+        /// </summary>
+        public static readonly (string Find, string Replace)[] EnglishPairs =
+        [
+            // Two seeded meta descriptions that the longer name would push past 160 characters (SiteRefinementTests),
+            // shortened in the same step: the ecosystem page (RefineSiteStructure) and forum.editions (AddForumContent).
+            (OldForumNameEn + ", the Arab Angel Investors Network and the TV Program, with services for startups",
+                ForumNameEn + ", the Arab Angel Investors Network and the TV Program, serving startups"),
+            ("Explore past editions of the " + OldForumNameEn + " since 2023: entrepreneurship and investment conferences",
+                "Explore past editions of the " + ForumNameEn + " since 2023: entrepreneurship conferences"),
+            (OldForumNameEn + " for Innovation & Investment", ForumNameEn),
+            (OldForumNameEn + " for Investment", ForumNameEn),
+            (OldForumNameEn, ForumNameEn),
+        ];
 
         /// <summary>The columns renamed: N8's list (frozen there) + ForumEditions (created after N8 by AddForumContent).</summary>
         public static readonly (string Table, string[] Columns)[] RenameTargets =
@@ -355,6 +376,18 @@ namespace InnovestHolding.Migrations
 
         private static string Renamed(string column) => $"REPLACE([{column}] {Bin}, {L(OldForumNameAr)}, {L(ForumNameAr)})";
 
+        /// <summary>
+        /// The English name is 15 characters longer. A cell whose renamed text would not fit its column (only possible for
+        /// an admin text packed with the old name up to a bounded column's limit) is skipped and keeps the old name, rather
+        /// than failing the whole migration on production; the admin can shorten it by hand.
+        /// </summary>
+        private static string RenameGuardEn(string table, string column) =>
+            RenameGuard(table, column).Replace(L("%" + OldForumNameAr + "%"), L("%" + OldForumNameEn + "%")) +
+            $" AND (COL_LENGTH(N'{table}', N'{column}') = -1 OR LEN({RenamedEn(column)}) <= COL_LENGTH(N'{table}', N'{column}') / 2)";
+
+        private static string RenamedEn(string column) =>
+            EnglishPairs.Aggregate($"[{column}] {Bin}", (inner, p) => $"REPLACE({inner}, {L(p.Find)}, {L(p.Replace)})");
+
         private static string ItemValues(Item[] rows) => string.Join(",\n", rows.Select((r, i) =>
             $"({L(r.TextAr)}, {L(r.TextEn)}, {T(r.DescriptionAr, "nvarchar(3370)")}, {T(r.DescriptionEn, "nvarchar(3370)")}, " +
             $"{T(r.KickerAr, "nvarchar(200)")}, {T(r.KickerEn, "nvarchar(200)")}, {T(r.TagAr, "nvarchar(100)")}, {T(r.TagEn, "nvarchar(100)")}, " +
@@ -383,6 +416,17 @@ namespace InnovestHolding.Migrations
                     sql.Add($"INSERT INTO [{LogTable}] ([Step], [TableName], [ColumnName], [RowId], [OldValue], [NewValue]) " +
                             $"SELECT 'rename', '{table}', '{column}', [Id], [{column}], {Renamed(column)} FROM [{table}] WHERE {where};");
                     sql.Add($"UPDATE [{table}] SET [{column}] = {Renamed(column)} WHERE {where};");
+                }
+
+            // 1b. The English name (Anas, 2026-12-05): "Innovest Arab Forum" → "Arab Innovation & Investment Forum", logged
+            //     separately (a cell can hold both names; Down undoes 'rename_en' first, then 'rename').
+            foreach (var (table, columns) in RenameTargets)
+                foreach (var column in columns)
+                {
+                    var where = RenameGuardEn(table, column);
+                    sql.Add($"INSERT INTO [{LogTable}] ([Step], [TableName], [ColumnName], [RowId], [OldValue], [NewValue]) " +
+                            $"SELECT 'rename_en', '{table}', '{column}', [Id], [{column}], {RenamedEn(column)} FROM [{table}] WHERE {where};");
+                    sql.Add($"UPDATE [{table}] SET [{column}] = {RenamedEn(column)} WHERE {where};");
                 }
 
             // 2. Content keys, each only when missing.
@@ -506,11 +550,13 @@ namespace InnovestHolding.Migrations
             sql.Add($"UPDATE x SET x.UpdatedAt = CAST(l.[OldValue] AS datetime2) FROM Pages x JOIN [{LogTable}] l " +
                     $"ON l.[Step] = 'page' AND l.[ColumnName] = 'UpdatedAt' AND l.[RowId] = x.Id WHERE {allBack};");
 
-            // 5. The rename back (the hamza spelling), only where the cell still holds Up's result.
+            // 5. The renames back, only where the cell still holds Up's result: the English one first (it ran second), then
+            //    the Arabic one (the hamza spelling).
+            foreach (var step in new[] { "rename_en", "rename" })
             foreach (var (table, columns) in RenameTargets)
                 foreach (var column in columns)
                     sql.Add($"UPDATE t SET t.[{column}] = l.[OldValue] FROM [{table}] t " +
-                            $"JOIN [{LogTable}] l ON l.[Step] = 'rename' AND l.[TableName] = '{table}' AND l.[ColumnName] = '{column}' AND l.[RowId] = t.[Id] " +
+                            $"JOIN [{LogTable}] l ON l.[Step] = '{step}' AND l.[TableName] = '{table}' AND l.[ColumnName] = '{column}' AND l.[RowId] = t.[Id] " +
                             $"WHERE t.[{column}] {Bin} = l.[NewValue] {Bin};");
 
             sql.Add($"DROP TABLE [{LogTable}];");
