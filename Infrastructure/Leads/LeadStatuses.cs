@@ -60,35 +60,6 @@ public static class LeadCsv
 
     public static string Row(IEnumerable<string?> cells) => string.Join(",", cells.Select(Cell)) + "\r\n";
 
-    /// <summary>The header row's resx keys, in column order.</summary>
-    public static readonly IReadOnlyList<string> HeaderKeys =
-    [
-        MessageKeys.Admin.CsvType, MessageKeys.Admin.CsvId, MessageKeys.Admin.CsvDate, MessageKeys.Admin.CsvName,
-        MessageKeys.Admin.CsvEmail, MessageKeys.Admin.CsvPhone, MessageKeys.Admin.CsvDetails, MessageKeys.Admin.CsvStatus,
-        MessageKeys.Admin.CsvRead, MessageKeys.Admin.CsvCulture, MessageKeys.Admin.CsvNote,
-        MessageKeys.Admin.CsvReference, MessageKeys.Admin.CsvReferenceId,
-    ];
-
-    /// <summary>The header row in the language of <paramref name="text"/> (a resx lookup for the current culture).</summary>
-    public static string Header(Func<string, string> text) => Row(HeaderKeys.Select(text));
-
-    /// <summary>One lead as a CSV row; words (status, yes/no, language) come from <paramref name="text"/>.</summary>
-    public static string Row(LeadRow r, Func<string, string> text) => Row(
-    [
-        LeadInbox.Label(r.Type), r.Id.ToString(CultureInfo.InvariantCulture),
-        r.CreatedAt.ToString("yyyy-MM-dd HH:mm", CultureInfo.InvariantCulture), r.Name, r.Email, r.Phone, r.Summary,
-        text(LeadStatuses.LabelKey(r.Status)), text(r.IsRead ? MessageKeys.Admin.CsvYes : MessageKeys.Admin.CsvNo),
-        text(r.Culture == "en" ? MessageKeys.Admin.CsvEnglish : MessageKeys.Admin.CsvArabic), r.Note,
-        r.Reference, r.ReferenceId?.ToString(CultureInfo.InvariantCulture),
-    ]);
-
-    /// <summary>
-    /// Writes the BOM, the header and every row to <paramref name="body"/> as the rows arrive from the database (never
-    /// the whole file in memory: C4 review F5).
-    /// </summary>
-    public static Task WriteAsync(Stream body, IAsyncEnumerable<LeadRow> rows, Func<string, string> text, CancellationToken ct) =>
-        WriteAsync(body, HeaderKeys.Select(text), rows, r => Row(r, text), ct);
-
     /// <summary>
     /// Any admin CSV (leads, contact messages): the BOM, the header cells, then each row as it arrives from the database
     /// (streamed, never the whole file in memory). Every cell goes through <see cref="Cell"/>.

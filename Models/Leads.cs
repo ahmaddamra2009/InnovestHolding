@@ -24,25 +24,43 @@ public interface ILead
     string? AdminNote { get; set; }
 }
 
+/// <summary>
+/// F14 — what every form's admin screen reads from its table (FormInboxController): one table per form, so the screen
+/// code is shared but the rows never are. The name column differs per form (named by the screen).
+/// </summary>
+public interface IInboxEntry : ILead
+{
+    string Email { get; }
+    string? Phone { get; }
+    string Culture { get; }
+    DateTime CreatedAt { get; }
+}
+
+/// <summary>A form with a consent checkbox (every lead form except the home page's quick registration).</summary>
+public interface IConsentedEntry
+{
+    DateTime ConsentAt { get; }
+}
+
 public static class LeadLimits
 {
     /// <summary>The internal note's column length.</summary>
     public const int NoteMax = 2000;
 }
 
-/// <summary>A «Join the Network» application, as an investor or as a startup.</summary>
-public class NetworkApplication : ILead
+/// <summary>
+/// A «Join the Network» application as an INVESTOR. The startup application has its own table since F14
+/// (<see cref="StartupApplication"/>).
+/// </summary>
+public class NetworkApplication : IInboxEntry, IConsentedEntry
 {
+    /// <summary>The «Kind» values the public Join form posts (investor → this table, startup → StartupApplications).</summary>
     public const string Investor = "investor";
     public const string Startup = "startup";
 
     public int Id { get; set; }
 
-    /// <summary><see cref="Investor"/> or <see cref="Startup"/>.</summary>
-    [Required, MaxLength(10)]
-    public string Kind { get; set; } = Investor;
-
-    /// <summary>The investor's name, or the founder's.</summary>
+    /// <summary>The investor's name.</summary>
     [Required, MaxLength(200)]
     public string FullName { get; set; } = "";
 
@@ -55,7 +73,7 @@ public class NetworkApplication : ILead
     [Required, MaxLength(100)]
     public string Country { get; set; } = "";
 
-    /// <summary>The investor's organisation, or the startup's name.</summary>
+    /// <summary>The investor's organisation.</summary>
     [MaxLength(200)]
     public string? Organization { get; set; }
 
@@ -65,24 +83,12 @@ public class NetworkApplication : ILead
     [MaxLength(100)]
     public string? TicketSize { get; set; }
 
-    /// <summary>Investor: the sectors of interest, joined; startup: its sector.</summary>
+    /// <summary>The sectors of interest, joined.</summary>
     [MaxLength(500)]
     public string? Sectors { get; set; }
 
-    [MaxLength(100)]
-    public string? Stage { get; set; }
-
-    [MaxLength(100)]
-    public string? FundingSought { get; set; }
-
-    [MaxLength(500)]
-    public string? WebsiteUrl { get; set; }
-
     [MaxLength(500)]
     public string? LinkedInUrl { get; set; }
-
-    [MaxLength(1000)]
-    public string? Pitch { get; set; }
 
     [MaxLength(2000)]
     public string? Message { get; set; }
@@ -106,20 +112,20 @@ public class NetworkApplication : ILead
     public DateTime CreatedAt { get; set; }
 }
 
-/// <summary>A sponsorship enquiry for the Forum or the TV Program.</summary>
-public class SponsorshipEnquiry : ILead
+/// <summary>
+/// A sponsorship enquiry for the TV Program. The Forum enquiry has its own table since F14
+/// (<see cref="ForumSponsorshipEnquiry"/>).
+/// </summary>
+public class SponsorshipEnquiry : IInboxEntry, IConsentedEntry
 {
+    /// <summary>The «Unit» values the public sponsorship form posts (tv → this table, forum → ForumSponsorshipEnquiries).</summary>
     public const string Forum = "forum";
     public const string Tv = "tv";
 
     public int Id { get; set; }
 
-    /// <summary><see cref="Forum"/> or <see cref="Tv"/>.</summary>
-    [Required, MaxLength(10)]
-    public string Unit { get; set; } = Tv;
-
     /// <summary>
-    /// The active package of <see cref="Unit"/> chosen on the form, if any. Foreign key to SponsorshipPackages, ON DELETE
+    /// The active TV package chosen on the form, if any. Foreign key to SponsorshipPackages, ON DELETE
     /// SET NULL: deleting the package keeps the enquiry and its <see cref="PackageTitle"/> snapshot.
     /// </summary>
     public int? PackageId { get; set; }
@@ -167,7 +173,7 @@ public class SponsorshipEnquiry : ILead
 /// posted. Foreign key to InvestmentOpportunities, ON DELETE SET NULL: deleting the opportunity keeps the lead and its
 /// <see cref="OpportunityTitle"/> snapshot.
 /// </summary>
-public class OpportunityInterest : ILead
+public class OpportunityInterest : IInboxEntry, IConsentedEntry
 {
     public int Id { get; set; }
 

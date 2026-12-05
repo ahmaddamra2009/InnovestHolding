@@ -213,13 +213,11 @@ public static partial class MessageKeys
         public const string LeadStatusContacted = "Admin_LeadStatusContacted";
         public const string LeadStatusClosed = "Admin_LeadStatusClosed";
         // The lead CSV export: column headers and cell words (current culture; the admin is Arabic today).
-        public const string CsvType = "Admin_CsvType";
         public const string CsvId = "Admin_CsvId";
         public const string CsvDate = "Admin_CsvDate";
         public const string CsvName = "Admin_CsvName";
         public const string CsvEmail = "Admin_CsvEmail";
         public const string CsvPhone = "Admin_CsvPhone";
-        public const string CsvDetails = "Admin_CsvDetails";
         public const string CsvStatus = "Admin_CsvStatus";
         public const string CsvRead = "Admin_CsvRead";
         public const string CsvCulture = "Admin_CsvCulture";
@@ -230,8 +228,6 @@ public static partial class MessageKeys
         public const string CsvEnglish = "Admin_CsvEnglish";
         public const string CsvSubject = "Admin_CsvSubject";
         public const string CsvMessage = "Admin_CsvMessage";
-        public const string CsvReference = "Admin_CsvReference";
-        public const string CsvReferenceId = "Admin_CsvReferenceId";
         // F13b — the forum register forms' own CSV columns.
         public const string CsvOrganization = "Admin_CsvOrganization";
         public const string CsvJobTitle = "Admin_CsvJobTitle";
@@ -253,6 +249,20 @@ public static partial class MessageKeys
         public const string CsvUtmCampaign = "Admin_CsvUtmCampaign";
         public const string CsvUtmTerm = "Admin_CsvUtmTerm";
         public const string CsvUtmContent = "Admin_CsvUtmContent";
+        // F14 — the older forms' own CSV columns (each form's screen exports only its own table).
+        public const string CsvInterest = "Admin_CsvInterest";
+        public const string CsvEvent = "Admin_CsvEvent";
+        public const string CsvEventId = "Admin_CsvEventId";
+        public const string CsvInvestorType = "Admin_CsvInvestorType";
+        public const string CsvTicketSize = "Admin_CsvTicketSize";
+        public const string CsvSectors = "Admin_CsvSectors";
+        public const string CsvLinkedIn = "Admin_CsvLinkedIn";
+        public const string CsvFundingSought = "Admin_CsvFundingSought";
+        public const string CsvCompany = "Admin_CsvCompany";
+        public const string CsvPackage = "Admin_CsvPackage";
+        public const string CsvPackageId = "Admin_CsvPackageId";
+        public const string CsvOpportunity = "Admin_CsvOpportunity";
+        public const string CsvOpportunityId = "Admin_CsvOpportunityId";
         public const string OptionAdded = "Admin_OptionAdded";
         public const string OptionUpdated = "Admin_OptionUpdated";
         public const string OptionDeleted = "Admin_OptionDeleted";

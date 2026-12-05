@@ -336,3 +336,6 @@ select.form-control { cursor: pointer; }
 .lead-table td.cell-phone { white-space: nowrap; overflow-wrap: normal; min-width: 0; }
 .lead-table td.cell-phone bdi { direction: ltr; unicode-bidi: isolate; }
 .lead-table td.actions { flex-wrap: wrap; }
+/* F14 QA L-1: the per-form lists carry a phone column (nine columns). At 1280 the TV list was 30 px wider than its card:
+   narrower side padding on lead tables only; the email still wraps anywhere, the phone stays on one line. */
+@media (min-width: 577px) { .lead-table th, .lead-table td { padding-inline: 10px; } }

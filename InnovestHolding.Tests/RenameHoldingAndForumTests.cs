@@ -69,22 +69,23 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
     private static async Task SeedLeadsAsync(AppDbContext db)
     {
         var t = new DateTime(2026, 10, 1, 10, 0, 0, DateTimeKind.Utc);
-        db.Registrations.Add(new Registration
-        {
-            FullName = "زائر تجريبي", Email = "visitor@example.com", Phone = "0100000000", Interest = "منتدى إنوفست العربي",
-            Kind = Registration.Quick, EventTitle = "فعالية منتدى إنوفست العربي — إنوفست هولدينغ", Culture = "ar", CreatedAt = t,
-            AdminNote = "Innovest Arab Forum lead",
-        });
         db.ContactMessages.Add(new ContactMessage
             { FullName = "Test Visitor", Email = "visitor@example.com", Subject = "إنوفست هولدينغ", Message = "About the Innovest Arab Forum", CreatedAt = t });
-        db.NetworkApplications.Add(new NetworkApplication
-            { FullName = "مستثمر تجريبي", Email = "investor@example.com", Country = "EG", Message = "منتدى إنوفست العربي — هولدينغ", ConsentAt = t, CreatedAt = t });
-        db.SponsorshipEnquiries.Add(new SponsorshipEnquiry
-            { PackageTitle = "راعي منتدى إنوفست العربي", CompanyName = "شركة هولدينغ", ContactName = "Test", Email = "s@example.com", ConsentAt = t, CreatedAt = t });
         db.OpportunityInterests.Add(new OpportunityInterest
             { OpportunityTitle = "Innovest Arab Forum opportunity", FullName = "Test", Email = "o@example.com", Message = "إنوفست هولدينغ", ConsentAt = t, CreatedAt = t });
         db.Users.Add(new AppUser { Username = "هولدينغ-admin", PasswordHash = "x" });
         await db.SaveChangesAsync();
+        // F14: the C5 schema of the three shared lead tables (Kind / Unit, EventTitle) is no longer the model's: raw SQL,
+        // the same values the entities wrote before.
+        await db.Database.ExecuteSqlRawAsync("""
+            INSERT INTO Registrations (FullName, Email, Phone, Interest, Kind, EventTitle, Culture, IsRead, Status, AdminNote, CreatedAt)
+                VALUES (N'زائر تجريبي', N'visitor@example.com', N'0100000000', N'منتدى إنوفست العربي', 'quick',
+                        N'فعالية منتدى إنوفست العربي — إنوفست هولدينغ', N'ar', 0, 0, N'Innovest Arab Forum lead', '2026-10-01T10:00:00');
+            INSERT INTO NetworkApplications (Kind, FullName, Email, Country, Message, ConsentAt, Culture, IsRead, Status, CreatedAt)
+                VALUES ('investor', N'مستثمر تجريبي', N'investor@example.com', N'EG', N'منتدى إنوفست العربي — هولدينغ', '2026-10-01T10:00:00', N'ar', 0, 0, '2026-10-01T10:00:00');
+            INSERT INTO SponsorshipEnquiries (Unit, PackageTitle, CompanyName, ContactName, Email, ConsentAt, Culture, IsRead, Status, CreatedAt)
+                VALUES ('tv', N'راعي منتدى إنوفست العربي', N'شركة هولدينغ', N'Test', N's@example.com', '2026-10-01T10:00:00', N'ar', 0, 0, '2026-10-01T10:00:00');
+            """);
     }
 
     private static async Task<AppDbContext> AtC5WithDataAsync()

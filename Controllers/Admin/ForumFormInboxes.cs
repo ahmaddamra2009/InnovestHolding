@@ -8,7 +8,7 @@ using FF = InnovestHolding.Infrastructure.Localization.MessageKeys.ForumForms;
 namespace InnovestHolding.Controllers.Admin;
 
 // F13b — the four forum register forms' own admin screens (/Admin/ForumAttend, /Admin/ForumExhibit, /Admin/ForumPartner,
-// /Admin/ForumStartup). Each reads ONLY its own table (FormInboxController.Set). Titles: Infrastructure/Leads/ForumInboxes.
+// /Admin/ForumStartup). Each reads ONLY its own table (FormInboxController.Set). Titles: Infrastructure/Leads/FormInboxes.
 // Field labels are the public form's own resx labels (the admin runs in Arabic), so the two never drift; the detail
 // fields and the CSV columns follow the form's field order.
 

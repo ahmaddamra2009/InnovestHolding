@@ -2,7 +2,7 @@
 @using InnovestHolding.Infrastructure.Leads
 @using InnovestHolding.Models
 @{
-    // F13b — one submission of ONE form (its own table): /Admin/{Controller}/Details/{id}.
+    // F13b/F14 — one submission of ONE form (its own table): /Admin/{Controller}/Details/{id}.
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
     ViewData["Title"] = Model.Title;
     var baseUrl = "/Admin/" + Model.Controller;
@@ -45,7 +45,10 @@
         <dt>النموذج</dt><dd>@Model.Title</dd>
         <dt>تاريخ الإرسال</dt><dd>@TimeDisplay.Utc(Model.CreatedAt)</dd>
         <dt>لغة الصفحة</dt><dd>@(Model.Culture == "en" ? "English" : "العربية")</dd>
-        <dt>الموافقة على التواصل</dt><dd>@TimeDisplay.Utc(Model.ConsentAt)</dd>
+        @if (Model.HasConsent && Model.ConsentAt is { } consent)
+        {
+            <dt>الموافقة على التواصل</dt><dd>@TimeDisplay.Utc(consent)</dd>
+        }
         @foreach (var field in Model.Fields)
         {
             <dt>@field.Label</dt>

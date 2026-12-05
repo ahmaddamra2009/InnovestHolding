@@ -3,13 +3,9 @@
     var current = ViewContext.RouteData.Values["controller"]?.ToString();
     // Unread leads and messages: one query per admin page (the badges of the inbox links), shared with the controller.
     var unread = await InnovestHolding.Infrastructure.Leads.LeadInbox.UnreadForRequestAsync(Context, AdminDb);
-    // Keyed by controller + action, so each form's own link carries the unread count of that form only (no total: F13b).
+    // Keyed by controller: each form's own screen carries the unread count of that form only (no total: F13b/F14).
     var badges = new Dictionary<string, int> { ["Messages"] = unread.Messages };
-    foreach (var (key, _) in InnovestHolding.Infrastructure.Leads.LeadInbox.Types) badges["Leads?type=" + key] = unread.Of(key);
-    foreach (var (controller, _) in InnovestHolding.Infrastructure.Leads.ForumInboxes.All) badges[controller] = unread.OfForum(controller);
-    // The form whose inbox is open, as the Leads views set it from the controller's validated filter (the list's own
-    // type, or on a lead's detail screen the list it was opened from).
-    var leadType = ViewData["LeadType"] as string;
+    foreach (var form in InnovestHolding.Infrastructure.Leads.FormInboxes.All) badges[form.Controller] = unread.Of(form.Controller);
     const string FormIcon = "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/><line x1=\"8\" y1=\"13\" x2=\"16\" y2=\"13\"/><line x1=\"8\" y1=\"17\" x2=\"13\" y2=\"17\"/>";
     // The sidebar: groups of admin screens. Every link is under /Admin/… (the root default route serves only the
     // public site and the login page).
@@ -58,21 +54,20 @@
             ("SponsorshipPackages", "", "باقات الرعاية", "<polygon points=\"12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2\"/>"),
         ]),
         ("الأخبار", [("News", "", "الأخبار", "<path d=\"M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z\"/><polyline points=\"14 2 14 8 20 8\"/>")]),
-        // One link per public form (its own inbox, its own unread badge), then contact messages. No all-forms list (F13b:
-        // Anas, every form its own screen, nothing shared).
-        ("الوارد",
+        // One link per public form (its own screen and table, its own unread badge), then contact messages. No all-forms
+        // list (F13b/F14: Anas, every form its own table and screen, nothing shared).
+        (InnovestHolding.Infrastructure.Leads.FormInboxes.LeadsGroupTitle,
         [
-            .. InnovestHolding.Infrastructure.Leads.LeadInbox.Types.Select(t => ("Leads", "?type=" + t.Key, t.Label, FormIcon)),
+            .. InnovestHolding.Infrastructure.Leads.FormInboxes.Leads.Select(i => (i.Controller, "", i.Title, FormIcon)),
             ("Messages", "", "رسائل التواصل", "<path d=\"M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z\"/>"),
         ]),
         // F13b — the forum landing's four register forms, each its own screen and badge.
-        (InnovestHolding.Infrastructure.Leads.ForumInboxes.GroupTitle,
+        (InnovestHolding.Infrastructure.Leads.FormInboxes.ForumGroupTitle,
         [
-            .. InnovestHolding.Infrastructure.Leads.ForumInboxes.All.Select(i => (i.Controller, "", i.Title, FormIcon)),
+            .. InnovestHolding.Infrastructure.Leads.FormInboxes.Forum.Select(i => (i.Controller, "", i.Title, FormIcon)),
         ]),
     ];
-    // The link of the current screen (an anchor shortcut into another screen, e.g. "Edit#group-forum", never is). The
-    // inbox links of the Leads screen differ by form: "?type=x" is current for that form.
+    // The link of the current screen (an anchor shortcut into another screen, e.g. "Edit#group-forum", never is).
     bool IsCurrent(string controller, string action)
     {
         if (action.Contains('#') || !string.Equals(controller, current, StringComparison.OrdinalIgnoreCase)) return false;
@@ -83,8 +78,7 @@
             var q = action.IndexOf("?group=", StringComparison.Ordinal);
             return q >= 0 ? group == action[(q + 7)..] : group.Length == 0;
         }
-        if (controller != "Leads") return true;
-        return action == "?type=" + leadType;
+        return true;
     }
 }
 <!DOCTYPE html>

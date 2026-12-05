@@ -59,7 +59,8 @@ public class LeadReferenceTests(TestAppFactory f)
     }
 
     private Task<int> Leads(string email) => f.DbAsync(async db =>
-        await db.OpportunityInterests.CountAsync(x => x.Email == email) + await db.SponsorshipEnquiries.CountAsync(x => x.Email == email));
+        await db.OpportunityInterests.CountAsync(x => x.Email == email) + await db.SponsorshipEnquiries.CountAsync(x => x.Email == email)
+        + await db.ForumSponsorshipEnquiries.CountAsync(x => x.Email == email));
 
     [Fact] // a published, open opportunity and an active package of the posted unit are stored with their Arabic title snapshots
     public async Task Valid_opportunity_and_package_ids_are_stored_with_their_snapshots()
@@ -78,7 +79,8 @@ public class LeadReferenceTests(TestAppFactory f)
             var interest = await f.DbAsync(db => db.OpportunityInterests.AsNoTracking().SingleAsync(x => x.Email == email));
             Assert.Equal((opp, oppTitle), (interest.OpportunityId, interest.OpportunityTitle)); // Arabic snapshot, even from /en
             var enquiry = await f.DbAsync(db => db.SponsorshipEnquiries.AsNoTracking().SingleAsync(x => x.Email == email));
-            Assert.Equal((pkg, pkgTitle, "tv"), (enquiry.PackageId, enquiry.PackageTitle, enquiry.Unit));
+            Assert.Equal((pkg, pkgTitle), (enquiry.PackageId, enquiry.PackageTitle));   // unit tv → the TV table (F14)
+            Assert.Equal(0, await f.DbAsync(db => db.ForumSponsorshipEnquiries.CountAsync(x => x.Email == email)));
         }
         finally
         {
@@ -106,6 +108,7 @@ public class LeadReferenceTests(TestAppFactory f)
             Assert.Equal(0, await Leads(email));
             Assert.Equal(HttpStatusCode.OK, (await c.PostAsync("/forms/sponsorship", Form(t, [.. Base(email), ("CompanyName", "Co"), ("Unit", "forum"), ("PackageId", forum.ToString())]))).StatusCode);
             Assert.Equal(1, await Leads(email));
+            Assert.Equal(forum, await f.DbAsync(db => db.ForumSponsorshipEnquiries.Where(x => x.Email == email).Select(x => x.PackageId).SingleAsync()));
         }
         finally
         {
@@ -130,16 +133,16 @@ public class LeadReferenceTests(TestAppFactory f)
         var interestId = await f.DbAsync(db => db.OpportunityInterests.Where(x => x.Email == email).Select(x => x.Id).SingleAsync());
 
         var admin = await f.SignedInClientAsync();
-        Assert.Contains($"<span class=\"lead-value\" dir=\"auto\">#{opp}</span>", await admin.GetStringAsync($"/Admin/Leads/Details/{interestId}?type=interest"));
+        Assert.Contains($"<span class=\"lead-value\" dir=\"auto\">#{opp}</span>", await admin.GetStringAsync($"/Admin/OpportunityInterests/Details/{interestId}"));
 
         Assert.Equal(1, await RemoveAsync<InvestmentOpportunity>(opp));
         Assert.Equal(1, await RemoveAsync<SponsorshipPackage>(pkg));
 
         var interest = await f.DbAsync(db => db.OpportunityInterests.AsNoTracking().SingleAsync(x => x.Email == email));
         Assert.Equal((null, oppTitle), (interest.OpportunityId, interest.OpportunityTitle));
-        var enquiry = await f.DbAsync(db => db.SponsorshipEnquiries.AsNoTracking().SingleAsync(x => x.Email == email));
+        var enquiry = await f.DbAsync(db => db.ForumSponsorshipEnquiries.AsNoTracking().SingleAsync(x => x.Email == email));
         Assert.Equal((null, pkgTitle), (enquiry.PackageId, enquiry.PackageTitle));
-        var detail = await admin.GetStringAsync($"/Admin/Leads/Details/{interestId}?type=interest");
+        var detail = await admin.GetStringAsync($"/Admin/OpportunityInterests/Details/{interestId}");
         Assert.Contains(oppTitle, detail);
         Assert.Contains("<span class=\"lead-value\" dir=\"auto\">حُذفت</span>", detail);
     }
@@ -258,10 +261,10 @@ public class LeadReferenceTests(TestAppFactory f)
             var (c, t) = await ClientAsync();
             var email = Unique("ref-csv") + "@example.com";
             Assert.Equal(HttpStatusCode.OK, (await c.PostAsync("/forms/opportunity-interest", Form(t, [.. Base(email), ("OpportunityId", opp.ToString())]))).StatusCode);
-            var csv = await (await f.SignedInClientAsync()).GetStringAsync("/Admin/Leads/Export?type=interest");
-            Assert.Contains($"\"{Msg.Ar(MessageKeys.Admin.CsvReference)}\",\"{Msg.Ar(MessageKeys.Admin.CsvReferenceId)}\"\r\n", csv);
+            var csv = await (await f.SignedInClientAsync()).GetStringAsync("/Admin/OpportunityInterests/Export");
+            Assert.Contains($"\"{Msg.Ar(MessageKeys.Admin.CsvOpportunity)}\",\"{Msg.Ar(MessageKeys.Admin.CsvOpportunityId)}\",", csv);
             var line = csv.Split("\r\n").Single(l => l.Contains(email));
-            Assert.EndsWith($"\"{title}\",\"{opp}\"", line);
+            Assert.Contains($"\"{title}\",\"{opp}\",", line);
         }
         finally
         {

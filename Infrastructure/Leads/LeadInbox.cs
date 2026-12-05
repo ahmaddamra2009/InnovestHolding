@@ -1,151 +1,94 @@
 using InnovestHolding.Data;
-using InnovestHolding.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace InnovestHolding.Infrastructure.Leads;
 
-/// <summary>One row of the admin applications inbox, whatever table it comes from.</summary>
-public sealed class LeadRow
+/// <summary>One public form's admin screen: /Admin/{Controller}, its sidebar link and its dashboard card.</summary>
+/// <param name="LegacyType">The <c>/Admin/Leads?type=…</c> key the form had before F14 (old bookmarks redirect), or null.</param>
+public sealed record FormInbox(string Controller, string Title, string? LegacyType = null);
+
+/// <summary>
+/// F14 — every public form's admin screen (Anas, 2026-12-05: every form has its own table and its own screen, nothing
+/// shared; ARCHITECTURE-F13b R1/R2). Each entry is a FormInboxController that reads only its own table. The order is the
+/// sidebar's and the dashboard's. Contact messages keep their own inbox («رسائل التواصل», MessagesController).
+/// </summary>
+public static class FormInboxes
 {
-    public string Type { get; init; } = "";
-    public int Id { get; init; }
-    public string Name { get; init; } = "";
-    public string Email { get; init; } = "";
-    public string? Phone { get; init; }
-    /// <summary>The line that tells leads apart in the list (organisation, company, event, interest…).</summary>
-    public string Summary { get; init; } = "";
-    public string Culture { get; init; } = "";
-    public bool IsRead { get; init; }
-    public LeadStatus Status { get; init; }
-    public string? Note { get; init; }
-    public DateTime CreatedAt { get; init; }
+    public const string LeadsGroupTitle = "الوارد";
+    public const string ForumGroupTitle = "تسجيلات المنتدى";
 
-    /// <summary>
-    /// The record the lead names: the opportunity of an interest, the package of a sponsorship enquiry, the event of a
-    /// Forum registration — the Arabic title SNAPSHOT taken at submission (kept after the record is deleted).
-    /// </summary>
-    public string? Reference { get; init; }
+    /// <summary>The older public forms (C4), each with its own table since F14.</summary>
+    public static readonly IReadOnlyList<FormInbox> Leads =
+    [
+        new("ForumRegistrations", "تسجيل في المنتدى", "forum"),
+        new("InvestorApplications", "انضمام — مستثمر", "investor"),
+        new("StartupApplications", "انضمام — شركة ناشئة", "startup"),
+        new("TvSponsorship", "استفسار رعاية — البرنامج التلفزيوني", "sponsorship"),
+        new("ForumSponsorship", "استفسار رعاية — المنتدى", "forum-sponsorship"),
+        new("OpportunityInterests", "اهتمام بالفرص", "interest"),
+        new("QuickRegistrations", "تسجيل سريع (الرئيسية)", "quick"),
+    ];
 
-    /// <summary>The referenced record's id; null when none was chosen or the record has since been deleted (FK SET NULL).</summary>
-    public int? ReferenceId { get; init; }
+    /// <summary>F13b — the forum landing's four register forms.</summary>
+    public static readonly IReadOnlyList<FormInbox> Forum =
+    [
+        new("ForumAttend", "تسجيل حضور المنتدى"),
+        new("ForumExhibit", "حجز أجنحة المعرض"),
+        new("ForumPartner", "طلبات الشراكة والرعاية (المنتدى)"),
+        new("ForumStartup", "طلبات مسابقة الشركات الناشئة"),
+    ];
+
+    public static readonly IReadOnlyList<FormInbox> All = [.. Leads, .. Forum];
+
+    public static string Title(string controller) => All.FirstOrDefault(i => i.Controller == controller)?.Title ?? controller;
+
+    /// <summary>The screen of a pre-F14 <c>?type=</c> key (any letter case), or null.</summary>
+    public static FormInbox? ByLegacyType(string? type) =>
+        type is null ? null : Leads.FirstOrDefault(i => string.Equals(i.LegacyType, type, StringComparison.OrdinalIgnoreCase));
 }
 
 /// <summary>Unread rows per form (one query; the admin sidebar and dashboard read it). No total across forms (F13b R2).</summary>
 public sealed class UnreadCounts
 {
-    public int Quick { get; init; }
-    public int Forum { get; init; }
-    public int Investor { get; init; }
-    public int Startup { get; init; }
-    public int Sponsorship { get; init; }
-    public int Interest { get; init; }
+    public int QuickRegistrations { get; init; }
+    public int ForumRegistrations { get; init; }
+    public int InvestorApplications { get; init; }
+    public int StartupApplications { get; init; }
+    public int TvSponsorship { get; init; }
+    public int ForumSponsorship { get; init; }
+    public int OpportunityInterests { get; init; }
     public int Messages { get; init; }
-
-    // F13b — the forum landing's four register forms (each its own table and screen; keyed by controller name).
     public int ForumAttend { get; init; }
     public int ForumExhibit { get; init; }
     public int ForumPartner { get; init; }
     public int ForumStartup { get; init; }
 
-    /// <summary>The unread count of a forum register form's screen (its controller name), 0 for anything else.</summary>
-    public int OfForum(string controller) => controller switch
+    /// <summary>The unread count of a form's screen (its controller name), 0 for anything else.</summary>
+    public int Of(string controller) => controller switch
     {
+        nameof(QuickRegistrations) => QuickRegistrations,
+        nameof(ForumRegistrations) => ForumRegistrations,
+        nameof(InvestorApplications) => InvestorApplications,
+        nameof(StartupApplications) => StartupApplications,
+        nameof(TvSponsorship) => TvSponsorship,
+        nameof(ForumSponsorship) => ForumSponsorship,
+        nameof(OpportunityInterests) => OpportunityInterests,
         nameof(ForumAttend) => ForumAttend,
         nameof(ForumExhibit) => ForumExhibit,
         nameof(ForumPartner) => ForumPartner,
         nameof(ForumStartup) => ForumStartup,
         _ => 0,
     };
-
-    public int Of(string type) => type switch
-    {
-        LeadInbox.Quick => Quick,
-        LeadInbox.Forum => Forum,
-        LeadInbox.Investor => Investor,
-        LeadInbox.Startup => Startup,
-        LeadInbox.Sponsorship => Sponsorship,
-        LeadInbox.Interest => Interest,
-        _ => 0,
-    };
 }
 
-/// <summary>
-/// The inboxes of the older public forms (registrations — quick and Forum —, Join the Network applications, sponsorship
-/// enquiries, opportunity interests): ONE form's leads at a time, filtered by read state and status, newest first. F13b
-/// (Anas, 2026-12-05: nothing shared in the admin): there is no all-forms list any more. The forum landing's four forms
-/// have their own screens (<see cref="ForumInboxes"/>). Contact messages keep their own inbox («الرسائل»).
-/// </summary>
+/// <summary>The unread counts of every form's table (sidebar badges, dashboard cards).</summary>
 public static class LeadInbox
 {
-    public const string Quick = Registration.Quick;
-    public const string Forum = Registration.Forum;
-    public const string Investor = NetworkApplication.Investor;
-    public const string Startup = NetworkApplication.Startup;
-    public const string Sponsorship = "sponsorship";
-    public const string Interest = "interest";
-
-    /// <summary>The types, in the order of the filter, with their Arabic admin labels.</summary>
-    public static readonly IReadOnlyList<(string Key, string Label)> Types =
-    [
-        (Forum, "تسجيل في المنتدى"),
-        (Investor, "انضمام — مستثمر"),
-        (Startup, "انضمام — شركة ناشئة"),
-        (Sponsorship, "استفسار رعاية"),
-        (Interest, "اهتمام بالفرص"),
-        (Quick, "تسجيل سريع (الرئيسية)"),
-    ];
-
-    public static bool IsType(string? type) => type is not null && Types.Any(t => t.Key == type);
-
-    public static string Label(string type) => Types.FirstOrDefault(t => t.Key == type).Label ?? type;
-
-    /// <summary>One form's leads as list rows (paging and counting stay in the database). Never several forms together.</summary>
-    public static IQueryable<LeadRow> Query(AppDbContext db, string type)
-    {
-        IQueryable<LeadRow> Registrations(string kind) => db.Registrations.Where(r => r.Kind == kind).Select(r => new LeadRow
-        {
-            Type = kind, Id = r.Id, Name = r.FullName, Email = r.Email,
-            Summary = r.EventTitle ?? r.Organization ?? r.Interest,
-            Phone = r.Phone, Culture = r.Culture, IsRead = r.IsRead, Status = r.Status, Note = r.AdminNote, CreatedAt = r.CreatedAt,
-            Reference = r.EventTitle, ReferenceId = r.EventId,
-        });
-        IQueryable<LeadRow> Network(string kind) => db.NetworkApplications.Where(a => a.Kind == kind).Select(a => new LeadRow
-        {
-            Type = kind, Id = a.Id, Name = a.FullName, Email = a.Email,
-            Summary = a.Organization ?? a.InvestorType ?? "",
-            Phone = a.Phone, Culture = a.Culture, IsRead = a.IsRead, Status = a.Status, Note = a.AdminNote, CreatedAt = a.CreatedAt,
-            Reference = null, ReferenceId = null,
-        });
-        IQueryable<LeadRow> Sponsorships() => db.SponsorshipEnquiries.Select(s => new LeadRow
-        {
-            Type = Sponsorship, Id = s.Id, Name = s.ContactName, Email = s.Email,
-            Summary = s.CompanyName,
-            Phone = s.Phone, Culture = s.Culture, IsRead = s.IsRead, Status = s.Status, Note = s.AdminNote, CreatedAt = s.CreatedAt,
-            Reference = s.PackageTitle, ReferenceId = s.PackageId,
-        });
-        IQueryable<LeadRow> Interests() => db.OpportunityInterests.Select(i => new LeadRow
-        {
-            Type = Interest, Id = i.Id, Name = i.FullName, Email = i.Email,
-            Summary = i.OpportunityTitle ?? "",
-            Phone = i.Phone, Culture = i.Culture, IsRead = i.IsRead, Status = i.Status, Note = i.AdminNote, CreatedAt = i.CreatedAt,
-            Reference = i.OpportunityTitle, ReferenceId = i.OpportunityId,
-        });
-
-        return type switch
-        {
-            Quick or Forum => Registrations(type),
-            Investor or Startup => Network(type),
-            Sponsorship => Sponsorships(),
-            Interest => Interests(),
-            _ => throw new ArgumentOutOfRangeException(nameof(type), type, "Not a lead form."),
-        };
-    }
-
     private static readonly object RequestKey = new();
 
     /// <summary>
     /// The unread counts once per request: the admin layout (sidebar badges) and the controller that also shows them
-    /// (inbox list, dashboard) share one query instead of running it twice (C4 review F3).
+    /// (form screen, dashboard) share one query instead of running it twice (C4 review F3).
     /// </summary>
     public static async Task<UnreadCounts> UnreadForRequestAsync(HttpContext http, AppDbContext db)
     {
@@ -155,38 +98,25 @@ public static class LeadInbox
         return counts;
     }
 
-    /// <summary>Unread rows per type in one statement; the kind values travel as parameters (the model's constants).</summary>
+    /// <summary>Unread rows per form in one statement (one table per form since F14; each read by its filtered IsRead index).</summary>
     public static Task<UnreadCounts> UnreadAsync(AppDbContext db, CancellationToken ct = default) =>
-        db.Database.SqlQueryRaw<UnreadCounts>(
+        db.Database.SqlQueryRaw<UnreadCounts>(UnreadSql).SingleAsync(ct);
+
+    /// <summary>One COUNT per form table (+ contact messages); a test checks every lead table is in it.</summary>
+    public const string UnreadSql =
             """
             SELECT
-              (SELECT COUNT(*) FROM Registrations WHERE IsRead = 0 AND Kind = {0}) AS Quick,
-              (SELECT COUNT(*) FROM Registrations WHERE IsRead = 0 AND Kind = {1}) AS Forum,
-              (SELECT COUNT(*) FROM NetworkApplications WHERE IsRead = 0 AND Kind = {2}) AS Investor,
-              (SELECT COUNT(*) FROM NetworkApplications WHERE IsRead = 0 AND Kind = {3}) AS Startup,
-              (SELECT COUNT(*) FROM SponsorshipEnquiries WHERE IsRead = 0) AS Sponsorship,
-              (SELECT COUNT(*) FROM OpportunityInterests WHERE IsRead = 0) AS Interest,
+              (SELECT COUNT(*) FROM Registrations WHERE IsRead = 0) AS QuickRegistrations,
+              (SELECT COUNT(*) FROM ForumRegistrations WHERE IsRead = 0) AS ForumRegistrations,
+              (SELECT COUNT(*) FROM NetworkApplications WHERE IsRead = 0) AS InvestorApplications,
+              (SELECT COUNT(*) FROM StartupApplications WHERE IsRead = 0) AS StartupApplications,
+              (SELECT COUNT(*) FROM SponsorshipEnquiries WHERE IsRead = 0) AS TvSponsorship,
+              (SELECT COUNT(*) FROM ForumSponsorshipEnquiries WHERE IsRead = 0) AS ForumSponsorship,
+              (SELECT COUNT(*) FROM OpportunityInterests WHERE IsRead = 0) AS OpportunityInterests,
               (SELECT COUNT(*) FROM ContactMessages WHERE IsRead = 0) AS Messages,
               (SELECT COUNT(*) FROM ForumAttendRegistrations WHERE IsRead = 0) AS ForumAttend,
               (SELECT COUNT(*) FROM ForumExhibitBookings WHERE IsRead = 0) AS ForumExhibit,
               (SELECT COUNT(*) FROM ForumPartnerRequests WHERE IsRead = 0) AS ForumPartner,
               (SELECT COUNT(*) FROM ForumStartupApplications WHERE IsRead = 0) AS ForumStartup
-            """, Quick, Forum, Investor, Startup).SingleAsync(ct);
-}
-
-/// <summary>F13b — the forum landing's four register forms' admin screens, in tab order (sidebar, dashboard).</summary>
-public static class ForumInboxes
-{
-    public const string GroupTitle = "تسجيلات المنتدى";
-
-    /// <summary>(controller name, sidebar/screen title).</summary>
-    public static readonly IReadOnlyList<(string Controller, string Title)> All =
-    [
-        ("ForumAttend", "تسجيل حضور المنتدى"),
-        ("ForumExhibit", "حجز أجنحة المعرض"),
-        ("ForumPartner", "طلبات الشراكة والرعاية (المنتدى)"),
-        ("ForumStartup", "طلبات مسابقة الشركات الناشئة"),
-    ];
-
-    public static string Title(string controller) => All.FirstOrDefault(i => i.Controller == controller).Title ?? controller;
+            """;
 }
