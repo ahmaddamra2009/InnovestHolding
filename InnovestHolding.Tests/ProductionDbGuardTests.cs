@@ -13,11 +13,12 @@ public class ProductionDbGuardTests
 {
     private const string Remote = "Server=example.invalid;Database=SecretDb;User Id=someone;Password=hunter2;Connect Timeout=5";
     private const string LocalDb = @"Server=(localdb)\InnovestLocal;Database=InnovestHolding_Local;Trusted_Connection=True";
+    private const string Loopback = "Server=127.0.0.1,14333;Database=InnovestHolding_Local;User ID=someone;Password=hunter2";
 
     private static Func<string, string?> Env(params (string Name, string Value)[] vars) =>
         name => vars.FirstOrDefault(v => v.Name == name).Value;
 
-    private const ProductionDbGuard.Decision Local = ProductionDbGuard.Decision.LocalDb, Iis = ProductionDbGuard.Decision.IisHost,
+    private const ProductionDbGuard.Decision Local = ProductionDbGuard.Decision.LocalDatabase, Iis = ProductionDbGuard.Decision.IisHost,
         Allowed = ProductionDbGuard.Decision.ExplicitlyAllowed, Refused = ProductionDbGuard.Decision.Refused;
 
     public static TheoryData<string?, (string, string)[], ProductionDbGuard.Decision, string?> Cases() => new()
@@ -36,13 +37,29 @@ public class ProductionDbGuardTests
         { Remote, [(ProductionDbGuard.AllowVariable, "true")], Refused, null },                           // only the exact "1"
         { Remote, [(ProductionDbGuard.AllowVariable, " 1")], Refused, null },
         { Remote, [(ProductionDbGuard.AllowVariable, "0")], Refused, null },
-        { "Server=(local);Database=x;Trusted_Connection=True", [], Refused, null },                       // a full SQL Server is not LocalDB
+        // SQL Server on the loopback interface (e.g. a container published on 127.0.0.1) is a local database too.
+        { Loopback, [], Local, null },
+        { "Server=tcp:localhost;Database=x", [], Local, null },
+        { "Server=[::1],1433;Database=x", [], Local, null },
+        { Loopback + ";Failover Partner=tcp:example.invalid", [], Refused, null },
+        { Loopback + ";MultiSubnetFailover=True", [], Refused, null },
+        { Loopback + ";Server=tcp:example.invalid", [], Refused, null },                                   // the last server key wins
+        // Forms that are not the exact loopback ones are refused (no IIS marker on a dev machine).
+        { "Server=(local);Database=x;Trusted_Connection=True", [], Refused, null },
+        { "Server=.;Database=x", [], Refused, null },
+        { "Server=localhost.example.invalid;Database=x", [], Refused, null },
+        { "Server=127.0.0.2;Database=x", [], Refused, null },
+        { @"Server=localhost\SQLEXPRESS;Database=x", [], Refused, null },
+        { "Server=np:localhost;Database=x", [], Refused, null },
         // A LocalDB data source with a second server SqlClient may use is not "LocalDB only".
         { LocalDb + ";Failover Partner=tcp:example.invalid", [], Refused, null },
         { LocalDb + ";MultiSubnetFailover=True", [], Refused, null },
         { LocalDb + ";Server=tcp:example.invalid", [], Refused, null },                                    // the last server key wins
         { LocalDb + ";Failover Partner=tcp:example.invalid", [("APP_POOL_ID", "pool")], Iis, "APP_POOL_ID" }, // still a host decision
         { "not a connection string", [], Refused, null },
+        // A parser failure other than ArgumentException is "not local", so the host markers still decide.
+        { "Server=localhost;Max Pool Size=evil", [], Refused, null },
+        { "Server=localhost;Network Library=dbnmpntw", [("APP_POOL_ID", "pool")], Iis, "APP_POOL_ID" },
         { null, [], Refused, null },
     };
 
@@ -61,7 +78,8 @@ public class ProductionDbGuardTests
     {
         var verdict = ProductionDbGuard.Ensure(Remote, Env(("APP_POOL_ID", "innovest-holding.com")), "configuration");
         Assert.Equal("IisHost (APP_POOL_ID)", verdict.ToString());
-        Assert.Equal("LocalDb", ProductionDbGuard.Ensure(LocalDb, Env(), "configuration").ToString());
+        Assert.Equal("LocalDatabase", ProductionDbGuard.Ensure(LocalDb, Env(), "configuration").ToString());
+        Assert.Equal("LocalDatabase", ProductionDbGuard.Ensure(Loopback, Env(), "configuration").ToString());
     }
 
     [Fact] // the markers are exactly the three IIS-only variables

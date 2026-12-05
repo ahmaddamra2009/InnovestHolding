@@ -4,11 +4,12 @@ using Microsoft.EntityFrameworkCore.Diagnostics;
 namespace InnovestHolding.Infrastructure;
 
 /// <summary>
-/// Refuses to start the app — in EVERY environment, Production included — when the database connection is not LocalDB
+/// Refuses to start the app — in EVERY environment, Production included — when the database connection is not a local
+/// development database (LocalDB, or SQL Server on the loopback interface: <see cref="LocalDbGuard.IsLocalDatabase"/>)
 /// and the process is not the production host. A developer machine that runs the site (or <c>dotnet ef</c>) with the
 /// production connection string therefore stops before any connection, any migration and any seeding.
 ///
-/// A non-LocalDB connection is accepted only when:
+/// Any other connection is accepted only when:
 /// <list type="bullet">
 /// <item>the process is hosted by IIS: any of <see cref="IisMarkers"/> is set (IIS sets <c>APP_POOL_ID</c> for every w3wp
 /// worker; the ASP.NET Core Module sets <c>ASPNETCORE_IIS_PHYSICAL_PATH</c>, and <c>ASPNETCORE_TOKEN</c> when out-of-process);
@@ -32,9 +33,10 @@ public static class ProductionDbGuard
     /// <summary>Explicit opt-in for a production host that is not IIS. Only the exact value "1" counts.</summary>
     public const string AllowVariable = "INNOVEST_ALLOW_REMOTE_DB";
 
-    public enum Decision { LocalDb, IisHost, ExplicitlyAllowed, Refused }
+    /// <summary><see cref="Decision.LocalDatabase"/>: LocalDB or loopback SQL Server (<see cref="LocalDbGuard.IsLocalDatabase"/>).</summary>
+    public enum Decision { LocalDatabase, IisHost, ExplicitlyAllowed, Refused }
 
-    /// <summary>The decision and the variable that allowed it (null for LocalDB and for a refusal). Never the connection string.</summary>
+    /// <summary>The decision and the variable that allowed it (null for a local database and for a refusal). Never the connection string.</summary>
     public sealed record Verdict(Decision Decision, string? Marker)
     {
         public override string ToString() => Marker is null ? Decision.ToString() : $"{Decision} ({Marker})";
@@ -42,7 +44,7 @@ public static class ProductionDbGuard
 
     public static Verdict Evaluate(string? connectionString, Func<string, string?> environmentVariable)
     {
-        if (LocalDbGuard.IsLocalDb(connectionString)) return new(Decision.LocalDb, null);
+        if (LocalDbGuard.IsLocalDatabase(connectionString)) return new(Decision.LocalDatabase, null);
         foreach (var marker in IisMarkers)
             if (!string.IsNullOrWhiteSpace(environmentVariable(marker))) return new(Decision.IisHost, marker);
         if (environmentVariable(AllowVariable) == "1") return new(Decision.ExplicitlyAllowed, AllowVariable);
@@ -55,8 +57,9 @@ public static class ProductionDbGuard
         var decision = Evaluate(connectionString, environmentVariable);
         if (decision.Decision == Decision.Refused)
             throw new ProductionDbGuardException(
-                $"Refusing the database connection ({source}): it is not LocalDB and this process is not the production " +
-                $"host. Use a LocalDB connection on a development machine. On a production host that does not run under IIS, " +
+                $"Refusing the database connection ({source}): it is not a local development database and this process is not " +
+                $"the production host. On a development machine use LocalDB or SQL Server on the loopback interface " +
+                $"(localhost / 127.0.0.1 / ::1). On a production host that does not run under IIS, " +
                 $"set {AllowVariable}=1.");
         return decision;
     }

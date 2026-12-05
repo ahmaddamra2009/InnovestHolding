@@ -136,7 +136,7 @@ public class ImageInspectorTests
     public void Other_extensions_are_not_images(string name) => Assert.Null(ImageInspector.FromExtension(name));
 }
 
-/// <summary>Uploads through the admin forms, the /media endpoint, deletion and the janitor (one LocalDB fixture).</summary>
+/// <summary>Uploads through the admin forms, the /media endpoint, deletion and the janitor (one local-database fixture).</summary>
 [Collection("App")]
 public class MediaUploadTests(TestAppFactory f) : IDisposable
 {
@@ -710,7 +710,7 @@ public class MediaUploadTests(TestAppFactory f) : IDisposable
             var markerPath = Path.Combine(store.Root, MediaStore.DatabaseMarker);
             Assert.Equal(instance, File.ReadAllText(markerPath));
 
-            // The marker the first text wrote: SHA-256 of a server name that no longer exists (LocalDB restarted).
+            // The marker the first text wrote: SHA-256 of a server name that no longer exists (e.g. LocalDB or the container restarted).
             File.WriteAllText(markerPath, Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
                 Encoding.UTF8.GetBytes(@"OLD-HOST\LOCALDB#00000000/" + TestAppFactory.TestDatabase))));
             var p = Put(store, Guid.NewGuid().ToString("N"), ".png", TimeSpan.FromDays(30));

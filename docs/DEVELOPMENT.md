@@ -6,7 +6,8 @@
 > [Never run as Production locally](#never-run-as-production-locally)).
 
 ## Prerequisites
-.NET SDK 9, SQL Server LocalDB (instance `InnovestLocal`), PowerShell.
+Windows: .NET SDK 9, SQL Server LocalDB (instance `InnovestLocal`), PowerShell.
+macOS (Apple silicon) / Linux: LocalDB does not exist there - see [macOS (container) setup](#macos-container-setup).
 
 ## 1. Clone
 ```powershell
@@ -23,11 +24,53 @@ sqllocaldb info InnovestLocal     # State: Running
 Verified on 2026-10-22 by running `sqllocaldb info InnovestLocal` (instance existed, `State: Running`).
 `create` was not re-run (the instance already existed).
 
+## macOS (container) setup
+LocalDB is Windows-only. On a Mac the local database is a **SQL Server 2022 container**
+(`mcr.microsoft.com/mssql/server:2022-latest`, run with Podman, container `innovest-sql`) whose port 1433 is published on
+the **loopback interface only**: `podman port innovest-sql` prints `1433/tcp -> 127.0.0.1:14333`, so nothing outside the
+machine can reach it. The database is `InnovestHolding_Local` (app); the tests create their own (below).
+
+**No secret is in the repository.** The container's `sa` password and the connection strings live in shell scripts
+outside the repo (on Anas's machine: `/Volumes/HIKSEMI/devtools/scripts/innovest-env.sh`, which reads the password from
+`/Volumes/HIKSEMI/devtools/innovest-sql.env`, in the parent folder of `scripts/`). Sourcing the script sets, for that
+shell only:
+- `ASPNETCORE_ENVIRONMENT=Development`, the .NET 9 SDK and the `dotnet-ef` 9.0.23 tool
+  (`/Volumes/HIKSEMI/devtools/tools/dotnet-ef`) on `PATH`;
+- `ConnectionStrings__DefaultConnection` - `127.0.0.1,14333`, database `InnovestHolding_Local` (an environment variable
+  wins over `appsettings.Development.json`);
+- `INNOVEST_TEST_SQL` - the same server **without** a database, for the tests (see section 6).
+
+Shell variables do not survive between separate commands (agents: between tool calls), so every command that runs the
+app, `dotnet ef` or `dotnet test` sources the script **in the same command**:
+```bash
+. /path/to/innovest-env.sh && dotnet build InnovestHolding.sln --nologo --no-incremental
+. /path/to/innovest-env.sh && dotnet test InnovestHolding.sln --nologo
+. /path/to/innovest-env.sh && dotnet ef dbcontext info   # Data source must be 127.0.0.1,14333
+```
+`innovest-run.sh` (same folder) sources it, starts the Podman machine and the container if needed, and runs
+`dotnet run --no-build --launch-profile http`. Never print, commit or paste the password or the full strings.
+Verified on 2026-12-05 (F13-0) by running `innovest-run.sh`: the log printed `Database guard: LocalDatabase`,
+`Database: 127.0.0.1,14333 / InnovestHolding_Local` and `Hosting environment: Development`; `GET /` and `GET /en`
+returned 200; the full suite (`dotnet test`, `INNOVEST_TEST_SQL` set) passed against the container (count in the F13-0
+work notes). `. innovest-env.sh && dotnet ef dbcontext info` (dotnet-ef 9.0.23 from `/Volumes/HIKSEMI/devtools/tools`)
+reported `Database name: InnovestHolding_Local`, `Data source: 127.0.0.1,14333` on 2026-12-05.
+
+**What the guards accept.** "Local development database" (`LocalDbGuard.IsLocalDatabase`, used by both guards) means
+LocalDB **or** a SQL Server on the loopback interface, in these exact data-source forms only: `localhost`, `127.0.0.1`,
+`::1` or `[::1]`, optionally prefixed `tcp:` and optionally followed by `,port`; never with a `Failover Partner` or
+`MultiSubnetFailover=True`. Anything else is refused - other host names (including `localhost.example.com`), other
+addresses (including `127.0.0.2` and spellings such as `127.1`), `.`, `(local)`, named instances (`localhost\SQLEXPRESS`)
+and other protocols (`np:`, `lpc:`, `admin:`). So the container must be reached as `127.0.0.1,<port>`; a LAN IP or a
+host name will not start the app in Development. The guard checks the string, not the network: a `localhost` that
+`/etc/hosts` points elsewhere, or a loopback port forwarded to a remote server, is not detected - do not set either up.
+
 ## 3. Configuration (nothing to override)
 `appsettings.Development.json` (not published) already sets `DefaultConnection` to
 `Server=(localdb)\InnovestLocal;Database=InnovestHolding_Local;Trusted_Connection=True;TrustServerCertificate=True`.
-In `Development` and `Testing` the app **refuses to start** with any connection that is not
-`(localdb)\...` (`Infrastructure/LocalDbGuard.cs`); the error never prints the string.
+In `Development` and `Testing` the app **refuses to start** with any connection that is not a local development
+database - `(localdb)\...`, or SQL Server on loopback (see [macOS (container) setup](#macos-container-setup)) -
+(`Infrastructure/LocalDbGuard.cs`); the error never prints the string. The start-up line `Database: <data source> / <database>`
+shows only the host and port (or LocalDB instance) and the database name, never the user or password.
 The database is created and seeded on first start.
 
 ## 4. Build
@@ -49,16 +92,19 @@ Verified on 2026-10-22 by running `dotnet run --no-build --launch-profile http`:
 ```powershell
 dotnet test InnovestHolding.Tests/InnovestHolding.Tests.csproj --nologo
 ```
-The suite uses its own LocalDB database `InnovestHolding_Tests` (same instance), deleted and recreated at
+The suite uses its own database `InnovestHolding_Tests` (same server), deleted and recreated at
 the start of each run; it asserts the server and database name before the host starts and again by effect
-afterwards. All tests must pass.
+afterwards. All tests must pass. The server is `(localdb)\InnovestLocal` unless `INNOVEST_TEST_SQL` holds a base
+connection string without a database (macOS: set by the env script); `TestDb` then uses that server and sets the database
+itself, and refuses (without echoing it) a value that is not a local development database
+(`InnovestHolding.Tests/TestDb.cs`). The fixtures assert the server with the same predicate as the app's guard.
 
 ### Test databases and a second checkout (worktree)
 Set the environment variable `INNOVEST_TEST_DB_SUFFIX` (e.g. `_C2`) before `dotnet test` and every test database gets that
 suffix (`InnovestHolding_Tests_C2`, `InnovestHolding_MigrationTests_C2`, `InnovestHolding_MigrationTests_Model_C2`), so two
 checkouts can run the suite at the same time without dropping each other's database. The value must match `^_[A-Za-z0-9]{1,20}\z`
-(anything else, a trailing newline included, throws); the server stays `(localdb)\InnovestLocal`, built with
-`SqlConnectionStringBuilder` (`InnovestHolding.Tests/TestDb.cs`), and the LocalDB assertions still run. The uploads folder of
+(anything else, a trailing newline included, throws); the server is not affected by it (LocalDB, or `INNOVEST_TEST_SQL`),
+built with `SqlConnectionStringBuilder` (`InnovestHolding.Tests/TestDb.cs`), and the local-server assertions still run. The uploads folder of
 a test run is `%TEMP%\<test database name>_uploads`. In PowerShell: `$env:INNOVEST_TEST_DB_SUFFIX = '_C2'; dotnet test ...`.
 
 ## Media pipeline and detail pages (PR-C2)
@@ -150,13 +196,14 @@ iframe `https://www.youtube-nocookie.com/embed/<id>` on click and focuses it. An
 HTML contains an iframe before the click.
 
 ## Never run as Production locally
-The LocalDB guard only covers `Development` and `Testing`. Running the app (`dotnet run` or the dll) with
+The local-database guard (`LocalDbGuard`) only covers `Development` and `Testing`. Running the app (`dotnet run` or the dll) with
 `--environment Production`, with no `ASPNETCORE_ENVIRONMENT` set, with `--no-launch-profile`, or with a
 misspelt environment name reads `appsettings.json` - the production connection. Always start with
 `--launch-profile http`.
 
 Since the production-database guard (`Infrastructure/ProductionDbGuard.cs`), such a run **stops before it connects**,
-in every environment: a connection that is not `(localdb)\...` is accepted only when the process is hosted by IIS (any of
+in every environment: a connection that is not a local development database (LocalDB, or SQL Server on the loopback
+interface in the exact forms listed under [macOS (container) setup](#macos-container-setup)) is accepted only when the process is hosted by IIS (any of
 `APP_POOL_ID`, `ASPNETCORE_IIS_PHYSICAL_PATH`, `ASPNETCORE_TOKEN` is set; none is set by `dotnet run` or `dotnet app.dll`)
 or when `INNOVEST_ALLOW_REMOTE_DB=1` is set. The variable that allowed a remote database is logged as a Warning at start. On a developer
 machine neither is set, so the app (and `dotnet ef`, which runs `Program` up to `Build()`) throws
@@ -166,7 +213,7 @@ again to the effective DbContext connection before migrating, and on **every con
 `dotnet ef … --connection <remote>`, which replaces the string after start-up (a migrations bundle was not tested). It
 covers only contexts built through `AddAppDbContext`: a hand-built `DbContextOptionsBuilder` (the tests have some), a
 future design-time factory, or opening `GetDbConnection()` directly is not checked by it. It runs before SqlClient, so
-before any name resolution or TCP connect. "LocalDB" means a `(localdb)\...` data source with **no** `Failover Partner` and no
+before any name resolution or TCP connect. "Local" means a `(localdb)\...` or exact-loopback data source with **no** `Failover Partner` and no
 `MultiSubnetFailover` (a failover partner is a second server SqlClient may connect to). The message never contains the
 connection string. Whether IIS Express sets the IIS markers has not been checked (there is no IIS Express launch
 profile); if it does, a run under IIS Express is treated as an IIS host, so do not point IIS Express at a remote
@@ -338,16 +385,21 @@ Each text has an Arabic and an English value:
   pages query their rows paged. An admin save invalidates it (`ContentCacheInvalidationInterceptor`), so a change shows in
   both languages on the next request.
 
-### Migration workflow (SQL Server, LocalDB only)
+### Migration workflow (SQL Server, local development database only)
+Only against a local development database: LocalDB on Windows, or the loopback container on macOS (source the env script
+in the same command, e.g. `. innovest-env.sh && dotnet ef migrations add <Name>`). Check the target first with
+`dotnet ef dbcontext info` (`(localdb)\InnovestLocal` or `127.0.0.1,14333`). On macOS use `grep -E` instead of
+`Select-String` below.
 ```powershell
-# 1. change the model, then create the migration (uses LocalDB when no environment is set; see the section below)
+# 1. change the model, then create the migration (Windows: LocalDB when no environment is set; macOS: the env script's
+#    loopback container; see the section below)
 dotnet ef migrations add <Name>
 # 2. read the generated Up/Down. A property rename that EF could not pair becomes DropColumn + AddColumn = DATA LOSS.
 #    It must be a RenameColumn (sp_rename) instead. Fix the .cs by hand.
 # 3. produce the SQL exactly as production will run it and look for DROP COLUMN / DROP TABLE / DELETE
 dotnet ef migrations script <PreviousMigration> <Name> --no-build -o migration-up.sql
 Select-String -Path migration-up.sql -Pattern 'DROP COLUMN|DROP TABLE|DELETE FROM|sp_rename'
-# 4. test it on LocalDB against a copy of realistic data, never on production
+# 4. test it on the local database (LocalDB / loopback container) against a copy of realistic data, never on production
 dotnet ef database update
 ```
 For `AddBilingualContent` the check printed: 17 `sp_rename`, 0 `DROP COLUMN`, 0 `DROP TABLE` (the output is identical to

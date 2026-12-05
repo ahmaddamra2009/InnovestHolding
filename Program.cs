@@ -20,12 +20,13 @@ var isDevelopment = builder.Environment.IsDevelopment();
 var isTesting = builder.Environment.IsEnvironment("Testing");
 
 // ── Database safety (item 1) ──
-// Development and Testing may only ever use LocalDB. This runs before Build(), so it also runs under
+// Development and Testing may only ever use a local development database (LocalDB, or SQL Server on the loopback
+// interface). This runs before Build(), so it also runs under
 // `dotnet ef` (whose host resolver stops the program at Build()). The guard never echoes the string.
 var connectionString = builder.Configuration.GetConnectionString("DefaultConnection");
 if (LocalDbGuard.AppliesTo(builder.Environment))
-    LocalDbGuard.EnsureLocalDb(connectionString, builder.Environment.EnvironmentName, "configuration");
-// In EVERY environment (Production included): a non-LocalDB database only on the production host (IIS, or the explicit
+    LocalDbGuard.EnsureLocalDatabase(connectionString, builder.Environment.EnvironmentName, "configuration");
+// In EVERY environment (Production included): a non-local database only on the production host (IIS, or the explicit
 // INNOVEST_ALLOW_REMOTE_DB=1). A developer machine pointed at the production database stops here, before any connection.
 ProductionDbGuard.Ensure(connectionString, Environment.GetEnvironmentVariable, "configuration");
 
@@ -138,7 +139,7 @@ using (var scope = app.Services.CreateScope())
     // A remote database is logged as a Warning because Production's minimum log level is Warning (an Information line
     // would be dropped). Where that line ends up on the host (Event Log, stdout log) has not been verified. Never the
     // connection string.
-    if (finalVerdict.Decision == ProductionDbGuard.Decision.LocalDb)
+    if (finalVerdict.Decision == ProductionDbGuard.Decision.LocalDatabase)
         app.Logger.LogInformation("Database guard: {Decision}", finalVerdict.ToString());
     else
         app.Logger.LogWarning("Database guard: remote database allowed by {Decision}", finalVerdict.ToString()); // e.g. "IisHost (APP_POOL_ID)"
@@ -146,7 +147,7 @@ using (var scope = app.Services.CreateScope())
     {
         // The EFFECTIVE connection the migration will use (catches a DI override too). Does not connect.
         var effective = db.Database.GetConnectionString();
-        LocalDbGuard.EnsureLocalDb(effective, app.Environment.EnvironmentName, "DbContext");
+        LocalDbGuard.EnsureLocalDatabase(effective, app.Environment.EnvironmentName, "DbContext");
         app.Logger.LogInformation("Database: {Database}", LocalDbGuard.Describe(effective));
     }
     await db.Database.MigrateAsync();

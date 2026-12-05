@@ -15,7 +15,7 @@ namespace InnovestHolding.Tests;
 /// N8 RenameHoldingAndForum: on a C5 database (old production rows from <see cref="PreBilingualSeed"/>, admin edits,
 /// visitor leads) Up renames «هولدينغ» → «القابضة» and the forum name in content text only; lead tables, Users,
 /// SlugRedirects, links and non-text keys stay byte-identical; English "Innovest Holding" stays; a second run is a
-/// no-op; Down restores exactly what Up changed and keeps later admin edits. Own LocalDB migration database.
+/// no-op; Down restores exactly what Up changed and keeps later admin edits. Own local migration test database.
 /// </summary>
 [Collection("App")]
 public class RenameHoldingAndForumTests(TestAppFactory f)

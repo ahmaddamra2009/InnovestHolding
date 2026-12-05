@@ -1,6 +1,7 @@
 using System.Net;
 using System.Reflection;
 using InnovestHolding.Controllers.Admin;
+using InnovestHolding.Infrastructure;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -12,10 +13,11 @@ namespace InnovestHolding.Tests;
 public class DatabaseIsolationTests(TestAppFactory f)
 {
     [Fact]
-    public void App_uses_the_LocalDB_test_database()
+    public void App_uses_the_local_test_database()
     {
         Assert.Equal(TestDb.Name("InnovestHolding_Tests"), f.EffectiveDatabase);
-        Assert.StartsWith(@"(localdb)\InnovestLocal", f.EffectiveDataSource, StringComparison.OrdinalIgnoreCase);
+        Assert.Equal(TestDb.DataSource, f.EffectiveDataSource);
+        Assert.True(LocalDbGuard.IsLocalDatabase(TestAppFactory.TestConnectionString));
     }
 }
 

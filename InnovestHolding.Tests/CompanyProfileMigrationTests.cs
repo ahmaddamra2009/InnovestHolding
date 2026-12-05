@@ -8,7 +8,7 @@ namespace InnovestHolding.Tests;
 
 /// <summary>
 /// AddSiteStructure + ApplyCompanyProfile on a database in the shape of the bilingual release (what production has now): built from the
-/// frozen pre-bilingual seed migrated to AddBilingualContent, never from current code. Same LocalDB database as
+/// frozen pre-bilingual seed migrated to AddBilingualContent, never from current code. Same local test database as
 /// <see cref="MigrationTests"/>, recreated per test.
 /// </summary>
 [Collection("App")]

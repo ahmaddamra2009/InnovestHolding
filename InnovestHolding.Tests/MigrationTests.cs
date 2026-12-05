@@ -10,7 +10,7 @@ using Microsoft.Extensions.Logging.Abstractions;
 namespace InnovestHolding.Tests;
 
 /// <summary>
-/// AddBilingualContent on a database in the shape before the bilingual change (what production had before the bilingual release). Own LocalDB database
+/// AddBilingualContent on a database in the shape before the bilingual change (what production had before the bilingual release). Own local test database
 /// <see cref="Database"/>, recreated per test; the server and name are asserted before anything is dropped.
 /// The old-shape rows are <see cref="PreBilingualSeed"/> — frozen literals of the seeder as it was before the change,
 /// never taken from current code — so the migration is checked against what existing databases really contain.
@@ -26,8 +26,8 @@ public class MigrationTests(TestAppFactory f)
     internal static AppDbContext NewContext()
     {
         var b = new SqlConnectionStringBuilder(Cs);
-        if (!b.DataSource.StartsWith(@"(localdb)\", StringComparison.OrdinalIgnoreCase) || b.InitialCatalog != Database)
-            throw new InvalidOperationException("Migration tests may only use the LocalDB migration test database.");
+        if (!LocalDbGuard.IsLocalDatabase(Cs) || b.InitialCatalog != Database)
+            throw new InvalidOperationException("Migration tests may only use the local migration test database.");
         return new AppDbContext(new DbContextOptionsBuilder<AppDbContext>().UseSqlServer(Cs).Options);
     }
 

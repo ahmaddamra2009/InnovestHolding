@@ -1,5 +1,6 @@
 using System.Net;
 using InnovestHolding.Data;
+using InnovestHolding.Infrastructure;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -14,8 +15,9 @@ using Microsoft.Extensions.Time.Testing;
 namespace InnovestHolding.Tests;
 
 /// <summary>
-/// One in-process app for the whole run, on its OWN LocalDB database. The database name and server
-/// are asserted BEFORE the host is built (independently of the app's LocalDbGuard), and the database
+/// One in-process app for the whole run, on its OWN test database on a local development server (LocalDB, or loopback
+/// SQL Server via INNOVEST_TEST_SQL — see <see cref="TestDb"/>). The database name and server are asserted BEFORE the
+/// host is built (with the guard's predicate, on the test-built string), and the database
 /// the app actually uses is asserted AFTER startup, by effect (SELECT DB_NAME()).
 /// </summary>
 public sealed class TestAppFactory : WebApplicationFactory<Program>
@@ -60,8 +62,9 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>
         var db = scope.ServiceProvider.GetRequiredService<AppDbContext>();
         EffectiveDatabase = db.Database.SqlQueryRaw<string>("SELECT DB_NAME() AS [Value]").AsEnumerable().Single();
         EffectiveDataSource = new SqlConnectionStringBuilder(db.Database.GetConnectionString()).DataSource;
-        if (EffectiveDatabase != TestDatabase || !EffectiveDataSource.StartsWith(@"(localdb)\", StringComparison.OrdinalIgnoreCase))
-            throw new InvalidOperationException("The app under test is not using the LocalDB test database.");
+        if (EffectiveDatabase != TestDatabase || !LocalDbGuard.IsLocalDatabase(db.Database.GetConnectionString())
+            || EffectiveDataSource != TestDb.DataSource)
+            throw new InvalidOperationException("The app under test is not using the local test database.");
 
         InterestId = db.InterestOptions.Where(o => o.IsActive).OrderBy(o => o.SortOrder).Select(o => o.Id).First()
             .ToString(System.Globalization.CultureInfo.InvariantCulture);
@@ -70,8 +73,8 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>
     private static void AssertIsTestDatabase(string connectionString)
     {
         var b = new SqlConnectionStringBuilder(connectionString);
-        if (!b.DataSource.StartsWith(@"(localdb)\", StringComparison.OrdinalIgnoreCase) || b.InitialCatalog != TestDatabase)
-            throw new InvalidOperationException("Tests may only run against the LocalDB test database.");
+        if (!LocalDbGuard.IsLocalDatabase(connectionString) || b.InitialCatalog != TestDatabase)
+            throw new InvalidOperationException("Tests may only run against the local test database.");
     }
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
