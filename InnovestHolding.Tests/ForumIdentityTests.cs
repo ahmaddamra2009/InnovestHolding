@@ -256,8 +256,15 @@ public class ForumIdentityTests(TestAppFactory f)
         foreach (var path in forum)
         {
             var html = await f.NewClient().GetStringAsync(path);
-            Assert.Contains("<body class=\"has-solid-header theme-forum\">", html);
             Assert.Contains(ThemeLink, Head(html));
+            if (path is "/forum" or "/en/forum")
+            {
+                // F18: the landing has its own header (ForumLandingShellTests), still themed.
+                Assert.Contains("<body class=\"has-own-header theme-forum\">", html);
+                Assert.Contains("<header class=\"fl-header\"", html);
+                continue;
+            }
+            Assert.Contains("<body class=\"has-solid-header theme-forum\">", html);
             Assert.Contains("class=\"forum-subbrand\"", Header(html));
             Assert.Contains("class=\"logo-area\"", Header(html)); // the company logo (and its home link) stays
         }
@@ -466,7 +473,7 @@ public class ForumIdentityTests(TestAppFactory f)
         var c = await f.SignedInClientAsync();
         try
         {
-            var html = await f.NewClient().GetStringAsync("/forum");
+            var html = await f.NewClient().GetStringAsync("/forum/events"); // F18: /forum has its own header
             Assert.Matches("<img src=\"/assets/forum/forum-symbol-80h\\.png\\?v=[^\"]+\" alt=\"[^\"]+\" class=\"forum-symbol\" width=\"152\" height=\"80\">", Header(html));
             Assert.DoesNotContain("forum-wordmark", html); // B1: no text in the bar, the name is the symbol's alt
 
@@ -486,7 +493,7 @@ public class ForumIdentityTests(TestAppFactory f)
 
             Assert.Equal(HttpStatusCode.Redirect, (await UploadAsync(c, ForumIdentity.LogoOnDark, null, ("RemoveImage", "true"))).StatusCode);
             Assert.Null(await StoredAsync(ForumIdentity.LogoOnDark));
-            Assert.Contains("forum-symbol", Header(await f.NewClient().GetStringAsync("/forum")));
+            Assert.Contains("forum-symbol", Header(await f.NewClient().GetStringAsync("/forum/events")));
         }
         finally
         {
@@ -512,7 +519,8 @@ public class ForumIdentityTests(TestAppFactory f)
             f.Services.GetRequiredService<ISiteContentCache>().Invalidate();
             var html = await f.NewClient().GetStringAsync("/forum");
             Assert.DoesNotContain("onerror", html);
-            Assert.Contains("class=\"forum-symbol\"", Header(html)); // the bundled symbol instead
+            Assert.Contains("class=\"forum-symbol\"", Header(await f.NewClient().GetStringAsync("/forum/events"))); // the bundled symbol instead
+            Assert.Contains("<img src=\"/assets/forum/forum-symbol-80h.png\" alt=\"\"", html); // F18: the landing header's mark too
             var org = Graph(html).EnumerateArray().Single(n => n.TryGetProperty("@id", out var id) && id.GetString() == Base + "/forum#organization");
             Assert.Equal(Base + ForumAssets.LogoOnLight, org.GetProperty("logo").GetString());
             // The share image falls through to the site default (Hassan D1).

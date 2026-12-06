@@ -1,0 +1,86 @@
+@model ForumLandingFooterVm
+@using InnovestHolding.Infrastructure.Site
+@using InnovestHolding.Infrastructure.Content
+@using InnovestHolding.Infrastructure.Seo
+@* F18 — the forum landing's own footer (/forum and /en/forum only; replaces the site footer): the company logo (a link to
+   the company's home page), one line about the forum, the contact column (the forum's contact keys), the quick links (the
+   register tabs on the page) and the copyright row with the forum's website. Every text from SiteContents; an empty one is left out. *@
+@{
+    var shell = (ShellVm)ViewData["Shell"]!;
+    var copyright = Model.Copyright;
+}
+<footer class="fl-footer">
+  <div class="container">
+    <div class="fl-foot-grid">
+      <div class="fl-foot-org">
+        <a href="@shell.HomeUrl" class="fl-foot-logo">
+          @if (shell.Brand.LogoOnDark is { } logo)
+          {
+            <img src="@logo.Url" alt="@shell.Brand.LogoAlt" lang="@shell.Brand.LogoAlt.Lang" width="@logo.Width" height="@logo.Height" loading="lazy">
+          }
+          else
+          {
+            <img src="@Context.Versioned(BrandAssets.LogoOnDark)" alt="@shell.Brand.LogoAlt" lang="@shell.Brand.LogoAlt.Lang" width="240" height="61" loading="lazy">
+          }
+        </a>
+        @if (!Model.Text.IsEmpty)
+        {
+          <p lang="@Model.Text.Lang" dir="@Model.Text.Dir">@Model.Text</p>
+        }
+      </div>
+      @if (Model.Contact.Count > 0)
+      {
+        <div>
+          @if (!Model.ContactTitle.IsEmpty)
+          {
+            <h2 class="fl-foot-title" lang="@Model.ContactTitle.Lang" dir="@Model.ContactTitle.Dir">@Model.ContactTitle</h2>
+          }
+          <ul>
+            @foreach (var line in Model.Contact)
+            {
+              <li>
+                @if (line.Href is not null)
+                {
+                  <a href="@line.Href" rel="@(line.Href.StartsWith("https:", StringComparison.Ordinal) ? "noopener noreferrer" : null)" dir="@(line.Ltr ? "ltr" : null)">@line.Text</a>
+                }
+                else if (line.Ltr)
+                {
+                  <bdi dir="ltr">@line.Text</bdi>
+                }
+                else
+                {
+                  <span lang="@line.Text.Lang" dir="@line.Text.Dir">@line.Text</span>
+                }
+              </li>
+            }
+          </ul>
+        </div>
+      }
+      @if (Model.Links.Count > 0)
+      {
+        <div>
+          @if (!Model.LinksTitle.IsEmpty)
+          {
+            <h2 class="fl-foot-title" lang="@Model.LinksTitle.Lang" dir="@Model.LinksTitle.Dir">@Model.LinksTitle</h2>
+          }
+          <ul>
+            @foreach (var link in Model.Links)
+            {
+              <li><a href="@link.Href" lang="@link.Title.Lang" dir="@link.Title.Dir">@link.Title</a></li>
+            }
+          </ul>
+        </div>
+      }
+    </div>
+    <div class="fl-copy">
+      @if (!copyright.IsEmpty)
+      {
+        <span lang="@copyright.Lang" dir="@copyright.Dir">@ContentText.WithYear(copyright.Value, DateTime.UtcNow)</span>
+      }
+      @if (Model.Website is { } site)
+      {
+        <span dir="ltr">@site.Text</span>
+      }
+    </div>
+  </div>
+</footer>

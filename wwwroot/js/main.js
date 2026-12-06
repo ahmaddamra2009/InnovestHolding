@@ -15,10 +15,13 @@ document.addEventListener('DOMContentLoaded', () => {
   // 1. HEADER SCROLL BEHAVIOR
   // ==========================================
   const header = document.getElementById('main-header');
-  if (!header) return; // pages without the site shell (the error page)
+  // Pages without the site shell (the error page) stop here; F18: the forum landing has its own header (#fl-header) and
+  // keeps the rest of this file (smooth scroll, FAQ, forms).
+  if (!header && !document.getElementById('fl-header')) return;
   let lastScrollY = 0;
 
   function handleHeaderScroll() {
+    if (!header) return;
     const scrollY = window.scrollY;
 
     if (scrollY > 50) {
@@ -176,10 +179,10 @@ document.addEventListener('DOMContentLoaded', () => {
       e.preventDefault();
       const target = document.querySelector(targetId);
       if (target) {
-        // F13a: the forum landing's sticky section sub-nav sits under the header too.
-        const subnav = document.querySelector('.fl-subnav');
-        const headerOffset = (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 80)
-          + (subnav ? subnav.offsetHeight : 0);
+        // F18: on the forum landing the sticky bar to clear is its own header.
+        const flHeader = document.getElementById('fl-header');
+        const headerOffset = flHeader ? flHeader.offsetHeight
+          : (parseInt(getComputedStyle(document.documentElement).getPropertyValue('--header-height')) || 80);
         const elementPosition = target.getBoundingClientRect().top;
         const offsetPosition = elementPosition + window.scrollY - headerOffset;
 

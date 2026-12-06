@@ -1,6 +1,6 @@
 /* F13a — the forum landing (/forum only, deferred). No library. The page works without it: the server renders the
-   countdown's state and numbers for the request; this file only keeps them moving, marks the sub-nav item of the
-   section in view and shows the mobile registration bar. F13b: the register section's tabs, deep links, UTM capture and
+   countdown's state and numbers for the request; this file only keeps them moving, marks the header link of the
+   section in view (F18: and runs the header's ☰ menu) and shows the mobile registration bar. F13b: the register section's tabs, deep links, UTM capture and
    form submission (fetch, JSON reply). */
 (function () {
   'use strict';
@@ -65,33 +65,41 @@
     }
   }
 
-  // ---- Sub-nav scroll-spy: aria-current="location" on the item of the section in view ----
-  var links = Array.prototype.slice.call(document.querySelectorAll('.fl-subnav-list a[href^="#"]'));
+  // ---- F18: the header's section links — aria-current="location" on the link of the section in view ----
+  var links = Array.prototype.slice.call(document.querySelectorAll('.fl-nav-menu a[href^="#"]'));
   if (links.length && 'IntersectionObserver' in window) {
-    var byId = {};
-    links.forEach(function (a) { byId[a.getAttribute('href').slice(1)] = a; });
     var visible = {};
     var mark = function () {
       var current = null;
-      links.forEach(function (a) { var id = a.getAttribute('href').slice(1); if (!current && visible[id]) current = a; });
+      links.forEach(function (a) { if (!current && visible[a.getAttribute('href').slice(1)]) current = a; });
       links.forEach(function (a) {
-        if (a === current) {
-          a.setAttribute('aria-current', 'location');
-          if (a.parentNode && a.parentNode.parentNode) {
-            var list = a.parentNode.parentNode;
-            var r = a.getBoundingClientRect(), lr = list.getBoundingClientRect();
-            if (r.left < lr.left || r.right > lr.right) list.scrollLeft += (r.left - lr.left) - (lr.width - r.width) / 2;
-          }
-        } else {
-          a.removeAttribute('aria-current');
-        }
+        if (a === current) a.setAttribute('aria-current', 'location'); else a.removeAttribute('aria-current');
       });
     };
     var spy = new IntersectionObserver(function (entries) {
       entries.forEach(function (e) { visible[e.target.id] = e.isIntersecting; });
       mark();
     }, { rootMargin: '-35% 0px -55% 0px' });
-    Object.keys(byId).forEach(function (id) { var s = document.getElementById(id); if (s) spy.observe(s); });
+    links.forEach(function (a) { var s = document.getElementById(a.getAttribute('href').slice(1)); if (s) spy.observe(s); });
+  }
+
+  // ---- F18: the header's ☰ menu (≤1024 px): opens the section links under the bar; a link, Escape or a click outside
+  // closes it (Escape returns focus to the button). ----
+  var menuBtn = document.querySelector('.fl-menu-btn');
+  var menu = document.getElementById('fl-menu');
+  if (menuBtn && menu) {
+    var setOpen = function (open) {
+      menu.classList.toggle('open', open);
+      menuBtn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    };
+    menuBtn.addEventListener('click', function () { setOpen(!menu.classList.contains('open')); });
+    menu.addEventListener('click', function (e) { if (e.target.closest && e.target.closest('a')) setOpen(false); });
+    document.addEventListener('keydown', function (e) {
+      if (e.key === 'Escape' && menu.classList.contains('open')) { setOpen(false); menuBtn.focus(); }
+    });
+    document.addEventListener('click', function (e) {
+      if (menu.classList.contains('open') && !menu.contains(e.target) && !menuBtn.contains(e.target)) setOpen(false);
+    });
   }
 
   // ---- F13b: the register section — tabs, deep links, UTM, submit ----
@@ -151,7 +159,7 @@
     var box = reg.querySelector('.fl-reg-box') || reg;
     alignIntros();
     // The target may be inside a hidden panel: scroll to the box ourselves. html's scroll-padding-top and the box's
-    // scroll-margin-top clear the header and the sticky sub-nav.
+    // scroll-margin-top clear the landing header.
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
     // 'instant', not 'auto': 'auto' follows html's scroll-behavior: smooth, and a long animation on load ends short when
     // the page above changes height on the way.

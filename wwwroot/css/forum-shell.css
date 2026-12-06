@@ -1,0 +1,96 @@
+/* ==========================================
+   F18 — THE FORUM LANDING'S OWN HEADER AND FOOTER (/forum, /en/forum only; linked by Views/Site/ForumLanding.cshtml after
+   forum-landing.css). Rule for rule from the reference landing (`Landing-Page-منتدى-الابتكار-2027/index.html`: header,
+   footer, responsive menu). The palette's red / deep red / gold / ink / text are the admin's forum identity (var(--forum-*));
+   the reference's fixed tones (paper, line, gold ink, light gold, footer greys) are the tokens below. Logical properties
+   only: one rule for RTL and LTR. The section rules stay in forum-landing.css.
+   ========================================== */
+
+:root:has(#fl-header) { --header-height: 72px; }   /* html's scroll-padding-top (style.css) clears this header */
+
+.fl-header, .fl-footer {
+  --fl-paper: #fbf8f1;
+  --fl-line: #e7dec9;
+  --fl-gold-ink: #8c6510;
+  --fl-gold-light: #f3d896;
+  font-family: 'Cairo', Tahoma, sans-serif;
+  line-height: 1.7;
+}
+:is(.fl-header, .fl-footer) .container { width: min(1180px, 100% - 32px); max-width: none; margin-inline: auto; padding-inline: 0; }
+
+/* The landing has no separate sub-nav any more: an anchor only clears this header (html's scroll-padding-top), plus the
+   register box's 16px of air. Overrides the 56px / 72px of forum-landing.css (F13a, written for the sub-nav). */
+.forum-landing section[id] { scroll-margin-top: 0; }
+.forum-landing .fl-reg-box, .forum-landing .fl-reg-intro { scroll-margin-top: 16px; }
+
+/* ---- Header: one sticky bar — forum mark and name, section links, language, register button, ☰ ---- */
+.fl-header {
+  position: sticky; top: 0; z-index: 50; background: rgba(251, 248, 241, .94);
+  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); border-block-end: 1px solid var(--fl-line);
+}
+.fl-nav { position: relative; display: flex; align-items: center; justify-content: space-between; gap: 16px; height: 72px; }
+.fl-brand {
+  display: flex; align-items: center; gap: 12px; color: var(--forum-primary-deep); font-size: 17px; font-weight: 800;
+  line-height: 1.25; text-decoration: none;
+}
+.fl-brand img { width: auto; height: 40px; }
+.fl-brand small { display: block; color: var(--fl-gold-ink); font-size: 12px; font-weight: 600; }
+.fl-nav-menu ul { display: flex; gap: 24px; margin: 0; padding: 0; list-style: none; font-size: 15px; font-weight: 600; }
+.fl-nav-menu a { color: var(--forum-text); text-decoration: none; }
+.fl-nav-menu a:hover { color: var(--forum-primary); }
+.fl-nav-end { display: flex; align-items: center; gap: 12px; }
+/* The language switch: the only addition to the reference's bar — small, quiet, in the bar's own colours. */
+.fl-lang {
+  display: inline-flex; align-items: center; justify-content: center; min-width: 32px; height: 32px; padding: 0 8px;
+  border: 1px solid var(--fl-line); border-radius: 999px; color: var(--fl-gold-ink); font-size: 13px; font-weight: 700;
+  line-height: 1; text-decoration: none;
+}
+.fl-lang:hover { border-color: var(--forum-primary); color: var(--forum-primary); }
+.fl-header .fl-nav-cta {
+  min-height: 0; padding: 10px 20px; border: 2px solid transparent; border-radius: 999px; background: var(--forum-primary);
+  color: #fff; font-size: 15px; font-weight: 700; line-height: 1.7;
+}
+.fl-header .fl-nav-cta:hover { background: var(--forum-primary-deep); border-color: transparent; color: #fff; }
+.fl-menu-btn {
+  display: none; padding: 0 4px; background: none; border: 0; color: var(--forum-primary-deep); font-size: 28px; line-height: 1;
+  cursor: pointer;
+}
+:is(.fl-brand, .fl-nav-menu a, .fl-lang, .fl-menu-btn, .fl-footer a):focus-visible { outline: 3px solid var(--forum-gold); outline-offset: 2px; }
+
+/* ---- Footer ---- */
+.fl-footer { padding-block: 48px 28px; background: #1f1b1c; color: #cfc8c9; font-size: 15px; }
+.fl-foot-grid { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 32px; }
+.fl-foot-title { margin-block-end: 12px; color: #fff; font-size: 16px; font-weight: 700; line-height: 1.3; }
+.fl-footer ul { display: grid; gap: 6px; margin: 0; padding: 0; list-style: none; }
+.fl-footer a { color: inherit; text-decoration: none; }
+.fl-footer a:hover { color: var(--fl-gold-light); }
+.fl-foot-logo { display: inline-block; }
+.fl-foot-logo img { width: auto; height: 44px; margin-block-end: 12px; }
+.fl-copy {
+  display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px; margin-block-start: 32px; padding-block-start: 18px;
+  border-block-start: 1px solid #3a3334; color: #9c9394; font-size: 13px;
+}
+
+/* ---- Responsive (the reference's breakpoints) ---- */
+@media (max-width: 1024px) {
+  .fl-nav-menu { display: none; }
+  .fl-menu-btn { display: block; }
+  .fl-nav-menu.open {
+    display: block; position: absolute; top: 72px; inset-inline: -16px; padding: 16px 24px;
+    background: var(--fl-paper); border-block-end: 1px solid var(--fl-line);
+  }
+  .fl-nav-menu.open ul { flex-direction: column; gap: 14px; }
+  .fl-foot-grid { grid-template-columns: 1fr; }
+}
+@media (max-width: 640px) {
+  .fl-header .fl-nav-cta { display: none; }
+  /* The language switch takes some of the brand's room: tighter gaps, so the name keeps the reference's two lines. */
+  .fl-nav { gap: 10px; }
+  .fl-brand { gap: 8px; min-width: 0; }
+  .fl-brand small { white-space: nowrap; }
+  .fl-nav-end { gap: 8px; }
+  .fl-lang { min-width: 28px; height: 28px; padding: 0 6px; font-size: 12px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fl-header .fl-nav-cta { transition: none; transform: none; }
+}

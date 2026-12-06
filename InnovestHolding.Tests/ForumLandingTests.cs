@@ -110,7 +110,7 @@ public class ForumLandingTests(TestAppFactory f)
         var html = await f.NewClient().GetStringAsync(path);
         Assert.Single(Regex.Matches(html, "<h1[ >]"));
         foreach (var id in LandingAnchors) Assert.Contains($"id=\"{id}\"", html);
-        Assert.Contains("class=\"fl-subnav\"", html);
+        Assert.Contains("class=\"fl-header\"", html); // F18: the landing's own header (replaces the sub-nav)
         Assert.Contains("/css/forum-landing.css", html);
         Assert.Contains("/js/forum-landing.js", html);
         Assert.DoesNotContain("class=\"page-hero\"", html);
@@ -118,8 +118,9 @@ public class ForumLandingTests(TestAppFactory f)
         Assert.Contains($"<html lang=\"{lang}\"", html);
         // The countdown is rendered by the server for the request (state + numbers), the script only continues it.
         Assert.Matches("data-state=\"(before|live|after)\"", html);
-        // Legacy blocks hidden by the migration are gone; the moved ones stay.
+        // Legacy blocks hidden by the migrations are gone (F18: patronage, editions and contact too).
         Assert.DoesNotContain("id=\"components\"", html);
+        Assert.DoesNotContain("sec-forum-patronage", html);
     }
 
     [Fact] // the landing's CSS and JS load on /forum only

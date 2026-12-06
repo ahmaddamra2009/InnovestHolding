@@ -110,3 +110,24 @@ public sealed record ForumStickyBlock(LinkVm Primary, LinkVm? Secondary) : Block
 
 /// <summary>The sub-nav: the visible landing sections that have a label, in page order, and the trailing button.</summary>
 public sealed record LandingNavVm(IReadOnlyList<LinkVm> Links, LinkVm? Cta);
+
+/// <summary>
+/// F18 — the landing's own header (Views/Shared/_ForumLandingHeader): the forum mark and name with the edition line, the
+/// section links and the registration button of <see cref="LandingNavVm"/>, and the language switch. Replaces the site
+/// header, the breadcrumb, the unit tabs and the separate sub-nav on /forum and /en/forum only.
+/// </summary>
+/// <param name="BrandHref">"#top" while the hero is on the page, else the forum page's own address.</param>
+public sealed record ForumLandingHeaderVm(string BrandHref, string LogoSrc, int LogoWidth, int LogoHeight, LText Name, LText Edition,
+    LandingNavVm? Nav);
+
+/// <summary>A footer contact line: the text as shown and its link (null = plain text).</summary>
+public sealed record ForumFooterLineVm(LText Text, string? Href, bool Ltr);
+
+/// <summary>
+/// F18 — the landing's own footer (Views/Shared/_ForumLandingFooter): the company logo, one line about the forum, «تواصل
+/// معنا» (the forum's email, phones, address, website), «روابط سريعة» (the register tabs on the page) and the copyright
+/// row. Every text from SiteContents (keys of <see cref="Infrastructure.Content.ContentKeys.Landing.FooterGroup"/> and the
+/// forum's contact keys); an empty value is not shown.
+/// </summary>
+public sealed record ForumLandingFooterVm(LText Text, LText ContactTitle, IReadOnlyList<ForumFooterLineVm> Contact, LText LinksTitle,
+    IReadOnlyList<LinkVm> Links, LText Copyright, ForumFooterLineVm? Website);

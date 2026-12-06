@@ -1,19 +1,17 @@
 @model ForumHeroBlock
 @using InnovestHolding.Infrastructure.Site
-@* F13a: the hero — breadcrumb, kicker, the page's only <h1> (the page title), tagline, the page intro as lead, date chips,
+@* F13a: the hero — kicker (F18: no breadcrumb), the page's only <h1> (the page title), tagline, the intro as lead, date chips,
    buttons (the first is the primary) and the countdown card. The countdown's state and numbers are rendered by the
    server for this request (no "--" flash, works without JS); forum-landing.js continues from data-start / data-end. *@
 @{
     var title = (LText)ViewData["LandingTitle"]!;
     var intro = (LText)ViewData["LandingIntro"]!;
-    var crumbs = ((ShellVm)ViewData["Shell"]!).Breadcrumbs;
     var c = Model.Countdown;
     var state = c.State;
 }
 <section id="top" class="fl-hero" aria-labelledby="fl-title">
   <div class="container fl-hero-grid">
     <div class="fl-hero-text">
-      <partial name="~/Views/Site/_Breadcrumb.cshtml" model="crumbs" />
       @if (!Model.Kicker.IsEmpty)
       {
         <p class="fl-hero-kicker" lang="@Model.Kicker.Lang" dir="@Model.Kicker.Dir">@Model.Kicker</p>

@@ -54,6 +54,52 @@ public sealed partial class SiteViews
         return links.Count == 0 && cta is null ? null : new LandingNavVm(links, cta);
     }
 
+    // ── F18: the landing's own header and footer ──
+
+    /// <summary>
+    /// The header: the forum mark (the uploaded logo for light backgrounds, else the bundled symbol — the hero card's
+    /// image), the forum's name (the page title) with the edition line (the hero kicker), and the sub-nav's links and button.
+    /// </summary>
+    public ForumLandingHeaderVm LandingHeader(IReadOnlyList<BlockVm> arranged, LandingNavVm? nav)
+    {
+        var logo = ForumIdentity.Image(s, ForumIdentity.LogoOnLight);
+        var href = arranged.OfType<ForumHeroBlock>().Any() ? "#top" : Url(PageKeys.Forum);
+        return new ForumLandingHeaderVm(href, logo?.Url ?? ForumAssets.Symbol, logo?.Width ?? ForumAssets.SymbolWidth,
+            logo?.Height ?? ForumAssets.SymbolHeight, Title(PageKeys.Forum), Content.Text(L.HeroKicker), nav);
+    }
+
+    /// <summary>
+    /// The footer: its texts (FooterGroup keys), the forum's contact lines (email — the forum's, else the site's —, the
+    /// three phones, the address; empty or invalid values left out), the website (a valid https address only) and one quick
+    /// link per register tab on the page (<c>#register-{t}</c>) that has a label. The copyright's {year} is the view's.
+    /// </summary>
+    public ForumLandingFooterVm LandingFooter(IReadOnlyList<BlockVm> arranged)
+    {
+        var contact = new List<ForumFooterLineVm>();
+        if (ForumContactEmail() is { } email) contact.Add(new ForumFooterLineVm(new LText(email, false), "mailto:" + email, true));
+        foreach (var key in new[] { ContentKeys.Forum.ContactPhone, L.ContactPhone2, L.ContactPhone3 })
+        {
+            var phone = Content.Neutral(key).Trim();
+            if (phone.Length > 0)
+                contact.Add(new ForumFooterLineVm(new LText(phone, false), ContactFormats.ToE164(phone) is { } e164 ? "tel:" + e164 : null, true));
+        }
+        var address = Content.Text(ContentKeys.Forum.ContactAddress);
+        if (!address.IsEmpty) contact.Add(new ForumFooterLineVm(address, null, false));
+        ForumFooterLineVm? website = null;
+        var site = Content.Neutral(ContentKeys.Forum.ContactWebsite).Trim();
+        if (Seo.SiteUrl.IsHttpsUrl(site) && SafeHrefAttribute.IsSafe(site) && Uri.TryCreate(site, UriKind.Absolute, out var uri))
+        {
+            website = new ForumFooterLineVm(new LText(uri.Host, false), site, true);
+            contact.Add(website);
+        }
+
+        var tabs = arranged.OfType<ForumRegisterBlock>().FirstOrDefault()?.Tabs ?? [];
+        var links = tabs.Select(t => (t.Key, Label: Content.Text(L.FooterLink(t.Key)))).Where(t => !t.Label.IsEmpty)
+            .Select(t => new LinkVm("#register-" + t.Key, t.Label)).ToList();
+        return new ForumLandingFooterVm(Content.Text(L.FooterText), Content.Text(L.FooterContactTitle), contact,
+            Content.Text(L.FooterLinksTitle), links, Content.Text(L.FooterCopyright), website);
+    }
+
     // ── Presence (what a #link may target) ──
 
     private IReadOnlyList<ItemRow> LandingItems(string group, DateTimeOffset now) => s.ItemsOf(group).Where(i => i.VisibleAt(now)).ToList();

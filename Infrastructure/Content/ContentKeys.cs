@@ -184,6 +184,16 @@ public static class ContentKeys
 
         /// <summary>The anchors the sub-nav can list (in this order of keys; the page order decides the display).</summary>
         public static readonly IReadOnlyList<string> NavAnchors = ["about", "program", "exhibit", "startups", "partners", "faq"];
+
+        // F18 — the landing's own footer (AddForumLandingFooter inserts every key).
+        public const string FooterGroup = "forum_landing_footer";
+        public const string FooterText = "forum_footer_text";
+        public const string FooterContactTitle = "forum_footer_contact_title";
+        public const string FooterLinksTitle = "forum_footer_links_title";
+        public const string FooterCopyright = "forum_footer_copyright";
+
+        /// <summary>The «روابط سريعة» label of a register tab (attend, exhibit, partner, startup); empty = not listed.</summary>
+        public static string FooterLink(string tab) => $"forum_footer_link_{tab}";
     }
 
     /// <summary>
@@ -285,6 +295,7 @@ public static class ContentKeys
         (Landing.SectionsGroup, "صفحة المنتدى (الهبوط) — نصوص الأقسام والقائمة العلوية"),
         (Landing.ListsGroup, "صفحة المنتدى (الهبوط) — عناوين القوائم"),
         (Register.Group, "صفحة المنتدى (الهبوط) — التسجيل (النماذج الأربعة)"),
+        (Landing.FooterGroup, "صفحة المنتدى (الهبوط) — الفوتر"),
         ("founder", "كلمة المؤسس (تُخفى ما دام نص الكلمة فارغاً)"),
         ("register", "قسم التسجيل"),
         ("forms", "نماذج الطلبات (الانضمام، الرعاية، الاهتمام بالفرص)"),
@@ -451,6 +462,9 @@ public static class ContentKeys
         // F13b — the landing's register section and its four forms (AddForumRegisterForms).
         .. RegisterKeys(),
 
+        // F18 — the landing's own footer (AddForumLandingFooter). Its contact lines are the forum's contact keys above.
+        .. FooterKeys(),
+
         // Headings of the lists (ContentItems) on the pages: one title + optional lead sentence per group (+ an optional
         // closing paragraph for the F10 groups that have one). Forum lists sit in the «صفحات المنتدى» card.
         .. ContentItemGroups.All.Where(g => !g.FormOptions && g.TitleKey != "values_title").Select(g =>
@@ -520,6 +534,17 @@ public static class ContentKeys
         yield return new(Landing.ContactEmail, sec, "طرق التواصل — البريد الإلكتروني للمنتدى (فارغ = لا يظهر)", 200, Rule: ContentRule.Email, Neutral: true, AllowEmpty: true);
         yield return new(Landing.ContactPhone2, sec, "طرق التواصل — هاتف إضافي (فارغ = لا يظهر)", 50, Rule: ContentRule.Phone, Neutral: true, AllowEmpty: true);
         yield return new(Landing.ContactPhone3, sec, "طرق التواصل — هاتف إضافي ثانٍ (فارغ = لا يظهر)", 50, Rule: ContentRule.Phone, Neutral: true, AllowEmpty: true);
+    }
+
+    private static IEnumerable<ContentKey> FooterKeys()
+    {
+        const string g = Landing.FooterGroup;
+        yield return new(Landing.FooterText, g, "الفوتر — سطر التعريف تحت الشعار (فارغ = لا يظهر)", 500, AllowEmpty: true, Multiline: true);
+        yield return new(Landing.FooterContactTitle, g, "الفوتر — عنوان عمود التواصل (البريد والهواتف والعنوان والموقع من «طرق التواصل»)", 100);
+        yield return new(Landing.FooterLinksTitle, g, "الفوتر — عنوان عمود الروابط السريعة", 100);
+        foreach (var (tab, name) in new[] { ("attend", "الحضور"), ("exhibit", "المعرض"), ("partner", "الشراكات"), ("startup", "الشركات الناشئة") })
+            yield return new(Landing.FooterLink(tab), g, $"الفوتر — رابط تبويب «{name}» في نموذج التسجيل (فارغ = لا يظهر)", 100, AllowEmpty: true);
+        yield return new(Landing.FooterCopyright, g, "الفوتر — سطر الحقوق ({year} = السنة الحالية)", 300);
     }
 
     private static IEnumerable<ContentKey> RegisterKeys()
