@@ -208,21 +208,38 @@
       remember(tabs[to]);
     });
   }
+  // After a jump to the URL's #register-{t}, the box can still end up under the header: on a fresh load the page above
+  // it changes height (web fonts, late layout); after a same-page hash change F18 QA twice saw the tabs at −15 px, under
+  // the header — the position a late scroll to the fragment element (the panel's intro) at its CSS scroll-margin gives,
+  // which a simulated late jump reproduces and the extra jumps below undo.
+  // settle() returns { again, done }: again() jumps again, only while the visitor has not scrolled, clicked or pressed
+  // a key since; done() stops listening for that.
+  var INPUT = ['wheel', 'touchstart', 'keydown', 'mousedown'];
+  var settle = function () {
+    var moved = false;
+    var stop = function () { moved = true; };
+    INPUT.forEach(function (ev) { window.addEventListener(ev, stop, { once: true, passive: true }); });
+    return {
+      again: function () { if (!moved) fromHash(); },
+      done: function () { INPUT.forEach(function (ev) { window.removeEventListener(ev, stop); }); }
+    };
+  };
+
   if (reg) {
-    // A fresh load on #register-{t}: the page above the box can still change height after this first jump (web fonts,
-    // late layout), which would leave the box under the header. Jump again once the page and its fonts have loaded,
-    // unless the visitor has scrolled, clicked or pressed a key in the meantime.
+    // A fresh load on #register-{t}: jump again once the page and its fonts have loaded.
     if (fromHash()) {
-      var moved = false;
-      var stop = function () { moved = true; };
-      ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) {
-        window.addEventListener(ev, stop, { once: true, passive: true });
-      });
-      var again = function () { if (!moved) fromHash(); };
-      if (document.readyState === 'complete') window.setTimeout(again, 0); else window.addEventListener('load', again, { once: true });
-      if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+      var onLoad = settle();
+      if (document.readyState === 'complete') window.setTimeout(onLoad.again, 0); else window.addEventListener('load', onLoad.again, { once: true });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(onLoad.again);
     }
-    window.addEventListener('hashchange', fromHash);
+    // A same-page hash change: jump now, then again after the next two frames and once more a little later, so that a
+    // late fragment scroll of the browser's own is undone.
+    window.addEventListener('hashchange', function () {
+      if (!fromHash()) return;
+      var s = settle();
+      window.requestAnimationFrame(function () { window.requestAnimationFrame(s.again); });
+      window.setTimeout(function () { s.again(); s.done(); }, 400);
+    });
     // In-page links to #register-{t} (hero, cards, sticky bar) are claimed here; #register stays main.js's. The listener
     // is on the document in the CAPTURE phase, so it runs before any listener on the link itself, whatever the script
     // order; preventDefault() tells main.js's smooth scroll (which skips a click already handled) to leave it. The
