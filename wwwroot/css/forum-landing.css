@@ -21,17 +21,19 @@
   color: var(--forum-text);
   font-size: 1.0625rem;
 }
-.forum-landing .container { max-width: max(var(--container-max), 1180px); }
+.forum-landing { line-height: 1.7; }
+/* The reference landing's frame: 1180px of content, 16px gutters (width: min(1180px, 100% - 32px)). */
+.forum-landing .container { max-width: calc(1180px + 32px); padding-inline: 16px; }
 /* Below the sticky sub-nav (56px); html's scroll-padding-top (style.css) already clears the header — the two add up. */
 .forum-landing section[id] { scroll-margin-top: 56px; }
 .fl-center { text-align: center; }
-.fl-narrow { max-width: 860px; }
+.fl-narrow, .forum-landing .container.fl-narrow { max-width: calc(860px + 32px); }
 
 /* ---- Buttons ---- */
 .fl-btn {
-  display: inline-flex; align-items: center; justify-content: center; gap: 6px; min-height: 48px;
-  padding: 12px 26px; border: 2px solid transparent; border-radius: 999px; font-weight: 700; font-size: 1rem;
-  line-height: 1.3; text-align: center; text-decoration: none; transition: transform .2s ease, background-color .2s ease, color .2s ease;
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px;
+  padding: 14px 26px; border: 2px solid transparent; border-radius: 999px; font-weight: 700; font-size: 1rem;
+  line-height: 1.7; text-align: center; text-decoration: none; transition: transform .2s ease, background-color .2s ease, color .2s ease;
 }
 .fl-btn:hover { transform: translateY(-2px); }
 .fl-btn:focus-visible { outline: 3px solid var(--forum-gold); outline-offset: 2px; }
@@ -41,34 +43,42 @@
 .fl-btn--gold:hover { background: var(--forum-on-primary); border-color: var(--forum-on-primary); color: var(--forum-ink); }
 .fl-btn--ghost { background: transparent; border-color: rgba(var(--forum-on-primary-rgb), .85); color: var(--forum-on-primary); }
 .fl-btn--ghost:hover { background: var(--forum-on-primary); color: var(--forum-primary-deep); }
-.fl-btn--line { background: var(--white, #fff); border-color: var(--forum-primary); color: var(--forum-link); }
+.fl-btn--line { background: transparent; border-color: var(--forum-primary); color: var(--forum-link); }
 .fl-btn--line:hover { background: var(--forum-primary); color: var(--forum-on-primary); }
 :is(.fl-hero, .fl-final) .fl-btn:focus-visible { outline-color: var(--forum-on-primary); box-shadow: 0 0 0 8px rgba(var(--forum-ink-rgb), .35); }
 
 /* ---- Section heads ---- */
-.fl-section { padding-block: clamp(56px, 8vw, 96px); }
+.fl-section { padding-block: 88px; }
 .fl-tone-a { background: var(--fl-paper); }
 .fl-tone-b { background: var(--forum-surface); }
-.fl-head { max-width: 760px; margin-block-end: 36px; }
-.fl-head--center { margin-inline: auto; text-align: center; }
-.fl-kicker { display: inline-block; margin-block-end: 10px; color: var(--forum-gold-ink); font-weight: 700; font-size: .95rem; }
+.fl-head { margin-block-end: 40px; }
+.fl-head--center { text-align: center; }
+.fl-head--center .fl-lead { margin-inline: auto; }
+.fl-kicker { display: inline-block; margin-block-end: 10px; color: var(--forum-gold-ink); font-weight: 700; font-size: 15px; }
 .fl-tone-b .fl-kicker { color: var(--forum-link); }
 html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
-.fl-h2 { color: var(--forum-ink); font-size: clamp(1.75rem, 4vw, 2.6rem); font-weight: 800; line-height: 1.3; text-wrap: balance; }
+.fl-h2 { margin-block-end: 14px; color: var(--forum-ink); font-size: clamp(28px, 4vw, 42px); font-weight: 800; line-height: 1.3; }
+.fl-head .fl-h2:last-child { margin-block-end: 0; }
 .fl-h2 .gold { color: var(--forum-primary); }
-.fl-h2 .gold-underline { background: none; text-decoration: none; }
-.fl-lead { margin-block-start: 14px; color: var(--forum-text); line-height: 1.9; }
-.fl-note { margin-block-start: 14px; color: var(--fl-muted); font-size: .95rem; }
+.fl-h2 .gold-underline { display: inline; background: none; text-decoration: none; }
+.fl-h2 .gold-underline::after { content: none; }
+.fl-lead { max-width: 760px; color: var(--forum-text); font-size: clamp(17px, 2vw, 19px); line-height: 1.7; }
+.fl-lead + .fl-lead { margin-block-start: 14px; }
+.fl-note { margin-block-start: 14px; color: var(--fl-muted); font-size: 15px; }
 
 /* ---- Tags and bullets ---- */
 .fl-tag {
-  display: inline-block; padding: 4px 12px; border-radius: 999px; font-size: .82rem; font-weight: 700;
-  background: rgba(var(--forum-gold-rgb), .22); color: var(--forum-ink);
+  display: inline-block; margin-block-end: 10px; padding: 3px 12px; border-radius: 999px; font-size: 13px; font-weight: 700;
+  background: color-mix(in srgb, var(--forum-primary) 12%, #fff); color: var(--forum-primary-deep);
 }
-.fl-bullets { display: grid; gap: 10px; margin-block: 14px; }
+/* The gold chip: the invitation-only day, the second (gold) exhibition card, the strategic tier. */
+.fl-tag--gold, .fl-day:first-child .fl-tag, .fl-exhibit .fl-card:nth-child(even) .fl-tag, .fl-tier--strategic .fl-tag {
+  background: color-mix(in srgb, var(--forum-gold) 22%, #fff); color: var(--forum-gold-ink);
+}
+.fl-bullets { display: grid; gap: 8px; margin-block: 12px 0; list-style: none; padding: 0; }
 .fl-bullets li { position: relative; padding-inline-start: 20px; line-height: 1.7; }
 .fl-bullets li::before {
-  content: ''; position: absolute; inset-inline-start: 0; top: .7em; width: 8px; height: 8px; border-radius: 50%;
+  content: ''; position: absolute; inset-inline-start: 0; top: 11px; width: 8px; height: 8px; border-radius: 50%;
   background: var(--forum-primary);
 }
 .fl-bullets--gold li::before { background: var(--forum-gold); }
@@ -76,46 +86,48 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
 /* ---- Hero ---- */
 .fl-hero {
   position: relative; overflow: hidden; color: var(--forum-on-primary);
-  background: linear-gradient(135deg, var(--forum-hero-start) 0%, var(--forum-primary-deep) 100%);
-  padding-block: clamp(40px, 6vw, 80px);
+  background: linear-gradient(135deg, var(--forum-hero-start) 0%, var(--forum-primary-deep) 75%);
+  padding-block: 80px 96px;
 }
+/* Two faint rings at the inline end (left in Arabic, right in English), as in the reference. */
 .fl-hero::before, .fl-hero::after {
   content: ''; position: absolute; pointer-events: none; border-radius: 50%; z-index: 0;
+  border: 2px solid rgba(var(--forum-on-primary-rgb), .10);
 }
-.fl-hero::before { width: 360px; height: 360px; inset-inline-end: -120px; top: -160px; border: 28px solid var(--forum-gold); opacity: .95; }
-.fl-hero::after { width: 220px; height: 220px; inset-inline-start: -90px; bottom: -110px; border: 2px solid rgba(var(--forum-on-primary-rgb), .35); }
+.fl-hero::before { width: 760px; height: 760px; inset-inline-end: -260px; bottom: -420px; }
+.fl-hero::after { width: 420px; height: 420px; inset-inline-end: -80px; top: -200px; }
 .fl-hero .container { position: relative; z-index: 1; }
-.fl-hero-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 40px; align-items: center; }
+.fl-hero-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 48px; align-items: center; }
 .fl-hero .breadcrumb a, .fl-hero .breadcrumb span { color: var(--forum-on-primary); }
-.fl-hero-kicker { display: inline-flex; align-items: center; gap: 10px; font-weight: 700; color: var(--forum-on-primary); }
-.fl-hero-kicker::before { content: ''; width: 28px; height: 3px; background: var(--forum-gold); border-radius: 2px; }
-.fl-hero-title { margin-block: 12px 8px; font-size: clamp(2.2rem, 6vw, 4.1rem); font-weight: 800; line-height: 1.15; text-wrap: balance; }
-.fl-hero-tagline { color: var(--fl-gold-light); font-size: clamp(1.5rem, 3vw, 2rem); font-weight: 800; }
-.fl-hero-desc { margin-block-start: 14px; max-width: 640px; color: var(--forum-on-primary); line-height: 1.9; }
-.fl-chips { display: flex; flex-wrap: wrap; gap: 12px; margin-block-start: 22px; }
+/* White, not the reference's light gold: 16px gold on the red fails 4.5:1 (UX §1.3). */
+.fl-hero-kicker { display: inline-block; margin-block-end: 10px; font-size: 16px; font-weight: 700; color: var(--forum-on-primary); }
+html[dir="ltr"] .fl-hero-kicker { letter-spacing: .3px; }
+.fl-hero-title { margin-block: 0 12px; color: var(--forum-on-primary); font-size: clamp(38px, 6vw, 68px); font-weight: 900; line-height: 1.15; }
+.fl-hero-tagline { margin-block-end: 14px; color: var(--fl-gold-light); font-size: clamp(22px, 3vw, 32px); font-weight: 800; }
+.fl-hero-desc { max-width: 620px; margin-block-end: 26px; color: var(--forum-on-primary); font-size: 18px; }
+.fl-chips { display: flex; flex-wrap: wrap; gap: 12px; margin-block-end: 30px; list-style: none; padding: 0; }
 .fl-chip {
-  display: grid; gap: 2px; padding: 10px 16px; border-radius: 14px;
-  background: rgba(var(--forum-on-primary-rgb), .12); border: 1px solid rgba(var(--forum-on-primary-rgb), .3);
+  padding: 10px 16px; border-radius: 14px; font-size: 15px; line-height: 1.5;
+  background: rgba(var(--forum-on-primary-rgb), .12); border: 1px solid rgba(var(--forum-on-primary-rgb), .28);
 }
-.fl-chip b { font-weight: 800; }
-.fl-chip span { font-size: .92rem; }
-.fl-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-block-start: 26px; }
+.fl-chip b { display: block; font-size: 17px; font-weight: 700; line-height: 1.5; }
+.fl-ctas { display: flex; flex-wrap: wrap; gap: 12px; }
 .fl-ctas--center { justify-content: center; }
 .fl-hero-card {
-  background: var(--white, #fff); color: var(--forum-ink); border-radius: 24px; padding: 30px 26px; text-align: center;
+  background: var(--white, #fff); color: var(--forum-ink); border-radius: 24px; padding: 30px; text-align: center;
   box-shadow: var(--fl-shadow-lg);
 }
-.fl-hero-logo { width: auto; max-width: 100%; height: 80px; margin-inline: auto; margin-block-end: 14px; object-fit: contain; }
-.fl-count-label { font-weight: 700; color: var(--forum-ink); }
-.fl-count-cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-block: 14px; }
-.fl-cell { display: grid; gap: 4px; padding: 12px 4px; border-radius: 14px; background: var(--forum-surface); }
+.fl-hero-logo { width: 150px; max-width: 100%; height: auto; margin-inline: auto; margin-block-end: 10px; object-fit: contain; }
+.fl-count-label { margin-block-end: 14px; font-weight: 700; color: var(--forum-primary-deep); }
+.fl-count-cells { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+.fl-cell { padding: 12px 4px; border-radius: 14px; background: var(--fl-paper); border: 1px solid var(--fl-line); }
 .fl-cell b {
-  display: block; min-width: 2ch; margin-inline: auto; color: var(--forum-primary); font-size: clamp(1.5rem, 3vw, 2.1rem);
-  font-weight: 800; font-variant-numeric: tabular-nums; line-height: 1.1;
+  display: block; color: var(--forum-primary); font-size: clamp(28px, 4vw, 40px);
+  font-weight: 900; font-variant-numeric: tabular-nums; line-height: 1.1;
 }
-.fl-cell span { font-size: .85rem; color: var(--forum-text); }
-.fl-count-live, .fl-count-after { margin-block: 16px; color: var(--forum-primary); font-size: 1.25rem; font-weight: 800; }
-.fl-count-note { margin-block-start: 8px; color: var(--fl-muted); font-size: .92rem; }
+.fl-cell span { font-size: 13px; font-weight: 600; color: var(--fl-muted); }
+.fl-count-live, .fl-count-after { margin-block: 16px; color: var(--forum-primary); font-size: 22px; font-weight: 800; }
+.fl-count-note { margin-block-start: 12px; color: var(--fl-muted); font-size: 13px; }
 
 /* ---- Unit tabs: not sticky on the landing (the section sub-nav is) ---- */
 .forum-landing .fl-unit-tabs { position: static; box-shadow: none; }
@@ -144,81 +156,89 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
 /* ---- Stats strip ---- */
 .fl-stats { background: var(--white, #fff); border-block-end: 1px solid var(--fl-line); }
 .fl-stats-list { display: grid; grid-template-columns: repeat(6, 1fr); list-style: none; margin: 0; padding: 0; }
-.fl-stat { display: grid; gap: 4px; padding: 26px 14px; text-align: center; border-inline-start: 1px solid var(--fl-line); }
+.fl-stat { padding: 28px 12px; text-align: center; border-inline-start: 1px solid var(--fl-line); }
 .fl-stat:first-child { border-inline-start: 0; }
-.fl-stat b { color: var(--forum-primary); font-size: clamp(1.5rem, 3vw, 2.1rem); font-weight: 800; }
-.fl-stat span { color: var(--forum-text); font-size: .92rem; }
+.fl-stat b { display: block; color: var(--forum-primary); font-size: clamp(24px, 3vw, 34px); font-weight: 900; line-height: 1.2; }
+.fl-stat span { color: var(--forum-text); font-size: 14px; font-weight: 600; }
 
 /* ---- Split (about, startups) ---- */
-.fl-split-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 48px; align-items: start; }
+.fl-split-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; }
 .fl-split-text .fl-head { margin-block-end: 0; }
-.fl-split-cta { margin-block-start: 24px; }
-.fl-pillars { display: grid; gap: 16px; list-style: none; margin: 0; padding: 0; }
+.fl-split-cta { margin-block-start: 22px; }
+.fl-pillars { display: grid; gap: 14px; list-style: none; margin: 0; padding: 0; }
 .fl-pillar {
-  display: flex; gap: 16px; align-items: flex-start; padding: 22px; background: var(--white, #fff);
-  border: 1px solid var(--fl-line); border-radius: var(--fl-radius); box-shadow: var(--fl-shadow);
+  display: flex; gap: 16px; align-items: flex-start; padding: 18px 20px; background: var(--white, #fff);
+  border: 1px solid var(--fl-line); border-radius: 16px;
 }
 .fl-pillar-n {
-  flex: none; display: grid; place-items: center; width: 44px; height: 44px; border-radius: 12px;
-  background: var(--forum-primary); color: var(--forum-on-primary); font-weight: 800;
+  flex: 0 0 44px; display: flex; align-items: center; justify-content: center; height: 44px; border-radius: 12px;
+  background: var(--forum-primary); color: var(--forum-on-primary); font-size: 18px; font-weight: 900;
 }
-.fl-pillar h3 { color: var(--forum-ink); font-size: 1.15rem; font-weight: 800; }
-.fl-pillar p { margin-block-start: 4px; line-height: 1.8; }
+.fl-pillar h3 { color: var(--forum-ink); font-size: 18px; font-weight: 700; line-height: 1.3; }
+.fl-pillar p { margin-block-start: 2px; font-size: 15px; }
 
 /* ---- Feature (angel network) ---- */
 .fl-feature { background: var(--forum-primary-deep); color: var(--forum-on-primary); }
-.fl-feature-grid { display: grid; grid-template-columns: 1.1fr 1fr; gap: 48px; align-items: center; }
+.fl-feature-grid { display: grid; grid-template-columns: 1.2fr 1fr; gap: 40px; align-items: center; }
 .fl-feature .fl-head { margin-block-end: 0; }
-.fl-feature :is(.fl-kicker, .fl-h2, .fl-lead) { color: var(--forum-on-primary); }
+.fl-feature :is(.fl-kicker, .fl-h2) { color: var(--forum-on-primary); }
+.fl-feature .fl-kicker { color: var(--fl-gold-light); }
+.fl-feature .fl-lead { color: color-mix(in srgb, var(--forum-on-primary) 92%, var(--forum-primary-deep)); }
 .fl-feature .fl-h2 .gold { color: var(--fl-gold-light); }
-.fl-big { display: grid; gap: 14px; list-style: none; margin: 0; padding: 0; }
+.fl-big { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; }
 .fl-big li {
-  display: flex; align-items: baseline; gap: 16px; padding: 18px 22px; border-radius: var(--fl-radius);
-  background: rgba(var(--forum-on-primary-rgb), .1); border: 1px solid rgba(var(--forum-on-primary-rgb), .2);
+  padding: 22px 14px; border-radius: 16px; text-align: center;
+  background: rgba(var(--forum-on-primary-rgb), .08); border: 1px solid rgba(var(--forum-on-primary-rgb), .18);
 }
-.fl-big b { font-size: clamp(1.8rem, 4vw, 2.6rem); font-weight: 800; color: var(--forum-on-primary); }
+.fl-big b { display: block; font-size: clamp(28px, 3.5vw, 40px); font-weight: 900; line-height: 1.2; color: var(--forum-on-primary); }
+.fl-big span { font-size: 14px; color: color-mix(in srgb, var(--forum-on-primary) 80%, var(--forum-primary-deep)); }
 
 /* ---- Programme ---- */
-.fl-days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 20px; }
+.fl-days { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
 .fl-day { display: flex; flex-direction: column; overflow: hidden; background: var(--white, #fff); border: 1px solid var(--fl-line); border-radius: var(--fl-radius); box-shadow: var(--fl-shadow); }
-.fl-day-hd { padding: 20px 22px; background: var(--forum-surface); }
+.fl-day-hd { padding: 20px 24px; background: var(--forum-surface); border-block-end: 1px solid var(--fl-line); }
 .fl-day:first-child .fl-day-hd { background: var(--forum-primary-deep); color: var(--forum-on-primary); }
-.fl-day-date { color: var(--forum-link); font-weight: 800; }
+.fl-day-date { color: var(--forum-link); font-size: 15px; font-weight: 800; }
 .fl-day:first-child .fl-day-date, .fl-day:first-child h3 { color: var(--forum-on-primary); }
-.fl-day h3 { margin-block-start: 4px; color: var(--forum-ink); font-size: 1.1rem; font-weight: 800; }
-.fl-day-bd { display: flex; flex: 1; flex-direction: column; align-items: flex-start; padding: 6px 22px 22px; }
-.fl-day-bd .fl-tag { margin-block-start: auto; }
-.fl-tracks { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-block-start: 32px; list-style: none; padding: 0; }
+.fl-day h3 { color: var(--forum-ink); font-size: 21px; font-weight: 700; line-height: 1.3; }
+.fl-day-bd { display: flex; flex: 1; flex-direction: column; padding: 20px 24px; }
+.fl-day-bd .fl-bullets { margin-block: 0 18px; }
+.fl-day-bd .fl-tag { margin-block-start: auto; align-self: flex-start; }
+.fl-tracks { display: flex; flex-wrap: wrap; justify-content: center; gap: 10px; margin-block-start: 30px; list-style: none; padding: 0; }
 .fl-tracks li {
   padding: 8px 18px; border-radius: 999px; background: var(--white, #fff); border: 1px solid var(--fl-line);
-  color: var(--forum-ink); font-weight: 600; font-size: .95rem;
+  color: var(--forum-text); font-weight: 600; font-size: 15px;
 }
 
 /* ---- Key dates ---- */
 .fl-dates-list { display: grid; grid-template-columns: repeat(4, 1fr); gap: 16px; list-style: none; margin: 0; padding: 0; }
-.fl-date {
-  display: grid; gap: 6px; padding: 22px; text-align: center; background: var(--white, #fff);
-  border-radius: var(--fl-radius); border-block-start: 4px solid var(--forum-gold); box-shadow: var(--fl-shadow);
-}
-.fl-date b { color: var(--forum-primary); font-size: 1.25rem; font-weight: 800; }
+.fl-date { padding: 20px; background: var(--white, #fff); border: 1px solid var(--fl-line); border-radius: 16px; }
+.fl-date b { display: block; color: var(--forum-primary); font-size: 20px; font-weight: 900; }
+.fl-date span { font-size: 15px; }
 
 /* ---- Cards (exhibition, venues, tiers) ---- */
 .fl-card-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 22px; }
 .fl-card-grid--3 { grid-template-columns: repeat(3, 1fr); }
 .fl-card {
-  display: flex; flex-direction: column; align-items: flex-start; padding: 28px; background: var(--white, #fff);
+  display: flex; flex-direction: column; align-items: stretch; padding: 28px; background: var(--white, #fff);
   border: 1px solid var(--fl-line); border-radius: var(--fl-radius); box-shadow: var(--fl-shadow);
   border-block-start: 6px solid var(--forum-primary);
 }
+.fl-card > .fl-tag { align-self: flex-start; }
 .fl-card-grid > .fl-card:nth-child(even) { border-block-start-color: var(--forum-gold); }
-.fl-card h3 { margin-block-start: 10px; color: var(--forum-ink); font-size: 1.25rem; font-weight: 800; }
+/* Venues start gold (the opening day), then red. */
+.fl-venues .fl-card-grid > .fl-card:nth-child(odd) { border-block-start-color: var(--forum-gold); }
+.fl-venues .fl-card-grid > .fl-card:nth-child(even) { border-block-start-color: var(--forum-primary); }
+.fl-card h3 { color: var(--forum-ink); font-size: 21px; font-weight: 700; line-height: 1.3; }
+.fl-card .fl-bullets--gold li::before, .fl-tier .fl-bullets li::before { background: var(--forum-gold); }
 .fl-card-when { color: var(--forum-link); font-weight: 800; }
-.fl-venues .fl-card-when + h3 { margin-block-start: 4px; }
-.fl-card-address { margin-block: 10px 0; line-height: 1.8; }
-.fl-card-action { margin-block-start: auto; padding-block-start: 20px; }
+.fl-venues .fl-card { gap: 6px; }
+.fl-card-address { margin-block: 8px 0; }
+.fl-card-action { margin-block-start: 20px; }
+.fl-venues .fl-card-action { margin-block-start: 10px; }
 .fl-tier h3 { display: flex; align-items: center; gap: 10px; }
-.fl-dot { width: 12px; height: 12px; border-radius: 50%; background: var(--forum-primary); }
-.fl-tier--strategic { border: 2px solid var(--forum-gold); border-block-start-width: 6px; background: linear-gradient(180deg, var(--forum-surface) 0%, var(--white, #fff) 55%); }
+.fl-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--forum-primary); }
+.fl-tier--strategic { border: 2px solid var(--forum-gold); background: linear-gradient(180deg, color-mix(in srgb, var(--forum-gold) 8%, #fff), var(--white, #fff)); }
 .fl-tier--strategic .fl-dot { background: var(--forum-gold); }
 .fl-tier--silver .fl-dot { background: var(--forum-primary-deep); }
 /* An untoned tier keeps the red top bar wherever it stands (the generic card grid alternates red/gold). A toned tier is
@@ -228,10 +248,20 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
    different from «عادي» (red top, red dot) in any position; the strategic card keeps the full gold frame and cream gradient. */
 .fl-card-grid > .fl-tier.fl-tier--gold { border-block-start-color: var(--forum-gold); }
 .fl-tier--gold .fl-dot { background: var(--forum-gold); }
-.fl-tiers-cta { margin-block-start: 30px; }
+.fl-tiers-cta { margin-block-start: 28px; }
 
-/* ---- FAQ (the shared _Faq markup inside the landing) ---- */
-.fl-faq .faq-list { margin-block-start: 0; }
+/* ---- FAQ (the shared _Faq markup inside the landing, drawn as the reference's plain accordion: a "+" that turns "–") ---- */
+.fl-faq .faq-list { display: grid; gap: 12px; max-width: none; margin: 0; }
+.fl-faq .faq-item { background: var(--white, #fff); border: 1px solid var(--fl-line); border-radius: 14px; box-shadow: none; }
+.fl-faq .faq-item:hover, .fl-faq .faq-item.is-open { border-color: var(--fl-line); box-shadow: none; }
+.fl-faq .faq-question { gap: 12px; padding: 18px 22px; background: none; font: inherit; line-height: 1.7; color: var(--forum-ink); }
+.fl-faq .faq-question:hover { background: none; }
+.fl-faq .faq-question:focus-visible { outline: 3px solid var(--forum-gold); outline-offset: 2px; }
+.fl-faq .faq-question h3, .fl-faq .faq-item.is-open .faq-question h3 { color: var(--forum-ink); font-size: 17px; font-weight: 700; line-height: 1.7; }
+.fl-faq .faq-toggle, .fl-faq .faq-item.is-open .faq-toggle { width: 22px; height: 22px; background: none; color: var(--forum-primary); transform: none; }
+.fl-faq .faq-toggle svg { width: 18px; height: 18px; }
+.fl-faq .faq-item.is-open .faq-toggle svg line:first-child { display: none; }
+.fl-faq .faq-answer-inner { padding: 0 22px 18px; color: var(--forum-text); font-size: 17px; line-height: 1.7; }
 
 /* ---- Register (F13b): tabs + four forms. Without JS the tablist stays hidden and the panels are stacked. ---- */
 /* Anchors: html's scroll-padding-top already clears the header; the margin clears only the 56px bar + 16px (F13a N4-2). */
@@ -244,7 +274,7 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
 .fl-reg-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; border-block-end: 1px solid var(--fl-line); }
 .fl-reg-tab {
   min-height: 56px; padding: 18px 10px; background: none; border: 0; border-block-end: 4px solid transparent;
-  color: var(--fl-muted); font: inherit; font-size: 1rem; font-weight: 700; cursor: pointer;
+  color: var(--fl-muted); font: inherit; font-size: 1rem; font-weight: 700; line-height: normal; cursor: pointer;
 }
 .fl-reg-tab:hover { color: var(--forum-link); }
 .fl-reg-tab[aria-selected="true"] {
@@ -256,8 +286,8 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
 /* Stacked (no JS, or one tab): a hairline between the panels. */
 .fl-register:not(.fl-reg--tabs) .fl-reg-panel + .fl-reg-panel { border-block-start: 1px solid var(--fl-line); }
 .fl-reg-intro { margin-block-end: 22px; scroll-margin-top: 72px; }
-.fl-reg-intro h3 { color: var(--forum-ink); font-size: 1.35rem; font-weight: 800; }
-.fl-reg-intro p { max-width: 640px; margin-block-start: 6px; line-height: 1.8; }
+.fl-reg-intro h3 { color: var(--forum-ink); font-size: 21px; font-weight: 700; line-height: 1.3; }
+.fl-reg-intro p { max-width: 640px; }
 .fl-reg-note { margin-block-end: 14px; color: var(--fl-muted); font-size: .9rem; }
 .fl-reg-row { display: grid; grid-template-columns: repeat(2, 1fr); gap: 0 16px; }
 .fl-field { display: flex; flex-direction: column; gap: 6px; margin-block-end: 16px; min-width: 0; }
@@ -265,18 +295,18 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
 .fl-req { color: var(--forum-primary); margin-inline-start: 2px; }
 .fl-field :is(input, select, textarea) {
   width: 100%; padding: 12px 14px; border: 1.5px solid var(--fl-line); border-radius: 12px; background: var(--fl-paper);
-  color: var(--forum-ink); font: inherit; font-size: 1rem; text-align: start;
+  color: var(--forum-ink); font: inherit; font-size: 1rem; line-height: normal; text-align: start;
 }
 .fl-field textarea { min-height: 96px; resize: vertical; }
 .fl-field :is(input, select, textarea):focus { border-color: var(--forum-primary); background: var(--white, #fff); outline: 3px solid rgba(var(--forum-gold-rgb), .55); outline-offset: 1px; }
 .fl-field [aria-invalid="true"] { border-color: var(--forum-primary-deep); background: #fff7f8; }
 .fl-field-error { color: var(--forum-primary-deep); font-size: .875rem; font-weight: 600; }
-.fl-consent { display: flex; align-items: flex-start; gap: 10px; margin-block: 4px 20px; font-size: .9rem; line-height: 1.7; }
+.fl-consent { display: flex; align-items: flex-start; gap: 10px; margin-block: 4px 20px; font-size: 14px; line-height: 1.7; }
 .fl-consent input { flex: none; width: 18px; height: 18px; margin-block-start: 4px; accent-color: var(--forum-primary); }
 .fl-consent a { color: var(--forum-link); font-weight: 700; text-decoration: underline; }
 .fl-reg-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 .fl-reg-foot small { color: var(--fl-muted); }
-.fl-reg-foot .fl-btn { border: 2px solid var(--forum-primary); cursor: pointer; font-family: inherit; }
+.fl-reg-foot .fl-btn { border: 2px solid var(--forum-primary); cursor: pointer; font-family: inherit; line-height: normal; }
 .fl-reg-foot .fl-btn:disabled { opacity: .7; cursor: progress; transform: none; }
 .fl-reg-alert, .fl-reg-success { margin-block: 0 16px; padding: 14px 18px; border-radius: 12px; font-weight: 600; line-height: 1.7; }
 .fl-reg-alert { background: #fbe3e6; color: var(--forum-primary-deep); }
@@ -288,49 +318,49 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
 
 /* ---- Final band ---- */
 .fl-final {
-  padding-block: clamp(56px, 8vw, 88px); color: var(--forum-on-primary);
-  background: linear-gradient(135deg, var(--forum-hero-start) 0%, var(--forum-primary-deep) 100%);
+  padding-block: 72px; color: var(--forum-on-primary);
+  background: linear-gradient(135deg, var(--forum-hero-start), var(--forum-primary-deep));
 }
-.fl-final :is(.fl-h2, .fl-lead) { color: var(--forum-on-primary); }
+.fl-final .fl-h2 { color: var(--forum-on-primary); }
+.fl-final .fl-lead { max-width: none; margin-block-end: 24px; color: var(--forum-on-primary); font-size: 17px; }
 
 /* ---- Mobile sticky bar (≤640 only) ---- */
 .fl-sticky { display: none; }
 @media (max-width: 640px) {
   .fl-sticky:not([hidden]) {
     position: fixed; inset-inline: 0; bottom: 0; z-index: 30; display: flex; gap: 10px;
-    padding: 10px 12px max(10px, env(safe-area-inset-bottom)); background: var(--white, #fff);
-    border-block-start: 1px solid var(--fl-line); box-shadow: 0 -6px 18px rgba(0, 0, 0, .08);
+    padding: 10px 16px max(10px, env(safe-area-inset-bottom)); background: rgba(251, 248, 241, .96);
+    border-block-start: 1px solid var(--fl-line);
   }
-  .fl-sticky .fl-btn { flex: 1; min-height: 44px; padding: 8px 12px; font-size: .95rem; }
-  body.fl-sticky-on { padding-block-end: 72px; }
+  .fl-sticky .fl-btn { flex: 1; padding: 12px; }
+  /* English labels are longer: one line each at 375px. */
+  html[lang="en"] .fl-sticky .fl-btn { padding-inline: 8px; font-size: 14px; }
+  body.fl-sticky-on { padding-block-end: 70px; }
 }
 
-/* ---- Responsive ---- */
+/* ---- Responsive (the reference's two breakpoints) ---- */
 @media (max-width: 1024px) {
   .fl-hero-grid, .fl-split-grid, .fl-feature-grid { grid-template-columns: 1fr; }
   .fl-days { grid-template-columns: 1fr; }
   .fl-card-grid--3 { grid-template-columns: 1fr; }
   .fl-stats-list { grid-template-columns: repeat(3, 1fr); }
+  .fl-stat { border-block-end: 1px solid var(--fl-line); }
   .fl-stat:nth-child(3n + 1) { border-inline-start: 0; }
-  .fl-stat:nth-child(-n + 3) { border-block-end: 1px solid var(--fl-line); }
   .fl-dates-list { grid-template-columns: repeat(2, 1fr); }
   .fl-subnav-list { justify-content: flex-start; }
 }
 @media (max-width: 640px) {
-  .fl-chips { flex-direction: column; }
-  .fl-ctas { flex-direction: column; }
-  .fl-ctas .fl-btn { width: 100%; }
+  .fl-section { padding-block: 64px; }
   .fl-hero-card { padding: 22px; }
   .fl-stats-list { grid-template-columns: repeat(2, 1fr); }
-  .fl-stat { border-inline-start: 0; border-block-end: 1px solid var(--fl-line); }
+  .fl-stat, .fl-stat:nth-child(3n + 1) { border-inline-start: 0; }
   .fl-stat:nth-child(even) { border-inline-start: 1px solid var(--fl-line); }
-  .fl-stat:nth-last-child(-n + 2) { border-block-end: 0; }
+  .fl-big { grid-template-columns: 1fr; }
   .fl-dates-list, .fl-card-grid { grid-template-columns: 1fr; }
   .fl-subnav-cta { padding: 6px 14px; }
   .fl-reg-tabs { grid-auto-flow: row; grid-template-columns: repeat(2, 1fr); }
   .fl-reg-panel { padding: 22px; }
   .fl-reg-row { grid-template-columns: 1fr; }
-  .fl-reg-foot .fl-btn { width: 100%; }
 }
 @media (prefers-reduced-motion: reduce) {
   .fl-btn { transition: none; }
