@@ -8,6 +8,8 @@
     var intro = (LText)ViewData["LandingIntro"]!;
     var c = Model.Countdown;
     var state = c.State;
+    // The bundled symbol gets the content-hash ?v= like the landing header's, so the two are one download (F18 QA).
+    var logoSrc = Model.LogoSrc == InnovestHolding.Infrastructure.Content.ForumAssets.Symbol ? Context.Versioned(Model.LogoSrc) : Model.LogoSrc;
 }
 <section id="top" class="fl-hero" aria-labelledby="fl-title">
   <div class="container fl-hero-grid">
@@ -49,7 +51,7 @@
       }
     </div>
     <div class="fl-hero-card">
-      <img class="fl-hero-logo" src="@Model.LogoSrc" width="@Model.LogoWidth" height="@Model.LogoHeight" alt="@Model.LogoAlt" lang="@Model.LogoAlt.Lang">
+      <img class="fl-hero-logo" src="@logoSrc" width="@Model.LogoWidth" height="@Model.LogoHeight" alt="@Model.LogoAlt" lang="@Model.LogoAlt.Lang">
       <div class="fl-count" role="@(state == CountdownState.Off ? null : "timer")" aria-live="off" data-state="@c.StateName" data-start="@c.StartUtc" data-end="@c.EndUtc"
            data-sr="@(state == CountdownState.Off ? null : L[K.Ui.CountdownSr, "{0}", "{1}"].Value)">
         @if (state != CountdownState.Off && !c.Label.IsEmpty)
