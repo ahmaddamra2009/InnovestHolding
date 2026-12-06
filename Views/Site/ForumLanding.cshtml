@@ -78,8 +78,11 @@ else
 @foreach (var block in Model.Blocks)
 {
   if (block is ForumHeroBlock or ForumStickyBlock) { continue; }
+  // F18: a run of light sections starts on paper after any band of its own colour (stats strip, angel band, register,
+  // final band) and then alternates paper / cream — the reference's rhythm; two equal neighbours never touch.
   var light = block is LandingSplitBlock or ForumProgramBlock or LandingCardsBlock or ForumTiersBlock or LandingFaqBlock
-              || block is LandingFiguresBlock { Variant: not LandingFiguresVariant.Feature };
+              || block is LandingFiguresBlock { Variant: not (LandingFiguresVariant.Feature or LandingFiguresVariant.Strip) };
+  if (!light) { tone = 0; }
   ViewData["Tone"] = light ? (tone++ % 2 == 0 ? "fl-tone-a" : "fl-tone-b") : null;
   switch (block)
   {
