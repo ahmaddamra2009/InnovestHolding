@@ -117,14 +117,18 @@ public class ForumLandingShellTests(TestAppFactory f)
         }
         foreach (var tab in new[] { "attend", "exhibit", "partner", "startup" })
             Assert.Contains($"href=\"#register-{tab}\"", footer);
-        // The forum's contact keys (the email and the two phones AddForumLandingFooter filled where empty).
+        // The forum's contact keys, as SetForumLandingContacts set them: the reference footer's email, then its three phones
+        // in its order.
         Assert.Contains("href=\"mailto:info@innovest-arab.com\"", footer);
-        Assert.Contains("href=\"tel:&#x2B;201515204475\"", footer);
-        Assert.Contains("href=\"tel:&#x2B;201000820029\"", footer);
-        Assert.Contains("href=\"tel:&#x2B;201141410808\"", footer);
+        var order = new[] { "mailto:info@innovest-arab.com", "tel:&#x2B;201000820029", "tel:&#x2B;201141410808", "tel:&#x2B;201515204475" }
+            .Select(h => footer.IndexOf("href=\"" + h + "\"", StringComparison.Ordinal)).ToList();
+        Assert.DoesNotContain(-1, order);
+        Assert.Equal(order.Order(), order);
         Assert.Contains("href=\"https://www.innovest-arab.com\" rel=\"noopener noreferrer\"", footer);
         var address = await RowAsync(ContentKeys.Forum.ContactAddress);
         Assert.Contains(Enc(english ? address.En! : address.Ar), footer);
+        var landing = SetForumLandingContacts.Contacts.Single(r => r[0] == ContentKeys.Forum.ContactAddress);
+        Assert.Contains(Enc(english ? landing[2] : landing[1]), footer);                     // the reference landing's address
     }
 
     [Fact] // the footer follows the admin's edits: a changed text shows, an emptied link label removes its link, English falls back
@@ -148,7 +152,7 @@ public class ForumLandingShellTests(TestAppFactory f)
             Assert.DoesNotContain("#register-exhibit", en);
             Assert.Contains("#register-attend", ar);
             Assert.DoesNotContain("not a phone F18", ar);
-            Assert.Contains("href=\"tel:&#x2B;201515204475\"", ar);                    // the valid phone stays
+            Assert.Contains("href=\"tel:&#x2B;201000820029\"", ar);                    // the valid first phone stays
             Assert.Contains("<bdi dir=\"ltr\">0100 082 0029</bdi>", ar);
             Assert.DoesNotContain("tel:01000820029", ar);
         }
@@ -198,8 +202,12 @@ public class ForumLandingShellTests(TestAppFactory f)
             var stored = await RowAsync(row[0]);
             Assert.Equal((row[1], row[2]), (stored.Ar, stored.En));
         }
-        foreach (var (key, value) in AddForumLandingFooter.FilledContacts)
-            Assert.Equal(value, (await RowAsync(key)).Ar);
+        // The contact keys end as SetForumLandingContacts (the next migration) sets them: the reference landing's values.
+        foreach (var row in SetForumLandingContacts.Contacts)
+        {
+            var stored = await RowAsync(row[0]);
+            Assert.Equal((row[1], row[2]), (stored.Ar, stored.En));
+        }
         var visible = await f.DbAsync(db => db.PageSections.AsNoTracking()
             .Where(s => s.PageKey == "forum" && AddForumLandingFooter.HiddenSections.Contains(s.SectionKey)).Select(s => s.IsVisible).ToListAsync());
         Assert.Equal(3, visible.Count);
