@@ -1,6 +1,7 @@
 @model LandingCardsBlock
-@* F13a: the exhibition's booth cards (chip, h3, bullets, button) and the venues (date line, h3, address lines, map link
-   in a new tab: the venue's name is in the link's visually hidden text). *@
+@* F13a: the exhibition's booth cards (chip, h3, bullets, button: the first card's red, the next one's outlined, as the
+   card tops alternate red/gold) and the venues (date line, h3, address lines on one line split by "·", map link in a new
+   tab: the venue's name is in the link's visually hidden text). *@
 @{
     var tone = ViewData["Tone"] as string;
     var headId = "fl-h-" + Model.Anchor;
@@ -9,8 +10,9 @@
   <div class="container">
     <partial name="Blocks/_LandingHead" model="Model.Head" view-data='new ViewDataDictionary(ViewData) { ["HeadId"] = headId, ["Center"] = Model.Venues }' />
     <div class="fl-card-grid">
-      @foreach (var card in Model.Cards)
+      @for (var n = 0; n < Model.Cards.Count; n++)
       {
+        var card = Model.Cards[n];
         <article class="fl-card">
           @if (!card.Tag.IsEmpty) { <span class="fl-tag" lang="@card.Tag.Lang" dir="@card.Tag.Dir">@card.Tag</span> }
           @if (!card.Kicker.IsEmpty) { <p class="fl-card-when" lang="@card.Kicker.Lang" dir="@card.Kicker.Dir">@card.Kicker</p> }
@@ -22,7 +24,7 @@
               <p class="fl-card-address">
                 @for (var i = 0; i < card.Lines.Count; i++)
                 {
-                  if (i > 0) { <br> }
+                  if (i > 0) { <span aria-hidden="true"> · </span> }
                   <span lang="@card.Lines[i].Lang" dir="@card.Lines[i].Dir">@card.Lines[i]</span>
                 }
               </p>
@@ -37,7 +39,7 @@
           @if (card.Link is { } link)
           {
             <p class="fl-card-action">
-              <a class="fl-btn @(Model.Venues ? "fl-btn--line" : "fl-btn--red")" href="@link.Href" rel="@link.Rel" target="@(link.External ? "_blank" : null)" lang="@link.Title.Lang" dir="@link.Title.Dir">@link.Title@if (Model.Venues) {<span class="visually-hidden" lang="@card.Title.Lang" dir="@card.Title.Dir">: @card.Title</span>}@if (link.External) {<span class="visually-hidden"> @L[K.Ui.OpensInNewTab]</span><span class="fl-ext" aria-hidden="true"> ↗</span>}</a>
+              <a class="fl-btn @(Model.Venues || n % 2 == 1 ? "fl-btn--line" : "fl-btn--red")" href="@link.Href" rel="@link.Rel" target="@(link.External ? "_blank" : null)" lang="@link.Title.Lang" dir="@link.Title.Dir">@link.Title@if (Model.Venues) {<span class="visually-hidden" lang="@card.Title.Lang" dir="@card.Title.Dir">: @card.Title</span>}@if (link.External) {<span class="visually-hidden"> @L[K.Ui.OpensInNewTab]</span><span class="fl-ext" aria-hidden="true"> ↗</span>}</a>
             </p>
           }
         </article>

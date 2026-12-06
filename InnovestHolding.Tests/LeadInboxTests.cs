@@ -806,7 +806,8 @@ public class LeadFormsMigrationTests
         var keys = await db.SiteContents.Select(c => c.SectionKey).ToListAsync();
         Assert.Empty(Infrastructure.Content.ContentKeys.All.Select(k => k.Key).Except(AdminLinksTests.AddedByAdminControl)
             .Except(Migrations.AddForumContent.NewKeys.Select(k => k[0])).Except(Migrations.AddForumLanding.NewKeys.Select(k => k[0]))
-            .Except(Migrations.AddForumRegisterForms.NewKeys.Select(k => k[0])).Except(keys));   // F13b (later)
+            .Except(Migrations.AddForumRegisterForms.NewKeys.Select(k => k[0]))
+            .Except(Migrations.AddForumLandingFooter.NewKeys.Select(k => k[0])).Except(keys));   // F13b, F18 (later)
 
         var after = await StateAsync(db);
 

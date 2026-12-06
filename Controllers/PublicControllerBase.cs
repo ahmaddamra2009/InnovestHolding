@@ -42,8 +42,9 @@ public abstract partial class PublicControllerBase : Controller
     /// A page with no text and no content block (links and calls to action do not count) shows its admin-managed empty
     /// text with the admin's empty-state page (Pages.EmptyActionPage) or else <paramref name="emptyAction"/>.
     /// </summary>
-    /// <param name="landing">F13a (the forum page only): render Views/Site/ForumLanding.cshtml with the section sub-nav and
-    /// add the forum's Event to the JSON-LD (while the hero shows a countdown).</param>
+    /// <param name="landing">F13a (the forum page only): render Views/Site/ForumLanding.cshtml — F18: with its own header (the
+    /// section links) and footer instead of the site's — and add the forum's Event to the JSON-LD (while the hero shows a
+    /// countdown).</param>
     protected IActionResult Page(string key, SiteViews v, IEnumerable<(string Key, BlockVm? Block)> blocks, LinkVm? emptyAction = null,
         bool landing = false)
     {
@@ -89,7 +90,10 @@ public abstract partial class PublicControllerBase : Controller
         SetRobots(seo.Robots);
         return View(landing ? "~/Views/Site/ForumLanding.cshtml" : "~/Views/Site/Page.cshtml", new SitePageVm
         {
-            LandingNav = landing ? v.LandingNav(list) : null,
+            // F18: the landing replaces the site's header, breadcrumb, unit tabs and footer with its own (its section links
+            // and register button are the header's: SiteViews.LandingNav).
+            LandingHeader = landing ? v.LandingHeader(list, v.LandingNav(list)) : null,
+            LandingFooter = landing ? v.LandingFooter(list) : null,
             Shell = v.Shell(key, baseUrl),
             Seo = seo,
             Key = key,

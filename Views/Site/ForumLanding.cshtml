@@ -1,14 +1,15 @@
 @model SitePageVm
 @using InnovestHolding.Infrastructure.Content
-@* F13a — /forum as the INNOVEST 2027 landing (Layla, UX-SPEC option A: the site's header and footer stay). The hero is the
-   page's only <h1> (the page title) and always comes first; without it, the title band of every page. Then the unit
-   tabs (not sticky here), the sticky section sub-nav, the sections in the admin's order (PageSections), the mobile bar
-   last. Landing sections alternate their light backgrounds by POSITION among the visible ones (fl-tone-a / -b), so
-   hiding one never leaves two equal neighbours. Every text is the snapshot's, resolved for the page language. *@
+@* F13a — /forum as the INNOVEST 2027 landing. F18 (Anas, 2026-12-06: "the same page as the reference"): the landing has its
+   own header (forum mark, section links, the register button, language switch, ☰) and footer instead of the site's, and no
+   breadcrumb, unit tabs or separate sub-nav. The hero is the page's only <h1> (the page title) and always comes first;
+   without it, the title band of every page. Then the sections in the admin's order (PageSections), the mobile bar last.
+   Light landing sections alternate their backgrounds (fl-tone-a / -b) among CONSECUTIVE light sections, starting again at
+   -a after any other block (stats, angel, register…) — the reference's pattern; two equal neighbours never touch. Every
+   text is the snapshot's, resolved for the page language. *@
 @{
     ViewData["Seo"] = Model.Seo;
     ViewData["Shell"] = Model.Shell;
-    var crumbs = Model.Shell.Breadcrumbs;
     var hero = Model.Blocks.OfType<ForumHeroBlock>().FirstOrDefault();
     var sticky = Model.Blocks.OfType<ForumStickyBlock>().FirstOrDefault();
     var tone = 0;
@@ -16,7 +17,17 @@
     ViewData["LandingIntro"] = Model.Intro;
 }
 @section Head {
+    @* Cairo 900 (the hero title, the countdown and figure numbers): this page only, the layout's font host. *@
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/forum-landing.css" asp-append-version="true">
+    <link rel="stylesheet" href="~/css/forum-shell.css" asp-append-version="true">
+    <noscript><link rel="stylesheet" href="~/css/forum-shell-nojs.css" asp-append-version="true"></noscript>
+}
+@section Header {
+    <partial name="_ForumLandingHeader" model="Model.LandingHeader" view-data="ViewData" />
+}
+@section Footer {
+    <partial name="_ForumLandingFooter" model="Model.LandingFooter" view-data="ViewData" />
 }
 @section Scripts {
     <script src="~/js/forum-landing.js" defer asp-append-version="true"></script>
@@ -30,7 +41,6 @@ else
 {
   <section class="page-hero">
     <div class="container">
-      <partial name="~/Views/Site/_Breadcrumb.cshtml" model="crumbs" />
       <h1 class="page-title" lang="@Model.Title.Lang" dir="@Model.Title.Dir">@Model.Title</h1>
       @if (!Model.Intro.IsEmpty)
       {
@@ -40,46 +50,16 @@ else
   </section>
 }
 
-@if (Model.UnitTabs.Count > 0)
-{
-  <nav class="unit-tabs fl-unit-tabs" aria-label="@Model.UnitTitle">
-    <div class="container unit-tabs-inner">
-      <ul>
-        @foreach (var tab in Model.UnitTabs)
-        {
-          <li><a href="@tab.Href" class="@(tab.Active ? "active" : null)" aria-current="@(tab.Active ? "page" : null)" lang="@tab.Title.Lang" dir="@tab.Title.Dir">@tab.Title</a></li>
-        }
-      </ul>
-    </div>
-  </nav>
-}
-
-@if (Model.LandingNav is { } nav)
-{
-  <nav class="fl-subnav" aria-label="@L[K.Ui.LandingNavAria]">
-    <div class="container fl-subnav-inner">
-      @if (nav.Links.Count > 0)
-      {
-        <ul class="fl-subnav-list">
-          @foreach (var link in nav.Links)
-          {
-            <li><a href="@link.Href" lang="@link.Title.Lang" dir="@link.Title.Dir">@link.Title</a></li>
-          }
-        </ul>
-      }
-      @if (nav.Cta is { } cta)
-      {
-        <a class="fl-btn fl-btn--red fl-subnav-cta" href="@cta.Href" rel="@cta.Rel" lang="@cta.Title.Lang" dir="@cta.Title.Dir">@cta.Title</a>
-      }
-    </div>
-  </nav>
-}
-
 @foreach (var block in Model.Blocks)
 {
   if (block is ForumHeroBlock or ForumStickyBlock) { continue; }
+  // F18: among the landing's own blocks, a run of light sections (split, program, cards, tiers, FAQ, figures other than the
+  // feature band and the stats strip) starts on paper after any other block — stats strip, angel band, register, final
+  // band — and then alternates paper / cream, the reference's rhythm. A legacy block (the default branch, only if the
+  // admin shows one again) also restarts the run, but draws its own background, which this alternation does not govern.
   var light = block is LandingSplitBlock or ForumProgramBlock or LandingCardsBlock or ForumTiersBlock or LandingFaqBlock
-              || block is LandingFiguresBlock { Variant: not LandingFiguresVariant.Feature };
+              || block is LandingFiguresBlock { Variant: not (LandingFiguresVariant.Feature or LandingFiguresVariant.Strip) };
+  if (!light) { tone = 0; }
   ViewData["Tone"] = light ? (tone++ % 2 == 0 ? "fl-tone-a" : "fl-tone-b") : null;
   switch (block)
   {

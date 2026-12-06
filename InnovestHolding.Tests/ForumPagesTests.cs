@@ -150,11 +150,14 @@ public class ForumPagesTests(TestAppFactory f)
         Assert.Equal(HubIds, Ids(await PageAsync("/forum"), HubIds));
     });
 
-    [Fact] // F13a: AddForumLanding hides the legacy blocks but patronage, editions and contact (moved between the landing's)
-    public async Task Landing_hides_the_legacy_blocks_but_three()
+    [Fact] // F13a hid the legacy blocks but patronage, editions and contact; F18 (AddForumLandingFooter) hides those three too
+    public async Task Landing_renders_no_legacy_block()
     {
-        var ids = Ids(await PageAsync("/forum"), HubIds);
-        Assert.Equal(["sec-forum-patronage", "sec-forum-editions", "sec-forum-contact"], ids);
+        foreach (var path in new[] { "/forum", "/en/forum" })
+            Assert.Empty(Ids(await PageAsync(path), HubIds));
+        // Their data and their own pages are untouched.
+        Assert.Contains("forum-editions-page", await PageAsync("/forum/editions"));
+        Assert.Contains("sec-forum-contact", await PageAsync("/forum/registration"));
     }
 
     [Fact]
@@ -234,8 +237,9 @@ public class ForumPagesTests(TestAppFactory f)
             Assert.Contains("alt=\"Opening photo\"", en);
             Assert.Contains(Msg.En(MessageKeys.Ui.EditionMorePhotos)!.Replace("{0}", "2"), en);
 
-            // The hub's teaser shows the cover only, lazy.
-            var hub = await PageAsync("/forum");
+            // The hub's teaser shows the cover only, lazy (F18: the teaser is hidden on the landing by default; shown again here).
+            var hub = "";
+            await f.WithForumLegacyLayoutAsync(async () => hub = await PageAsync("/forum"));
             Assert.Single(Regex.Matches(hub, "class=\"forum-edition-cover\"[^>]*alt=\"صورة الافتتاح\"[^>]*loading=\"lazy\""));
             Assert.DoesNotContain("forum-gallery", hub);
         }

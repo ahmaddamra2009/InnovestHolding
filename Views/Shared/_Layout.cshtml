@@ -3,6 +3,9 @@
     var lang = Cultures.IsEnglish(culture) ? Cultures.EnglishName : Cultures.ArabicName;
     var dir = culture.TextInfo.IsRightToLeft ? "rtl" : "ltr";
     var shell = ViewData["Shell"] as ShellVm;
+    // F18: a page with its own chrome (the forum landing) defines the sections Header and Footer; the site's are left out.
+    var ownChrome = IsSectionDefined("Header");
+    var bodyClass = ownChrome ? "has-own-header" : shell?.OverHero == true ? "has-hero" : "has-solid-header";
 }
 <!DOCTYPE html>
 <html lang="@lang" dir="@dir">
@@ -29,16 +32,27 @@
     @if (shell?.Forum is not null) { Write(await Component.InvokeAsync("ForumTheme")); }
     @await RenderSectionAsync("Head", required: false)
 </head>
-<body class="@(shell?.OverHero == true ? "has-hero" : "has-solid-header")@(shell?.Forum is null ? "" : " theme-forum")">
+<body class="@bodyClass@(shell?.Forum is null ? "" : " theme-forum")">
     @if (shell is not null)
     {
         <a class="skip-link" href="#main">@L[K.Ui.SkipToContent]</a>
+    }
+    @if (ownChrome)
+    {
+        @await RenderSectionAsync("Header")
+    }
+    else if (shell is not null)
+    {
         <partial name="_Header" model="shell" />
     }
     <main id="main">
         @RenderBody()
     </main>
-    @if (shell is not null)
+    @if (IsSectionDefined("Footer"))
+    {
+        @await RenderSectionAsync("Footer")
+    }
+    else if (shell is not null)
     {
         <partial name="_Footer" model="shell" />
     }
