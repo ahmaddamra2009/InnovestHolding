@@ -30,7 +30,7 @@
   </div>
 
   <form class="registration-form reveal-end js-ajax-form" id="@(p)-form" method="post" action="@Model.Action" asp-antiforgery="true"
-        data-msg-busy="@L[K.Ui.FormRegistering]" data-msg-error="@L[K.Ui.FormGenericError]" data-message-box="@(p)-message">
+        data-msg-busy="@L[K.Ui.FormRegistering]" data-msg-error="@L[K.Ui.FormGenericError]" data-message-box="@(p)-message" data-msg-required="@L[K.ValueRequiredNoField]" data-msg-invalid="@L[K.InvalidValueNoField]" data-msg-email="@L[K.Email]">
     <div class="form-group">
       <label for="@(p)-name">@L[K.Ui.FormFullName]</label>
       <input type="text" id="@(p)-name" name="fullName" class="form-control" placeholder="@L[K.Ui.FormFullNamePlaceholderRegister]" maxlength="200" required autocomplete="name">

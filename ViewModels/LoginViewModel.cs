@@ -9,4 +9,7 @@ public class LoginViewModel
     public string Password { get; set; } = string.Empty;
     [BindNever]
     public string? ErrorMessage { get; set; }
+    /// <summary>A checked local /Admin path (AccountController.SafeReturnUrl), or null.</summary>
+    [BindNever]
+    public string? ReturnUrl { get; set; }
 }

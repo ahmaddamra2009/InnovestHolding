@@ -32,8 +32,10 @@ public class AccountController : Controller
         _l = l;
     }
 
+    // The cookie handler sends an anonymous admin request here with ?ReturnUrl=<the page>; it is carried through the form
+    // and honoured after sign-in only when it is a local /Admin path (anything else goes to the dashboard).
     [HttpGet]
-    public IActionResult Login() => View(new LoginViewModel());
+    public IActionResult Login(string? returnUrl) => View(new LoginViewModel { ReturnUrl = SafeReturnUrl(returnUrl) });
 
     // Pinned to ONE route: /Account/Login/{id} and /Admin/Account/Login do not reach it.
     [HttpPost("/Account/Login")]
@@ -46,7 +48,7 @@ public class AccountController : Controller
         var ip = RateLimitPolicies.ClientIp(HttpContext);
 
         if (!ModelState.IsValid)
-            return LoginView(username, _l[MessageKeys.LoginInvalid]);
+            return LoginView(username, _l[MessageKeys.LoginInvalid], input.ReturnUrl);
 
         // Resolve the account first (one indexed query, no BCrypt) so the lockout is counted against the
         // ACCOUNT, not the spelling: every variant the database's case/width-insensitive collation maps to
@@ -56,20 +58,21 @@ public class AccountController : Controller
 
         // Locked: no BCrypt.
         if (_throttle.IsLocked(key, ip))
-            return LoginView(username, _l[MessageKeys.LoginLocked]);
+            return LoginView(username, _l[MessageKeys.LoginLocked], input.ReturnUrl);
 
         var valid = BCrypt.Net.BCrypt.Verify(input.Password, user?.PasswordHash ?? DummyHash.Value);
 
         if (user == null || !valid)
         {
             _throttle.RecordFailure(key, ip);
-            return LoginView(username, _l[MessageKeys.LoginInvalid]);
+            return LoginView(username, _l[MessageKeys.LoginInvalid], input.ReturnUrl);
         }
 
         _throttle.ResetUser(key); // the IP counter is NOT reset: a valid login must not wipe an attacker's failures from the same IP
 
         await AdminSession.SignInAsync(HttpContext, user);
-        return RedirectToAction("Index", "Dashboard", new { area = "" });
+        var returnUrl = SafeReturnUrl(input.ReturnUrl);
+        return returnUrl is null ? RedirectToAction("Index", "Dashboard", new { area = "" }) : LocalRedirect(returnUrl);
     }
 
     [HttpPost]
@@ -79,6 +82,27 @@ public class AccountController : Controller
         return RedirectToAction("Login");
     }
 
-    private ViewResult LoginView(string username, string error) =>
-        View(nameof(Login), new LoginViewModel { Username = username, ErrorMessage = error });
+    private ViewResult LoginView(string username, string error, string? returnUrl) =>
+        View(nameof(Login), new LoginViewModel { Username = username, ErrorMessage = error, ReturnUrl = SafeReturnUrl(returnUrl) });
+
+    /// <summary>
+    /// The page to open after sign-in, or null for the dashboard: only a local URL (Url.IsLocalUrl refuses absolute,
+    /// protocol-relative "//host" and "/\host" forms) whose path is /Admin or under /Admin/, at most 2048 printable
+    /// ASCII characters (a non-ASCII Location header would fail the response), with no "." or ".." segment and no
+    /// backslash (either could lead the browser out of /Admin).
+    /// </summary>
+    private static string? SafeReturnUrl(string? returnUrl, Func<string, bool> isLocalUrl)
+    {
+        if (string.IsNullOrEmpty(returnUrl) || returnUrl.Length > 2048 || !isLocalUrl(returnUrl)) return null;
+        if (returnUrl.Any(c => c < 0x21 || c > 0x7E || c == '\\')) return null;
+        var end = returnUrl.IndexOfAny(['?', '#']);
+        var path = end < 0 ? returnUrl : returnUrl[..end];
+        if (path.Split('/').Any(seg => seg is "." or ".." || seg.StartsWith("%2e", StringComparison.OrdinalIgnoreCase)
+                || seg.StartsWith(".%2e", StringComparison.OrdinalIgnoreCase)))
+            return null;
+        return path.Equals("/Admin", StringComparison.OrdinalIgnoreCase)
+            || path.StartsWith("/Admin/", StringComparison.OrdinalIgnoreCase) ? returnUrl : null;
+    }
+
+    private string? SafeReturnUrl(string? returnUrl) => SafeReturnUrl(returnUrl, Url.IsLocalUrl);
 }

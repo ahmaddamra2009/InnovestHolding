@@ -41,6 +41,10 @@
             }
 
             <form asp-action="Login" method="post" class="login-form" asp-antiforgery="true">
+                @if (Model.ReturnUrl is not null)
+                {
+                    <input type="hidden" name="ReturnUrl" value="@Model.ReturnUrl">
+                }
                 <div class="form-group">
                     <label>اسم المستخدم</label>
                     <input type="text" name="Username" value="@Model.Username" placeholder="أدخل اسم المستخدم" maxlength="100" autocomplete="username" required autofocus>

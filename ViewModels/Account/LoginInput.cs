@@ -17,4 +17,7 @@ public class LoginInput
     [Required(ErrorMessage = K.Required)]
     [StringLength(InputLimits.PasswordMax, ErrorMessage = K.MaxLength)]
     public string? Password { get; set; }
+
+    /// <summary>Not validated here: AccountController.SafeReturnUrl accepts only a local /Admin path, else the dashboard.</summary>
+    public string? ReturnUrl { get; set; }
 }

@@ -108,6 +108,22 @@
     return null;
   };
 
+  // The URL's fragment element is a panel's intro (#register-{t}), lower down inside the box. The browser may jump to
+  // it on its own after this script has run (on a fresh load it repeats the fragment jump while the page is still
+  // loading), which would leave the tabs and the top of the box under the sticky bars. Each visible intro's
+  // scroll-margin is therefore set so that the browser's own jump puts the box exactly where this script puts it.
+  // Run whenever a panel is shown and before every scripted jump.
+  var alignIntros = function () {
+    var box = reg ? reg.querySelector('.fl-reg-box') : null;
+    if (!box) return;
+    var boxMargin = parseFloat(window.getComputedStyle(box).scrollMarginTop) || 0;
+    var boxTop = box.getBoundingClientRect().top;
+    Array.prototype.forEach.call(box.querySelectorAll('.fl-reg-intro[id]'), function (intro) {
+      if (intro.offsetParent === null) return;
+      intro.style.scrollMarginTop = (boxMargin + intro.getBoundingClientRect().top - boxTop) + 'px';
+    });
+  };
+
   var selectTab = function (tab, focus) {
     tabs.forEach(function (t) {
       var on = t === tab;
@@ -116,6 +132,7 @@
       var panel = document.getElementById(t.getAttribute('aria-controls'));
       if (panel) panel.hidden = !on;
     });
+    alignIntros();
     if (focus) tab.focus();
   };
 
@@ -132,10 +149,15 @@
     if (hash !== '#register' && hash.indexOf('#register-') !== 0) return false;
     if (tabs.length && hash !== '#register') selectTab(tabFor(hash.slice('#register-'.length)) || tabs[0], false);
     var box = reg.querySelector('.fl-reg-box') || reg;
+    alignIntros();
     // The target may be inside a hidden panel: scroll to the box ourselves. html's scroll-padding-top and the box's
     // scroll-margin-top clear the header and the sticky sub-nav.
     var reduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    box.scrollIntoView({ block: 'start', behavior: smooth && !reduced ? 'smooth' : 'auto' });
+    // 'instant', not 'auto': 'auto' follows html's scroll-behavior: smooth, and a long animation on load ends short when
+    // the page above changes height on the way.
+    // An engine that does not know 'instant' throws: then the plain jump (which follows the CSS behaviour).
+    try { box.scrollIntoView({ block: 'start', behavior: smooth && !reduced ? 'smooth' : 'instant' }); }
+    catch (e) { box.scrollIntoView(true); }
     return true;
   };
   var fromHash = function () { return openHash(window.location.hash, false); };
@@ -174,7 +196,19 @@
     });
   }
   if (reg) {
-    fromHash();
+    // A fresh load on #register-{t}: the page above the box can still change height after this first jump (web fonts,
+    // late layout), which would leave the box under the header. Jump again once the page and its fonts have loaded,
+    // unless the visitor has scrolled, clicked or pressed a key in the meantime.
+    if (fromHash()) {
+      var moved = false;
+      var stop = function () { moved = true; };
+      ['wheel', 'touchstart', 'keydown', 'mousedown'].forEach(function (ev) {
+        window.addEventListener(ev, stop, { once: true, passive: true });
+      });
+      var again = function () { if (!moved) fromHash(); };
+      if (document.readyState === 'complete') window.setTimeout(again, 0); else window.addEventListener('load', again, { once: true });
+      if (document.fonts && document.fonts.ready) document.fonts.ready.then(again);
+    }
     window.addEventListener('hashchange', fromHash);
     // In-page links to #register-{t} (hero, cards, sticky bar) are claimed here; #register stays main.js's. The listener
     // is on the document in the CAPTURE phase, so it runs before any listener on the link itself, whatever the script

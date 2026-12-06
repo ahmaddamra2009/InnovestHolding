@@ -109,8 +109,9 @@ document.addEventListener('DOMContentLoaded', () => {
     });
   });
 
-  // Close mobile menu on nav link click (including dropdown items)
-  document.querySelectorAll('.mobile-nav .nav-links a').forEach(link => {
+  // Close mobile menu on any link click in the drawer: nav links, dropdown items and the CTA under the list (which an
+  // admin may point at an in-page anchor such as #register-{t}). The sub-list triggers are buttons, not links.
+  document.querySelectorAll('.mobile-nav a[href]').forEach(link => {
     link.addEventListener('click', () => {
       if (mobileNav && mobileNav.classList.contains('open')) {
         toggleMobileMenu();
@@ -392,6 +393,29 @@ document.addEventListener('DOMContentLoaded', () => {
       btn.disabled = false;
       if (label) label.textContent = idleText;
     }
+
+    // The browser's own required/format checks stay, but their bubble speaks the page language (data-msg-* from the
+    // resx), not the browser's. The message is set when a field fails and cleared as soon as it is edited.
+    function nativeMessage(el) {
+      const v = el.validity;
+      if (v.valueMissing) return form.dataset.msgRequired;
+      if (v.typeMismatch && el.type === 'email') return form.dataset.msgEmail || form.dataset.msgInvalid;
+      return form.dataset.msgInvalid;
+    }
+    form.addEventListener('invalid', (e) => {
+      const el = e.target;
+      if (!el.setCustomValidity || el.validity.customError) return;
+      const text = nativeMessage(el);
+      if (text) el.setCustomValidity(text);
+    }, true);
+    // Every field, not only the one edited: in a radio group (the join form's type) only the clicked radio gets the
+    // event, and a message left on its sibling would keep the whole group invalid.
+    const clearCustom = () => {
+      Array.from(form.elements).forEach(el => { if (el.setCustomValidity) el.setCustomValidity(''); });
+    };
+    form.addEventListener('input', clearCustom);
+    form.addEventListener('change', clearCustom);
+    form.addEventListener('reset', clearCustom);
 
     form.addEventListener('submit', (e) => {
       e.preventDefault();
