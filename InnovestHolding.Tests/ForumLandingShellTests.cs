@@ -56,6 +56,8 @@ public class ForumLandingShellTests(TestAppFactory f)
         Assert.Contains("<footer class=\"fl-footer\">", html);
         Assert.Contains("class=\"skip-link\" href=\"#main\"", html);
         Assert.Contains("/css/forum-shell.css", html);
+        Assert.Matches("<noscript><link rel=\"stylesheet\" href=\"/css/forum-shell-nojs\\.css\\?v=[^\"]+\"></noscript>", html);
+        Assert.Contains("https://fonts.googleapis.com/css2?family=Cairo:wght@900&display=swap", html); // this page only
         Assert.DoesNotContain("id=\"main-header\"", html);
         Assert.DoesNotContain("id=\"mobile-nav-drawer\"", html);
         Assert.DoesNotContain("class=\"breadcrumb\"", html);
@@ -73,7 +75,8 @@ public class ForumLandingShellTests(TestAppFactory f)
         Assert.Contains("class=\"fl-menu-btn\"", header);
         Assert.Contains("aria-expanded=\"false\" aria-controls=\"fl-menu\"", header);
         Assert.Contains("id=\"fl-menu\"", header);
-        Assert.Contains("href=\"#top\"", header); // the brand returns to the hero
+        Assert.Contains("<a class=\"fl-brand\" href=\"#top\">", header); // the brand returns to the hero; its name is its text
+        Assert.Matches("<img src=\"[^\"]+\\?v=[^\"]+\" alt=\"\"", header);           // the bundled mark, versioned
         var english = path.StartsWith("/en", StringComparison.Ordinal);
         var kicker = await RowAsync(ContentKeys.Landing.HeroKicker);
         Assert.Contains(Enc(english ? kicker.En! : kicker.Ar), header);
@@ -93,6 +96,7 @@ public class ForumLandingShellTests(TestAppFactory f)
         Assert.DoesNotContain("fl-header", html);
         Assert.DoesNotContain("fl-footer", html);
         Assert.DoesNotContain("forum-shell.css", html);
+        Assert.DoesNotContain("wght@900", html);   // Cairo 900 is the landing's alone
         if (path.Contains("/forum/", StringComparison.Ordinal))
         {
             Assert.Contains("class=\"unit-tabs\"", html);
@@ -128,8 +132,10 @@ public class ForumLandingShellTests(TestAppFactory f)
     {
         var text = await RowAsync(ContentKeys.Landing.FooterText);
         var link = await RowAsync(ContentKeys.Landing.FooterLink("exhibit"));
+        var phone = await RowAsync(ContentKeys.Landing.ContactPhone3);
         try
         {
+            await SetAsync(ContentKeys.Landing.ContactPhone3, "not a phone F18", null);   // undialable: left out, like an empty one
             await SetAsync(ContentKeys.Landing.FooterText, "نص تجريبي للفوتر F18", null);
             await SetAsync(ContentKeys.Landing.FooterLink("exhibit"), "", null);
             var ar = Between(await PageAsync("/forum"), "<footer class=\"fl-footer\">", "</footer>");
@@ -139,9 +145,12 @@ public class ForumLandingShellTests(TestAppFactory f)
             Assert.DoesNotContain("#register-exhibit", ar);
             Assert.DoesNotContain("#register-exhibit", en);
             Assert.Contains("#register-attend", ar);
+            Assert.DoesNotContain("not a phone F18", ar);
+            Assert.Contains("href=\"tel:&#x2B;201515204475\"", ar);                    // the valid phone stays
         }
         finally
         {
+            await SetAsync(ContentKeys.Landing.ContactPhone3, phone.Ar, phone.En);
             await SetAsync(ContentKeys.Landing.FooterText, text.Ar, text.En);
             await SetAsync(ContentKeys.Landing.FooterLink("exhibit"), link.Ar, link.En);
         }

@@ -18,9 +18,8 @@
 }
 :is(.fl-header, .fl-footer) .container { width: min(1180px, 100% - 32px); max-width: none; margin-inline: auto; padding-inline: 0; }
 
-/* The landing has no separate sub-nav any more: an anchor only clears this header (html's scroll-padding-top), plus the
-   register box's 16px of air. Overrides the 56px / 72px of forum-landing.css (F13a, written for the sub-nav). */
-.forum-landing section[id] { scroll-margin-top: 0; }
+/* Anchors: html's scroll-padding-top (style.css, --header-height above) clears this header; the register box and the form
+   intros (#register-{tab}) get 16px of air on top of that. */
 .forum-landing .fl-reg-box, .forum-landing .fl-reg-intro { scroll-margin-top: 16px; }
 
 /* ---- Header: one sticky bar — forum mark and name, section links, language, register button, ☰ ---- */
@@ -36,8 +35,8 @@
 .fl-brand img { width: auto; height: 40px; }
 .fl-brand small { display: block; color: var(--fl-gold-ink); font-size: 12px; font-weight: 600; }
 .fl-nav-menu ul { display: flex; gap: 24px; margin: 0; padding: 0; list-style: none; font-size: 15px; font-weight: 600; }
-.fl-nav-menu a { color: var(--forum-text); text-decoration: none; }
-.fl-nav-menu a:hover { color: var(--forum-primary); }
+.fl-nav-menu a { color: var(--forum-text); text-decoration: none; white-space: nowrap; }
+.fl-nav-menu a:hover, .fl-nav-menu a[aria-current="location"] { color: var(--forum-primary); }   /* the section in view */
 .fl-nav-end { display: flex; align-items: center; gap: 12px; }
 /* The language switch: the only addition to the reference's bar — small, quiet, in the bar's own colours. */
 .fl-lang {
@@ -48,7 +47,7 @@
 .fl-lang:hover { border-color: var(--forum-primary); color: var(--forum-primary); }
 .fl-header .fl-nav-cta {
   min-height: 0; padding: 10px 20px; border: 2px solid transparent; border-radius: 999px; background: var(--forum-primary);
-  color: #fff; font-size: 15px; font-weight: 700; line-height: 1.7;
+  color: #fff; font-size: 15px; font-weight: 700; line-height: 1.7; white-space: nowrap;
 }
 .fl-header .fl-nav-cta:hover { background: var(--forum-primary-deep); border-color: transparent; color: #fff; }
 .fl-menu-btn {
@@ -72,6 +71,16 @@
 }
 
 /* ---- Responsive (the reference's breakpoints) ---- */
+/* 1025–1200px (not in the reference, which has no language switch): the brand, six links, the switch and the button keep
+   one line each in both languages — tighter gaps, and 14px links just above the ☰ breakpoint. */
+@media (max-width: 1200px) {
+  .fl-nav { gap: 12px; }
+  .fl-nav-menu ul { gap: 16px; }
+  .fl-nav-end { gap: 10px; }
+}
+@media (max-width: 1100px) {
+  .fl-nav-menu ul { gap: 12px; font-size: 14px; }
+}
 @media (max-width: 1024px) {
   .fl-nav-menu { display: none; }
   .fl-menu-btn { display: block; }

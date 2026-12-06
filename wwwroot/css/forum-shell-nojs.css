@@ -1,0 +1,27 @@
+/* ==========================================
+   F18 — THE FORUM HEADER WITHOUT JAVASCRIPT (/forum, /en/forum; linked inside <noscript> by Views/Site/ForumLanding.cshtml,
+   after forum-shell.css). The ☰ button needs forum-landing.js, so without it the button is hidden and, at 1024px and below,
+   the section links stay reachable as a second, horizontally scrolling row of the sticky header; the register button stays
+   in the bar at 640px and below (smaller). Loaded only when scripting is off, so a page with JS never shifts.
+   ========================================== */
+
+@media (max-width: 1024px) {
+  :root:has(#fl-header) { --header-height: 118px; }   /* the bar (72px) + the links row (46px): html's scroll-padding-top */
+  .fl-menu-btn { display: none; }
+  .fl-nav { flex-wrap: wrap; height: auto; row-gap: 0; }
+  .fl-brand, .fl-nav-end { height: 72px; }
+  .fl-nav-menu {
+    display: block; order: 3; flex-basis: 100%; overflow-x: auto; scrollbar-width: none;
+    border-block-start: 1px solid var(--fl-line);
+  }
+  .fl-nav-menu::-webkit-scrollbar { display: none; }
+  .fl-nav-menu ul { gap: 20px; padding-block: 10px; white-space: nowrap; }
+}
+@media (max-width: 640px) {
+  /* One bar row: the brand shrinks (its name wraps) so the language switch and the button keep their place. */
+  .fl-brand { flex: 1 1 0; min-width: 0; font-size: 14px; }
+  .fl-brand img { height: 30px; }
+  .fl-brand small { font-size: 11px; white-space: normal; }
+  .fl-nav-end { flex: none; }
+  .fl-header .fl-nav-cta { display: inline-flex; padding: 6px 12px; font-size: 13px; }
+}

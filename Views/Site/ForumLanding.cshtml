@@ -17,8 +17,11 @@
     ViewData["LandingIntro"] = Model.Intro;
 }
 @section Head {
+    @* Cairo 900 (the hero title, the countdown and figure numbers): this page only, the layout's font host. *@
+    <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@900&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="~/css/forum-landing.css" asp-append-version="true">
     <link rel="stylesheet" href="~/css/forum-shell.css" asp-append-version="true">
+    <noscript><link rel="stylesheet" href="~/css/forum-shell-nojs.css" asp-append-version="true"></noscript>
 }
 @section Header {
     <partial name="_ForumLandingHeader" model="Model.LandingHeader" view-data="ViewData" />
@@ -50,8 +53,10 @@ else
 @foreach (var block in Model.Blocks)
 {
   if (block is ForumHeroBlock or ForumStickyBlock) { continue; }
-  // F18: a run of light sections starts on paper after any band of its own colour (stats strip, angel band, register,
-  // final band) and then alternates paper / cream — the reference's rhythm; two equal neighbours never touch.
+  // F18: among the landing's own blocks, a run of light sections (split, program, cards, tiers, FAQ, figures other than the
+  // feature band and the stats strip) starts on paper after any other block — stats strip, angel band, register, final
+  // band — and then alternates paper / cream, the reference's rhythm. A legacy block (the default branch, only if the
+  // admin shows one again) also restarts the run, but draws its own background, which this alternation does not govern.
   var light = block is LandingSplitBlock or ForumProgramBlock or LandingCardsBlock or ForumTiersBlock or LandingFaqBlock
               || block is LandingFiguresBlock { Variant: not (LandingFiguresVariant.Feature or LandingFiguresVariant.Strip) };
   if (!light) { tone = 0; }

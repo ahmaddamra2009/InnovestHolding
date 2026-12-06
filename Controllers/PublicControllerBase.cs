@@ -88,12 +88,11 @@ public abstract partial class PublicControllerBase : Controller
         };
         var seo = SeoBuilder.Build(page, v, baseUrl, listedNames: listed, extraNodes: landing ? LandingNodes(v, list, baseUrl) : null);
         SetRobots(seo.Robots);
-        var nav = landing ? v.LandingNav(list) : null;
         return View(landing ? "~/Views/Site/ForumLanding.cshtml" : "~/Views/Site/Page.cshtml", new SitePageVm
         {
-            LandingNav = nav,
-            // F18: the landing replaces the site's header, breadcrumb, unit tabs and footer with its own.
-            LandingHeader = landing ? v.LandingHeader(list, nav) : null,
+            // F18: the landing replaces the site's header, breadcrumb, unit tabs and footer with its own (its section links
+            // and register button are the header's: SiteViews.LandingNav).
+            LandingHeader = landing ? v.LandingHeader(list, v.LandingNav(list)) : null,
             LandingFooter = landing ? v.LandingFooter(list) : null,
             Shell = v.Shell(key, baseUrl),
             Seo = seo,

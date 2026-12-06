@@ -520,7 +520,7 @@ public class ForumIdentityTests(TestAppFactory f)
             var html = await f.NewClient().GetStringAsync("/forum");
             Assert.DoesNotContain("onerror", html);
             Assert.Contains("class=\"forum-symbol\"", Header(await f.NewClient().GetStringAsync("/forum/events"))); // the bundled symbol instead
-            Assert.Contains("<img src=\"/assets/forum/forum-symbol-80h.png\" alt=\"\"", html); // F18: the landing header's mark too
+            Assert.Matches("<img src=\"/assets/forum/forum-symbol-80h\\.png\\?v=[^\"]+\" alt=\"\"", html); // F18: the landing header's mark too (versioned)
             var org = Graph(html).EnumerateArray().Single(n => n.TryGetProperty("@id", out var id) && id.GetString() == Base + "/forum#organization");
             Assert.Equal(Base + ForumAssets.LogoOnLight, org.GetProperty("logo").GetString());
             // The share image falls through to the site default (Hassan D1).

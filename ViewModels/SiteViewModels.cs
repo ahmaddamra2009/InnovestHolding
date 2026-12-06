@@ -237,9 +237,6 @@ public sealed class SitePageVm
 
     public required IReadOnlyList<BlockVm> Blocks { get; init; }
 
-    /// <summary>F13a: the forum landing's section sub-nav (null on every other page).</summary>
-    public LandingNavVm? LandingNav { get; init; }
-
     /// <summary>F18: the landing's own header and footer (null on every other page: the site's shell).</summary>
     public ForumLandingHeaderVm? LandingHeader { get; init; }
     public ForumLandingFooterVm? LandingFooter { get; init; }

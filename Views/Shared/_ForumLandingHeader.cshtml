@@ -1,4 +1,5 @@
 @model ForumLandingHeaderVm
+@using InnovestHolding.Infrastructure.Site
 @* F18 — the forum landing's own header (/forum and /en/forum only; replaces the site header, the breadcrumb, the unit tabs
    and the section sub-nav): the forum mark and name with the edition line, the section links and the registration button
    (SiteViews.LandingNav), a discreet language switch, and the ☰ button that opens the links on a narrow screen
@@ -7,12 +8,15 @@
     var shell = (ShellVm)ViewData["Shell"]!;
     var other = shell.OtherLang;
     var nav = Model.Nav;
+    // The bundled symbol gets the content-hash ?v= like the site header's images; an uploaded logo's URL is already unique.
+    var logoSrc = Model.LogoSrc == InnovestHolding.Infrastructure.Content.ForumAssets.Symbol ? Context.Versioned(Model.LogoSrc) : Model.LogoSrc;
 }
 <header class="fl-header" id="fl-header">
   <div class="container fl-nav">
-    <a class="fl-brand" href="@Model.BrandHref" aria-label="@Model.Name" lang="@Model.Name.Lang">
-      <img src="@Model.LogoSrc" alt="" width="@Model.LogoWidth" height="@Model.LogoHeight">
-      <span lang="@Model.Name.Lang" dir="@Model.Name.Dir">@Model.Name@if (!Model.Edition.IsEmpty) {<small lang="@Model.Edition.Lang" dir="@Model.Edition.Dir">@Model.Edition</small>}</span>
+    @* The link's accessible name is its text: the forum's name and the edition line (the image is decorative). *@
+    <a class="fl-brand" href="@Model.BrandHref">
+      <img src="@logoSrc" alt="" width="@Model.LogoWidth" height="@Model.LogoHeight">
+      <span lang="@Model.Name.Lang" dir="@Model.Name.Dir">@Model.Name @if (!Model.Edition.IsEmpty) {<small lang="@Model.Edition.Lang" dir="@Model.Edition.Dir">@Model.Edition</small>}</span>
     </a>
     @if (nav is { Links.Count: > 0 })
     {

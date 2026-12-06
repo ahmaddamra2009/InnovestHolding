@@ -79,9 +79,10 @@ public sealed partial class SiteViews
         if (ForumContactEmail() is { } email) contact.Add(new ForumFooterLineVm(new LText(email, false), "mailto:" + email, true));
         foreach (var key in new[] { ContentKeys.Forum.ContactPhone, L.ContactPhone2, L.ContactPhone3 })
         {
+            // A phone that is no dialable number (ToE164 null) is left out, like an empty one.
             var phone = Content.Neutral(key).Trim();
-            if (phone.Length > 0)
-                contact.Add(new ForumFooterLineVm(new LText(phone, false), ContactFormats.ToE164(phone) is { } e164 ? "tel:" + e164 : null, true));
+            if (ContactFormats.ToE164(phone) is { } e164)
+                contact.Add(new ForumFooterLineVm(new LText(phone, false), "tel:" + e164, true));
         }
         var address = Content.Text(ContentKeys.Forum.ContactAddress);
         if (!address.IsEmpty) contact.Add(new ForumFooterLineVm(address, null, false));

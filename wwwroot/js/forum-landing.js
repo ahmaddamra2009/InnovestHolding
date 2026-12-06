@@ -84,7 +84,8 @@
   }
 
   // ---- F18: the header's ☰ menu (≤1024 px): opens the section links under the bar; a link, Escape or a click outside
-  // closes it (Escape returns focus to the button). ----
+  // closes it (Escape returns focus to the button), and so does widening the window past 1024 px (the links are then in
+  // the bar). Without this script forum-shell-nojs.css shows the links as a scrolling row and hides the button. ----
   var menuBtn = document.querySelector('.fl-menu-btn');
   var menu = document.getElementById('fl-menu');
   if (menuBtn && menu) {
@@ -100,6 +101,10 @@
     document.addEventListener('click', function (e) {
       if (menu.classList.contains('open') && !menu.contains(e.target) && !menuBtn.contains(e.target)) setOpen(false);
     });
+    var wide = window.matchMedia ? window.matchMedia('(min-width: 1025px)') : null;
+    var onWide = function (e) { if (e.matches) setOpen(false); };
+    if (wide && wide.addEventListener) wide.addEventListener('change', onWide);
+    else if (wide && wide.addListener) wide.addListener(onWide);
   }
 
   // ---- F13b: the register section — tabs, deep links, UTM, submit ----
