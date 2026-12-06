@@ -140,7 +140,7 @@
       <div class="contact-form-wrap lead-card reveal-end">
         <form class="contact-form lead-form js-ajax-form@(form is JoinFormVm ? " js-kind-form" : "")" id="@(p)-form" method="post"
               action="@form.Action" asp-antiforgery="true"
-              data-msg-busy="@L[busy]" data-msg-error="@L[K.Ui.FormGenericError]" data-message-box="@(p)-msg">
+              data-msg-busy="@L[busy]" data-msg-error="@L[K.Ui.FormGenericError]" data-message-box="@(p)-msg" data-msg-required="@L[K.ValueRequiredNoField]" data-msg-invalid="@L[K.InvalidValueNoField]" data-msg-email="@L[K.Email]">
           <p class="form-required-note">@L[K.Ui.FormRequiredNote]</p>
 
           @switch (form)
