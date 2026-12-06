@@ -84,6 +84,18 @@ public class ForumLandingShellTests(TestAppFactory f)
         Assert.Contains(Enc(english && !string.IsNullOrEmpty(cta.En) ? cta.En : cta.Ar), header);
     }
 
+    [Theory] // F18 QA: the hero's forum mark is the header's versioned URL, one download, not a second unversioned one
+    [InlineData("/forum")]
+    [InlineData("/en/forum")]
+    public async Task Hero_logo_uses_the_versioned_symbol_like_the_header(string path)
+    {
+        var html = await PageAsync(path);
+        var hero = Regex.Match(html, "<img class=\"fl-hero-logo\" src=\"([^\"]+)\"");
+        Assert.True(hero.Success, "hero logo not found");
+        Assert.Matches("^/assets/forum/forum-symbol-80h\\.png\\?v=[^\"]+$", hero.Groups[1].Value);
+        Assert.Contains("src=\"" + hero.Groups[1].Value + "\"", Between(html, "<header class=\"fl-header\"", "</header>"));
+    }
+
     [Theory]
     [InlineData("/forum/events")]
     [InlineData("/en/forum/partners")]
