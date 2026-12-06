@@ -70,7 +70,7 @@ public sealed partial class SiteViews
 
     /// <summary>
     /// The footer: its texts (FooterGroup keys), the forum's contact lines (email — the forum's, else the site's —, the
-    /// three phones, the address; empty or invalid values left out), the website (a valid https address only) and one quick
+    /// three phones — a tel: link when dialable with a country code, else plain text —, the address; empty or invalid values left out), the website (a valid https address only) and one quick
     /// link per register tab on the page (<c>#register-{t}</c>) that has a label. The copyright's {year} is the view's.
     /// </summary>
     public ForumLandingFooterVm LandingFooter(IReadOnlyList<BlockVm> arranged)
@@ -79,10 +79,11 @@ public sealed partial class SiteViews
         if (ForumContactEmail() is { } email) contact.Add(new ForumFooterLineVm(new LText(email, false), "mailto:" + email, true));
         foreach (var key in new[] { ContentKeys.Forum.ContactPhone, L.ContactPhone2, L.ContactPhone3 })
         {
-            // A phone that is no dialable number (ToE164 null) is left out, like an empty one.
+            // A phone the admin's rule accepts (IsPhone) is shown; it is a tel: link only when it is dialable with its
+            // country code (ToE164), else plain LTR text. An empty or invalid value is left out.
             var phone = Content.Neutral(key).Trim();
-            if (ContactFormats.ToE164(phone) is { } e164)
-                contact.Add(new ForumFooterLineVm(new LText(phone, false), "tel:" + e164, true));
+            if (ContactFormats.IsPhone(phone))
+                contact.Add(new ForumFooterLineVm(new LText(phone, false), ContactFormats.ToE164(phone) is { } e164 ? "tel:" + e164 : null, true));
         }
         var address = Content.Text(ContentKeys.Forum.ContactAddress);
         if (!address.IsEmpty) contact.Add(new ForumFooterLineVm(address, null, false));

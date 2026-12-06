@@ -133,9 +133,11 @@ public class ForumLandingShellTests(TestAppFactory f)
         var text = await RowAsync(ContentKeys.Landing.FooterText);
         var link = await RowAsync(ContentKeys.Landing.FooterLink("exhibit"));
         var phone = await RowAsync(ContentKeys.Landing.ContactPhone3);
+        var phone2 = await RowAsync(ContentKeys.Landing.ContactPhone2);
         try
         {
-            await SetAsync(ContentKeys.Landing.ContactPhone3, "not a phone F18", null);   // undialable: left out, like an empty one
+            await SetAsync(ContentKeys.Landing.ContactPhone3, "not a phone F18", null);   // invalid: left out, like an empty one
+            await SetAsync(ContentKeys.Landing.ContactPhone2, "0100 082 0029", null);         // valid, no country code: text, no tel: link
             await SetAsync(ContentKeys.Landing.FooterText, "نص تجريبي للفوتر F18", null);
             await SetAsync(ContentKeys.Landing.FooterLink("exhibit"), "", null);
             var ar = Between(await PageAsync("/forum"), "<footer class=\"fl-footer\">", "</footer>");
@@ -147,10 +149,13 @@ public class ForumLandingShellTests(TestAppFactory f)
             Assert.Contains("#register-attend", ar);
             Assert.DoesNotContain("not a phone F18", ar);
             Assert.Contains("href=\"tel:&#x2B;201515204475\"", ar);                    // the valid phone stays
+            Assert.Contains("<bdi dir=\"ltr\">0100 082 0029</bdi>", ar);
+            Assert.DoesNotContain("tel:01000820029", ar);
         }
         finally
         {
             await SetAsync(ContentKeys.Landing.ContactPhone3, phone.Ar, phone.En);
+            await SetAsync(ContentKeys.Landing.ContactPhone2, phone2.Ar, phone2.En);
             await SetAsync(ContentKeys.Landing.FooterText, text.Ar, text.En);
             await SetAsync(ContentKeys.Landing.FooterLink("exhibit"), link.Ar, link.En);
         }
