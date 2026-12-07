@@ -4,6 +4,7 @@
     Layout = "~/Views/Shared/_AdminLayout.cshtml";
     ViewData["Title"] = "القوائم";
     var g = Model.Group;
+    var draft = Model.NewDraft; // a refused add form comes back with what was typed (never the chosen file)
 }
 @functions {
     private Microsoft.AspNetCore.Html.IHtmlContent IconSelect(string id, string? selected)
@@ -24,6 +25,9 @@
         ContentItemKind.Figures => "الرقم كما يظهر (بالعربية: «+2000»، بالإنجليزية: 2000+)",
         ContentItemKind.Bullets or ContentItemKind.Cards => "عنوان البطاقة",
         _ when g.Key == ContentItemGroups.ForumKeyDates => "التاريخ كما يظهر (مثال: 18 ديسمبر)",
+        _ when g.Key == ContentItemGroups.ForumHeroChips => "التاريخ (السطر العريض في الشارة)",
+        _ when g.Key == ContentItemGroups.ForumHeroButtons => "نص الزر (فارغ مع مفتاح صفحة = عنوان الصفحة)",
+        _ when g.Key == ContentItemGroups.ForumNavLinks => "نص الرابط",
         _ => "النص",
     };
 
@@ -46,9 +50,14 @@
         <a href="/Admin/ContentItems?group=@group.Key" class="@(group.Key == g.Key ? "active" : null)">@group.Label (@(Model.Counts.GetValueOrDefault(group.Key)))</a>
     }
 </nav>
-@if (ContentKeys.IsLandingGroup(g.ContentGroup))
+@if (g.Headless)
 {
-    <p class="form-hint" style="margin-bottom:12px;">قائمة من صفحة المنتدى ‎/forum‎. عنوان القسم ونصه التمهيدي@(g.KickerKey is null ? "" : " وسطره الصغير") تُعدّل من <a href="/Admin/Content/Edit?group=@ContentKeys.Landing.Filter#group-@g.ContentGroup">«صفحة المنتدى (الهبوط)»</a>.@(g.Numbered ? " تُرقَّم العناصر في الصفحة 01، 02… بترتيبها هنا." : "")</p>
+    @* F19: the hero's chips and buttons, the header's links — parts of a block, no heading of their own. *@
+    <p class="form-hint" style="margin-bottom:12px;">قائمة من صفحة المنتدى ‎/forum‎ بلا عنوان خاص بها؛ يظهر كل عنصر «ظاهر» بترتيبه هنا.@(g.Has(ItemFields.Target) ? " رابط إلى قسم مخفي أو فارغ لا يظهر." : "")@(g.Key == ContentItemGroups.ForumHeroButtons ? " الزر الأول بلون مميز، وتتكرر الأزرار في الدعوة الختامية، ويأخذ شريط الجوال أول زرين." : "") باقي النصوص في <a href="/Admin/Content/Edit?group=@ContentKeys.Landing.Filter#group-@g.ContentGroup">«صفحة المنتدى (الهبوط)»</a>.</p>
+}
+else if (ContentKeys.IsLandingGroup(g.ContentGroup))
+{
+    <p class="form-hint" style="margin-bottom:12px;">قائمة من صفحة المنتدى ‎/forum‎. عنوان القسم@(g.IntroKey is null ? "" : " ونصه التمهيدي")@(g.KickerKey is null ? "" : " وسطره الصغير") تُعدّل من <a href="/Admin/Content/Edit?group=@ContentKeys.Landing.Filter#group-@g.ContentGroup">«صفحة المنتدى (الهبوط)»</a>.@(g.Numbered ? " تُرقَّم العناصر في الصفحة 01، 02… بترتيبها هنا." : "")</p>
 }
 else if (g.ContentGroup == ContentKeys.ForumGroup)
 {
@@ -61,18 +70,18 @@ else
 
 <div class="admin-card">
     <div class="admin-card-header"><span class="admin-card-title">إضافة عنصر إلى: @g.Label</span></div>
-    <form method="post" asp-action="Create" asp-controller="ContentItems">
+    <form method="post" asp-action="Create" asp-controller="ContentItems" enctype="@(g.Has(ItemFields.Image) ? "multipart/form-data" : null)">
         <input type="hidden" name="Group" value="@g.Key">
-        <lang-pair label="@TextLabel(g)" name-ar="TextAr" name-en="TextEn" max="300" required="true" id-prefix="new-" />
+        <lang-pair label="@TextLabel(g)" name-ar="TextAr" name-en="TextEn" value-ar="@draft?.TextAr" value-en="@draft?.TextEn" max="300" required="@(!g.OptionalText)" id-prefix="new-" />
         @if (g.UsesDescription)
         {
-            <lang-pair label="@DescriptionLabel(g)" name-ar="DescriptionAr" name-en="DescriptionEn" max="2000" rows="@DescriptionRows(g)" id-prefix="new-" />
+            <lang-pair label="@DescriptionLabel(g)" name-ar="DescriptionAr" name-en="DescriptionEn" value-ar="@draft?.DescriptionAr" value-en="@draft?.DescriptionEn" max="2000" rows="@DescriptionRows(g)" id-prefix="new-" />
         }
         @if (g.UsesIcon)
         {
-            <div class="form-group"><label for="new-icon">الأيقونة</label>@IconSelect("new-icon", null)</div>
+            <div class="form-group"><label for="new-icon">الأيقونة</label>@IconSelect("new-icon", draft?.IconKey)</div>
         }
-        <partial name="~/Views/Admin/ContentItems/_LandingItemFields.cshtml" model="@(new InnovestHolding.Controllers.Admin.LandingItemFieldsVm(g, null, "new-"))" />
+        <partial name="~/Views/Admin/ContentItems/_LandingItemFields.cshtml" model="@(new InnovestHolding.Controllers.Admin.LandingItemFieldsVm(g, draft, "new-", Model.HideAfterLocal(null)))" />
         <button type="submit" class="btn-admin btn-primary">إضافة</button>
     </form>
 </div>
@@ -86,27 +95,28 @@ else
     @foreach (var item in Model.Items)
     {
         var prefix = $"i{item.Id}-";
-        <form method="post" asp-action="Update" asp-controller="ContentItems" class="row-form">
+        var shown = Model.Shown(item); // a refused update of this row comes back with what was typed
+        <form method="post" asp-action="Update" asp-controller="ContentItems" class="row-form" enctype="@(g.Has(ItemFields.Image) ? "multipart/form-data" : null)">
             <input type="hidden" name="Id" value="@item.Id">
             <input type="hidden" name="Group" value="@g.Key">
             <div class="row-form-head">
-                <strong>@item.TextAr</strong>
+                <strong>@(item.TextAr.Length > 0 ? item.TextAr : item.LinkUrl)</strong>
                 <partial name="~/Views/Admin/Shared/_EnChip.cshtml" model="@(!string.IsNullOrWhiteSpace(item.TextEn))" />
                 @if (item.IsActive) { <span class="badge-active">ظاهر</span> } else { <span class="badge-inactive">مخفي</span> }
             </div>
-            <lang-pair label="@TextLabel(g)" name-ar="TextAr" name-en="TextEn" value-ar="@item.TextAr" value-en="@item.TextEn" max="300" required="true" id-prefix="@prefix" />
+            <lang-pair label="@TextLabel(g)" name-ar="TextAr" name-en="TextEn" value-ar="@shown.TextAr" value-en="@shown.TextEn" max="300" required="@(!g.OptionalText)" id-prefix="@prefix" />
             @if (g.UsesDescription)
             {
-                <lang-pair label="@DescriptionLabel(g)" name-ar="DescriptionAr" name-en="DescriptionEn" value-ar="@item.DescriptionAr" value-en="@item.DescriptionEn" max="2000" rows="@DescriptionRows(g)" id-prefix="@prefix" />
+                <lang-pair label="@DescriptionLabel(g)" name-ar="DescriptionAr" name-en="DescriptionEn" value-ar="@shown.DescriptionAr" value-en="@shown.DescriptionEn" max="2000" rows="@DescriptionRows(g)" id-prefix="@prefix" />
             }
-            <partial name="~/Views/Admin/ContentItems/_LandingItemFields.cshtml" model="@(new InnovestHolding.Controllers.Admin.LandingItemFieldsVm(g, item, prefix))" />
+            <partial name="~/Views/Admin/ContentItems/_LandingItemFields.cshtml" model="@(new InnovestHolding.Controllers.Admin.LandingItemFieldsVm(g, shown, prefix, Model.HideAfterLocal(item.Id)))" />
             <div class="inline-form">
                 @if (g.UsesIcon)
                 {
-                    <div class="form-group"><label for="@(prefix)icon">الأيقونة</label>@IconSelect(prefix + "icon", item.IconKey)</div>
+                    <div class="form-group"><label for="@(prefix)icon">الأيقونة</label>@IconSelect(prefix + "icon", shown.IconKey)</div>
                 }
-                <div class="form-group"><label for="@(prefix)order">الترتيب</label><input type="number" id="@(prefix)order" name="SortOrder" value="@item.SortOrder" class="form-control" min="0" max="100000"></div>
-                <div class="form-check"><input type="checkbox" id="@(prefix)active" name="IsActive" value="true" @(item.IsActive ? "checked" : "")> <label for="@(prefix)active">ظاهر</label></div>
+                <div class="form-group"><label for="@(prefix)order">الترتيب</label><input type="number" id="@(prefix)order" name="SortOrder" value="@shown.SortOrder" class="form-control" min="0" max="100000"></div>
+                <div class="form-check"><input type="checkbox" id="@(prefix)active" name="IsActive" value="true" @(shown.IsActive ? "checked" : "")> <label for="@(prefix)active">ظاهر</label></div>
                 <button type="submit" class="btn-admin btn-primary btn-sm">حفظ</button>
             </div>
         </form>

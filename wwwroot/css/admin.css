@@ -261,6 +261,7 @@ select.form-control { cursor: pointer; }
 .image-field legend { padding-inline: 6px; font-weight: 700; }
 .image-current { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; margin-bottom: 12px; }
 .image-current img { max-width: 220px; max-height: 140px; width: auto; height: auto; border-radius: 8px; object-fit: contain; background: var(--admin-bg); }
+.image-current--bundled img { max-height: 90px; width: auto; }
 .admin-thumb { width: 64px; height: 40px; object-fit: cover; border-radius: 6px; vertical-align: middle; }
 /* Applications inbox (Leads) */
 .sidebar-badge { margin-inline-start: auto; min-width: 22px; padding: 1px 7px; border-radius: 11px; background: var(--admin-accent); color: var(--admin-navy); font-size: 0.72rem; font-weight: 800; text-align: center; line-height: 1.6; }

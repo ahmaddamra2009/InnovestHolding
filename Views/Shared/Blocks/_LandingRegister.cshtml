@@ -19,6 +19,7 @@
         "attend" => K.ForumUi.TabAttend,
         "exhibit" => K.ForumUi.TabExhibit,
         "partner" => K.ForumUi.TabPartner,
+        "package" => K.ForumUi.TabPackage,
         _ => K.ForumUi.TabStartup,
     }].Value, false);
 
@@ -49,6 +50,17 @@
       {
         var heading = Heading(t);
         <div class="fl-reg-panel" id="panel-@t.Key">
+          @if (t.Closed is { } closed)
+          {
+            @* F19: the form has closed — its sentence instead of the form (the heading stays for screen readers). *@
+            var text = closed.IsEmpty ? new LText(L[K.ForumUi.FormClosed].Value, false) : closed;
+            <div class="fl-reg-intro" id="register-@t.Key">
+              <h3 class="visually-hidden" lang="@heading.Lang" dir="@heading.Dir">@heading</h3>
+              <p class="fl-reg-closed" lang="@text.Lang" dir="@text.Dir">@text</p>
+            </div>
+          }
+          else
+          {
           <div class="fl-reg-intro" id="register-@t.Key">
             <h3 lang="@heading.Lang" dir="@heading.Dir">@heading</h3>
             @if (!t.Intro.IsEmpty)
@@ -57,6 +69,7 @@
             }
           </div>
           <partial name="Blocks/_ForumRegisterForm" model="t" view-data='new ViewDataDictionary(ViewData) { ["ContactEmail"] = Model.ContactEmail }' />
+          }
         </div>
       }
     </div>

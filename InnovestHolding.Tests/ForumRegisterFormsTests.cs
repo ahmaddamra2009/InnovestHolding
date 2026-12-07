@@ -704,7 +704,7 @@ public class ForumRegisterFormsTests(TestAppFactory f)
     [InlineData("/en/forum")]
     public async Task T13_buttons_fall_back_to_the_register_section_then_disappear(string path)
     {
-        var keys = new[] { Attend, Exhibit, Partner, Startup }.Select(ContentKeys.Register.Switch).ToArray();
+        var keys = new[] { Attend, Exhibit, Partner, Startup, "package" }.Select(ContentKeys.Register.Switch).ToArray();   // + the package tab (F19)
         var all = await f.NewClient().GetStringAsync(path);
         Assert.Contains("href=\"#register-attend\"", all);
         Assert.Contains("href=\"#register-exhibit\"", all);
@@ -732,12 +732,12 @@ public class ForumRegisterFormsTests(TestAppFactory f)
     // ── T15: the route constraint lists the four screens, not the generic base ──
 
     [Fact]
-    public void T15_the_admin_route_constraint_lists_the_four_screens()
+    public void T15_the_admin_route_constraint_lists_the_four_screens()   // five since F19 (+ ForumPackage)
     {
-        foreach (var name in new[] { "ForumAttend", "ForumExhibit", "ForumPartner", "ForumStartup" })
+        foreach (var name in new[] { "ForumAttend", "ForumPackage", "ForumExhibit", "ForumPartner", "ForumStartup" })
             Assert.Contains(name, AdminControllerConstraint.Names);
         Assert.DoesNotContain(AdminControllerConstraint.Names, n => n.StartsWith("FormInbox", StringComparison.OrdinalIgnoreCase));
-        Assert.Equal(["ForumAttend", "ForumExhibit", "ForumPartner", "ForumStartup"], FormInboxes.Forum.Select(i => i.Controller));
+        Assert.Equal(["ForumAttend", "ForumPackage", "ForumExhibit", "ForumPartner", "ForumStartup"], FormInboxes.Forum.Select(i => i.Controller));
     }
 
     [Theory] // pins: the two POST URLs of each form, with JSON-429, the rate limit and the 32 KB cap

@@ -323,7 +323,9 @@ public class RenameHoldingAndForumTests(TestAppFactory f)
             // F13a's keys likewise (AddForumLanding inserts them with the official names).
             .Except(AddForumLanding.NewKeys.Select(k => k[0]))
             // F13b's keys likewise (AddForumRegisterForms).
-            .Except(AddForumRegisterForms.NewKeys.Select(k => k[0])).Distinct().Order().ToList();
+            .Except(AddForumRegisterForms.NewKeys.Select(k => k[0]))
+            // F19's keys likewise (AddForumLandingV2).
+            .Except(AddForumLandingV2.NewKeys.Select(k => k[0])).Distinct().Order().ToList();
         Assert.Equal(nonText, RenameHoldingAndForum.NonTextKeys.Order().ToList());
 
         // A phrase contained in another comes after it (longest first); no replacement holds a phrase to find (a later

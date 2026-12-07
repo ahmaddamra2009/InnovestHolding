@@ -1,0 +1,24 @@
+@model ForumTiktokBlock
+@* F19 — the TikTok band (the reference's TIKTOK): the text with the follow button beside the portrait video card(s) in a
+   phone frame. The card's title is for screen readers only (the reference shows the poster alone). *@
+@{
+    var tone = ViewData["Tone"] as string;
+    var headId = "fl-h-" + Model.Anchor;
+}
+<section id="@Model.Anchor" class="fl-section fl-tiktok @tone" aria-labelledby="@(Model.Head.Title.IsEmpty ? null : headId)">
+  <div class="container fl-tt">
+    <div class="fl-tt-text">
+      <partial name="Blocks/_LandingHead" model="Model.Head" view-data='new ViewDataDictionary(ViewData) { ["HeadId"] = headId }' />
+      @if (Model.Cta is { } cta)
+      {
+        <p class="fl-tt-cta"><a class="fl-btn fl-btn--red" href="@cta.Href" rel="@cta.Rel" target="@(cta.External ? "_blank" : null)" lang="@cta.Title.Lang" dir="@cta.Title.Dir">@cta.Title@if (cta.External) {<span class="visually-hidden"> @L[K.Ui.OpensInNewTab]</span>}</a></p>
+      }
+    </div>
+    <div class="fl-tt-vids">
+      @foreach (var video in Model.Videos)
+      {
+        <partial name="Blocks/_LandingVideoCard" model="video" view-data='new ViewDataDictionary(ViewData) { ["Tiktok"] = true }' />
+      }
+    </div>
+  </div>
+</section>

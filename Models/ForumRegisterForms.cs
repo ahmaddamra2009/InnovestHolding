@@ -2,9 +2,9 @@ using System.ComponentModel.DataAnnotations;
 
 namespace InnovestHolding.Models;
 
-// F13b — the four register forms of the forum landing (/forum#register). Anas, 2026-12-05: every form has its OWN table
+// F13b — the register forms (F19: five, with the package price request) of the forum landing (/forum#register). Anas, 2026-12-05: every form has its OWN table
 // and its OWN admin screen, nothing shared (ARCHITECTURE-F13b R1/R2). ForumFormEntry is shared CODE only: it is not an
-// entity type (never in a DbSet, never configured), so EF maps its properties into each of the four tables and there is
+// entity type (never in a DbSet, never configured), so EF maps its properties into each of the five tables and there is
 // no shared table and no discriminator. Option values are Arabic SNAPSHOTS (an option edit or delete never rewrites a
 // submission). Culture, ConsentAt, CreatedAt, IsRead and Status are written by the server, never bound from a request.
 
@@ -13,14 +13,14 @@ public abstract class ForumFormEntry : IInboxEntry, IConsentedEntry
 {
     public int Id { get; set; }
 
-    /// <summary>attend: the name · exhibit: the contact person · partner: the name · startup: the founder.</summary>
+    /// <summary>attend: the name · package: the name · exhibit: the contact person · partner: the name · startup: the founder.</summary>
     [Required, MaxLength(200)]
     public string FullName { get; set; } = "";
 
     [Required, MaxLength(200)]
     public string Email { get; set; } = "";
 
-    /// <summary>Required on all four forms (the source marks it required).</summary>
+    /// <summary>Required on all five forms (the source marks it required).</summary>
     [Required, MaxLength(50)]
     public string Phone { get; set; } = "";
 
@@ -68,6 +68,17 @@ public sealed class ForumAttendRegistration : ForumFormEntry
 
     /// <summary>Snapshot of «الأيام».</summary>
     [Required(AllowEmptyStrings = true), MaxLength(150)] public string Days { get; set; } = "";
+}
+
+/// <summary>F19 «اطلب سعر الباقة» — table ForumPackageRequests.</summary>
+public sealed class ForumPackageRequest : ForumFormEntry
+{
+    /// <summary>Arabic snapshot of the package as the visitor's select named it: its form name (Kicker, e.g. «الماسية PREMIUM»)
+    /// when set, else its card title; "" when the admin had switched every package off.</summary>
+    [Required(AllowEmptyStrings = true), MaxLength(200)] public string Package { get; set; } = "";
+    [MaxLength(200)] public string? Organization { get; set; }
+    [MaxLength(100)] public string? Country { get; set; }
+    [MaxLength(1000)] public string? Notes { get; set; }
 }
 
 /// <summary>«احجز جناحك في المعرض» — table ForumExhibitBookings.</summary>

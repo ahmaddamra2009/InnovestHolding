@@ -1,11 +1,11 @@
 /* ==========================================
    F18 — THE FORUM HEADER WITHOUT JAVASCRIPT (/forum, /en/forum; linked inside <noscript> by Views/Site/ForumLanding.cshtml,
-   after forum-shell.css). The ☰ button needs forum-landing.js, so without it the button is hidden and, at 1024px and below,
+   after forum-shell.css). The ☰ button needs forum-landing.js, so without it the button is hidden and, below 1240px (F19),
    the section links stay reachable as a second, horizontally scrolling row of the sticky header; the register button stays
    in the bar at 640px and below (smaller). Loaded only when scripting is off, so a page with JS never shifts.
    ========================================== */
 
-@media (max-width: 1024px) {
+@media (max-width: 1239px) {
   :root:has(#fl-header) { --header-height: 118px; }   /* the bar (72px) + the links row (46px): html's scroll-padding-top */
   .fl-menu-btn { display: none; }
   .fl-nav { flex-wrap: wrap; height: auto; row-gap: 0; }

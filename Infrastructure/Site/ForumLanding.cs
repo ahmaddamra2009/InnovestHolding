@@ -26,16 +26,21 @@ public static class ForumLanding
     public static readonly IReadOnlyDictionary<string, string> Anchors = new Dictionary<string, string>(StringComparer.Ordinal)
     {
         ["hero"] = "top",
+        ["logos"] = "logos",
         ["stats"] = "stats",
         ["overview"] = "about",
+        ["past_editions"] = "editions",
+        ["tiktok"] = "tiktok",
         ["angel"] = "angel",
         ["program"] = "program",
         ["dates"] = "dates",
+        ["packages"] = "packages",
         ["exhibit"] = "exhibit",
         ["startups"] = "startups",
         ["tiers"] = "partners",
         ["register"] = "register",
         ["venues"] = "venues",
+        ["volunteer"] = "volunteer",
         ["faq"] = "faq",
         ["final_cta"] = "final",
     };
@@ -49,7 +54,8 @@ public static class ForumLanding
     /// <summary>The in-page targets a button may point to (#…): the anchors the admin can see named, plus the register tabs.</summary>
     public static readonly IReadOnlyList<string> LinkAnchors =
     [
-        "about", "program", "exhibit", "startups", "partners", "faq", "venues", "register",
+        "about", "editions", "videos", "tiktok", "program", "packages", "exhibit", "startups", "partners", "faq", "venues", "volunteer",
+        "register",
         .. RegisterTabs.Select(t => "register-" + t),
     ];
 

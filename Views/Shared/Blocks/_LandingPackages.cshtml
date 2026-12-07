@@ -1,0 +1,48 @@
+@model ForumPackagesBlock
+@* F19 — the packages (the reference's PACKAGES): five cards without prices — badge, title, benefits (a part between { }
+   is shown small, as "(regular attendance)") and the request-price button, which opens the package form with this package chosen
+   (data-package = its id; forum-landing.js). Three cards on the first row, two wider ones under them (the 4th and 5th
+   use the line button, as in the reference). *@
+@{
+    var tone = ViewData["Tone"] as string;
+    var headId = "fl-h-" + Model.Anchor;
+}
+@functions {
+    // "5 extra invitations {(regular attendance)}" → text, then the {…} part in <small>; anything else is plain text.
+    private static Microsoft.AspNetCore.Html.IHtmlContent Bullet(LText b)
+    {
+        var h = new Microsoft.AspNetCore.Html.HtmlContentBuilder();
+        var v = b.Value;
+        var open = v.IndexOf('{');
+        var close = open < 0 ? -1 : v.IndexOf('}', open + 1);
+        if (open < 0 || close < 0) return h.Append(v);
+        h.Append(v[..open]).AppendHtml("<small>").Append(v[(open + 1)..close]).AppendHtml("</small>").Append(v[(close + 1)..]);
+        return h;
+    }
+}
+<section id="@Model.Anchor" class="fl-section fl-packages @tone" aria-labelledby="@(Model.Head.Title.IsEmpty ? null : headId)">
+  <div class="container">
+    <partial name="Blocks/_LandingHead" model="Model.Head" view-data='new ViewDataDictionary(ViewData) { ["HeadId"] = headId, ["Center"] = true }' />
+    <div class="fl-pk">
+      @for (var i = 0; i < Model.Packages.Count; i++)
+      {
+        var p = Model.Packages[i];
+        <article class="fl-card fl-pk-card fl-pk--@(p.Tone.Length == 0 ? "red" : p.Tone)">
+          @if (!p.Badge.IsEmpty) { <span class="fl-tag" lang="@p.Badge.Lang" dir="@p.Badge.Dir">@p.Badge</span> }
+          <h3 lang="@p.Title.Lang" dir="@p.Title.Dir">@p.Title</h3>
+          @if (p.Bullets.Count > 0)
+          {
+            <ul class="fl-bullets fl-bullets--gold">
+              @foreach (var b in p.Bullets) { <li lang="@b.Lang" dir="@b.Dir">@Bullet(b)</li> }
+            </ul>
+          }
+          @if (p.Button is { } btn)
+          {
+            <a class="fl-btn @(i < 3 ? "fl-btn--red" : "fl-btn--line")" href="@btn.Href" data-package="@(btn.Href == "#register-package" ? p.Id : null)"
+               lang="@btn.Title.Lang" dir="@btn.Title.Dir">@btn.Title<span class="visually-hidden">: @p.Title</span></a>
+          }
+        </article>
+      }
+    </div>
+  </div>
+</section>

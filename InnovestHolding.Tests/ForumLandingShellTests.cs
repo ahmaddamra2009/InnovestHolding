@@ -124,7 +124,7 @@ public class ForumLandingShellTests(TestAppFactory f)
         var footer = Between(await PageAsync(path), "<footer class=\"fl-footer\">", "</footer>");
         foreach (var row in AddForumLandingFooter.NewKeys)
         {
-            var text = english ? row[2] : row[1];
+            var text = AfterV2(row[0], english, english ? row[2] : row[1]);
             Assert.Contains(Enc(text.Replace("{year}", DateTime.UtcNow.Year.ToString(System.Globalization.CultureInfo.InvariantCulture))), footer);
         }
         foreach (var tab in new[] { "attend", "exhibit", "partner", "startup" })
@@ -206,19 +206,28 @@ public class ForumLandingShellTests(TestAppFactory f)
         Assert.Contains("/Account/Login", anonymous.Headers.Location!.ToString());
     }
 
+    /// <summary>A value as F19 (AddForumLandingV2, the later migration) leaves it: its edits of that key applied.</summary>
+    private static string AfterV2(string key, bool english, string value)
+    {
+        foreach (var e in AddForumLandingV2.Edits.Where(e => e.Table == "SiteContents" && e.Filter == $"SectionKey = N'{key}'"
+                                                             && e.Column == (english ? "ContentEn" : "ContentAr")))
+            value = e.Whole ? (value == e.Old ? e.New : value) : (value.Contains(e.New) ? value : value.Replace(e.Old, e.New));
+        return value;
+    }
+
     [Fact] // the migration's data: keys with both languages, the three contact values, the legacy sections hidden
     public async Task Migration_inserted_the_keys_and_hid_the_legacy_sections()
     {
         foreach (var row in AddForumLandingFooter.NewKeys)
         {
             var stored = await RowAsync(row[0]);
-            Assert.Equal((row[1], row[2]), (stored.Ar, stored.En));
+            Assert.Equal((AfterV2(row[0], false, row[1]), AfterV2(row[0], true, row[2])), (stored.Ar, stored.En));
         }
         // The contact keys end as SetForumLandingContacts (the next migration) sets them: the reference landing's values.
         foreach (var row in SetForumLandingContacts.Contacts)
         {
             var stored = await RowAsync(row[0]);
-            Assert.Equal((row[1], row[2]), (stored.Ar, stored.En));
+            Assert.Equal((AfterV2(row[0], false, row[1]), AfterV2(row[0], true, row[2])), (stored.Ar, stored.En));
         }
         var visible = await f.DbAsync(db => db.PageSections.AsNoTracking()
             .Where(s => s.PageKey == "forum" && AddForumLandingFooter.HiddenSections.Contains(s.SectionKey)).Select(s => s.IsVisible).ToListAsync());

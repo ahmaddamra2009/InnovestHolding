@@ -116,7 +116,7 @@ public class ForumController(AppDbContext db, TimeProvider time) : PublicControl
             ("patronage", v.Patronage()),
             ("contact", v.ForumContact(Ui(MessageKeys.Ui.ContactEmail))),
             ("cta_band", v.CtaBand()),
-        ], landing: true);
+        ], landingAt: now);
     }
 
     [AcceptVerbs("GET", "HEAD")]

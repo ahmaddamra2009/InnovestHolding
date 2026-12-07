@@ -1,0 +1,30 @@
+@model LandingVideoVm
+@* F19 — a video card (previous editions, TikTok): the poster with the play mark, the label and the title. A link to the
+   video (new tab) when it has an address: forum-landing.js plays Google Drive, YouTube and TikTok addresses in the dialog
+   instead (data-tall="1": the 9:16 player — a data- attribute is never dropped by Razor, so the value carries it; it then drops the «opens in new tab» word and sets aria-haspopup). Without an address, the same card without a link. *@
+@{
+    var src = Model.Image.Src;
+    var tiktok = ViewData["Tiktok"] is true;
+}
+@if (Model.Url is { } url)
+{
+  <a class="fl-vid" href="@url" target="_blank" rel="noopener noreferrer" data-tall="@(Model.Tall ? "1" : "0")">
+    <span class="fl-vid-im"><img src="@src" alt="" width="@Model.Image.Width" height="@Model.Image.Height" loading="lazy" decoding="async"></span>
+    <span class="fl-vid-bd@(tiktok ? " visually-hidden" : "")">
+      <span class="visually-hidden">@L[K.ForumUi.PlayVideo]: </span>
+      @if (!Model.Label.IsEmpty) { <b lang="@Model.Label.Lang" dir="@Model.Label.Dir">@Model.Label</b> }
+      <span class="fl-vid-title" lang="@Model.Title.Lang" dir="@Model.Title.Dir">@Model.Title</span>
+      <span class="visually-hidden fl-vid-newtab"> @L[K.Ui.OpensInNewTab]</span>
+    </span>
+  </a>
+}
+else
+{
+  <div class="fl-vid fl-vid--nolink">
+    <span class="fl-vid-im"><img src="@src" alt="" width="@Model.Image.Width" height="@Model.Image.Height" loading="lazy" decoding="async"></span>
+    <span class="fl-vid-bd@(tiktok ? " visually-hidden" : "")">
+      @if (!Model.Label.IsEmpty) { <b lang="@Model.Label.Lang" dir="@Model.Label.Dir">@Model.Label</b> }
+      <span class="fl-vid-title" lang="@Model.Title.Lang" dir="@Model.Title.Dir">@Model.Title</span>
+    </span>
+  </div>
+}

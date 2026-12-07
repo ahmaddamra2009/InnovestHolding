@@ -1,8 +1,8 @@
 @model ForumLandingHeaderVm
 @using InnovestHolding.Infrastructure.Site
 @* F18 — the forum landing's own header (/forum and /en/forum only; replaces the site header, the breadcrumb, the unit tabs
-   and the section sub-nav): the forum mark and name with the edition line, the section links and the registration button
-   (SiteViews.LandingNav), a discreet language switch, and the ☰ button that opens the links on a narrow screen
+   and the section sub-nav): the forum mark and name with the edition line, the links (F19: the admin list «روابط القائمة العلوية» —
+   a section, a site page or an https address that opens in a new tab) and the registration button (SiteViews.LandingNav), a discreet language switch, and the ☰ button that opens the links on a narrow screen
    (forum-landing.js: aria-expanded, closes on a link, Escape or a click outside). Every text is the snapshot's. *@
 @{
     var shell = (ShellVm)ViewData["Shell"]!;
@@ -20,11 +20,11 @@
     </a>
     @if (nav is { Links.Count: > 0 })
     {
-      <nav class="fl-nav-menu" id="fl-menu" aria-label="@L[K.Ui.LandingNavAria]">
+      <nav class="fl-nav-menu" id="fl-menu" aria-label="@L[K.Ui.NavAria]">
         <ul>
           @foreach (var link in nav.Links)
           {
-            <li><a href="@link.Href" lang="@link.Title.Lang" dir="@link.Title.Dir">@link.Title</a></li>
+            <li><a href="@link.Href" rel="@link.Rel" target="@(link.External ? "_blank" : null)" lang="@link.Title.Lang" dir="@link.Title.Dir">@link.Title@if (link.External) {<span class="visually-hidden"> @L[K.Ui.OpensInNewTab]</span>}</a></li>
           }
         </ul>
       </nav>

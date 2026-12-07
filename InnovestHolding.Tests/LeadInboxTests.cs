@@ -330,7 +330,7 @@ public class LeadInboxTests(TestAppFactory f)
             if (unread > 0) Assert.Contains($"<span class=\"sidebar-badge\">{unread}</span>", link.Groups[2].Value);
             else Assert.DoesNotContain("sidebar-badge", link.Groups[2].Value);
         }
-        Assert.Equal(11, FormInboxes.All.Select(i => i.Controller).Distinct().Count());
+        Assert.Equal(12, FormInboxes.All.Select(i => i.Controller).Distinct().Count());   // F19: + ForumPackage
         Assert.DoesNotContain("href=\"/Admin/Leads", dashboard);              // F14: no link to the old URL is left
         Assert.DoesNotContain("كل الطلبات", dashboard);
         Assert.False(SidebarLink(dashboard, "/Admin/Registrations").Success); // the old mixed registrations link is gone
@@ -387,7 +387,7 @@ public class LeadInboxTests(TestAppFactory f)
                         && b.GetGenericTypeDefinition() == typeof(Controllers.Admin.FormInboxController<>))
             .Select(t => (Entity: t.BaseType!.GetGenericArguments()[0], Controller: t.Name[..^"Controller".Length])).ToList();
 
-        Assert.Equal(11, leadEntities.Count);
+        Assert.Equal(12, leadEntities.Count);   // F19: + ForumPackageRequest
         Assert.Equal(leadEntities.Select(e => e.ClrType.FullName).Order(), screens.Select(s => s.Entity.FullName).Order());   // one to one
         Assert.Equal(screens.Count, screens.Select(s => s.Entity).Distinct().Count());
         Assert.Equal(screens.Select(s => s.Controller).Order(), FormInboxes.All.Select(i => i.Controller).Order());        // each in the registry
@@ -486,7 +486,7 @@ public class LeadInboxTests(TestAppFactory f)
             """).ToListAsync());
         Assert.Equal(
             ["ContactMessages|([IsRead]=(0))|-", "ForumAttendRegistrations|([IsRead]=(0))|-", "ForumExhibitBookings|([IsRead]=(0))|-",
-             "ForumPartnerRequests|([IsRead]=(0))|-", "ForumRegistrations|([IsRead]=(0))|-", "ForumSponsorshipEnquiries|([IsRead]=(0))|-",
+             "ForumPackageRequests|([IsRead]=(0))|-", "ForumPartnerRequests|([IsRead]=(0))|-", "ForumRegistrations|([IsRead]=(0))|-", "ForumSponsorshipEnquiries|([IsRead]=(0))|-",
              "ForumStartupApplications|([IsRead]=(0))|-", "NetworkApplications|([IsRead]=(0))|-", "OpportunityInterests|([IsRead]=(0))|-",
              "Registrations|([IsRead]=(0))|-", "SponsorshipEnquiries|([IsRead]=(0))|-", "StartupApplications|([IsRead]=(0))|-"],
             rows.Order());
@@ -807,7 +807,8 @@ public class LeadFormsMigrationTests
         Assert.Empty(Infrastructure.Content.ContentKeys.All.Select(k => k.Key).Except(AdminLinksTests.AddedByAdminControl)
             .Except(Migrations.AddForumContent.NewKeys.Select(k => k[0])).Except(Migrations.AddForumLanding.NewKeys.Select(k => k[0]))
             .Except(Migrations.AddForumRegisterForms.NewKeys.Select(k => k[0]))
-            .Except(Migrations.AddForumLandingFooter.NewKeys.Select(k => k[0])).Except(keys));   // F13b, F18 (later)
+            .Except(Migrations.AddForumLandingFooter.NewKeys.Select(k => k[0]))
+            .Except(Migrations.AddForumLandingV2.NewKeys.Select(k => k[0])).Except(keys));   // F13b, F18, F19 (later)
 
         var after = await StateAsync(db);
 

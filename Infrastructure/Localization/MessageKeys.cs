@@ -175,6 +175,8 @@ public static partial class MessageKeys
         public const string TagEn = "Field_TagEn";
         public const string LandingLink = "Field_LandingLink";
         public const string LinkTarget = "Field_LinkTarget";
+        /// <summary>F19: the target of a hero button or a header link (ItemFields.Target).</summary>
+        public const string Target = "Field_Target";
         public const string LinkLabel = "Field_LinkLabel";
         public const string LinkLabelEn = "Field_LinkLabelEn";
         public const string HideAfter = "Field_HideAfter";
@@ -447,6 +449,11 @@ public static partial class MessageKeys
         public const string ButtonLabelRequired = "Admin_LandingButtonLabelRequired";
         public const string FaqScopeInvalid = "Admin_LandingFaqScopeInvalid";
         public const string ToneInvalid = "Admin_LandingToneInvalid";
+        /// <summary>F19: an image list row needs an image.</summary>
+        public const string ImageRequired = "Admin_LandingImageRequired";
+        public const string VideoLinkInvalid = "Admin_LandingVideoLinkInvalid";
+        /// <summary>F19: a hero button to a section or an https address needs its Arabic text.</summary>
+        public const string LinkTextRequired = "Admin_LandingLinkTextRequired";
     }
 
     /// <summary>C5 list screens (Nav/footer, services, social links): admin messages, Arabic admin.</summary>
@@ -533,7 +540,7 @@ public static partial class MessageKeys
     }
 
     /// <summary>
-    /// F13b — the forum landing's four register forms: field labels (also the {0} of the server's error messages, so a label
+    /// F13b — the forum landing's register forms (five since F19): field labels (also the {0} of the server's error messages, so a label
     /// and its error name the field the same way) and the form texts. F13b-CONTRACT.md §6. (The client-only UI keys live in
     /// <c>ForumUi</c>.)
     /// </summary>
@@ -562,6 +569,8 @@ public static partial class MessageKeys
         public const string Stage = "ForumForm_Stage";
         public const string Website = "ForumForm_Website";
         public const string Pitch = "ForumForm_Pitch";
+        public const string Package = "ForumForm_Package";
+        public const string PackageNotes = "ForumForm_PackageNotes";
         public const string RequiredSr = "ForumForm_RequiredSr";
         public const string ErrorSummary = "ForumForm_ErrorSummary";
         public const string SendError = "ForumForm_SendError";

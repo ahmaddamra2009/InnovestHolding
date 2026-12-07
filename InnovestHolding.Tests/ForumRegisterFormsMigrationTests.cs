@@ -173,12 +173,15 @@ public class ForumRegisterFormsMigrationTests
             if (key.Format == ContentFormat.Highlight)
                 Assert.True(ContentText.TryParseHighlight(k[1], out _, out _, out _) && ContentText.TryParseHighlight(k[2], out _, out _, out _), k[0]);
         }
-        Assert.Equal(ContentKeys.All.Where(k => k.Group == ContentKeys.Register.Group).Select(k => k.Key).Order(StringComparer.Ordinal),
+        // F19 (AddForumLandingV2, later) adds the package tab, its list and every tab's closing time: not part of this frozen list.
+        var v2Keys = AddForumLandingV2.NewKeys.Select(k => k[0]).ToHashSet();
+        var v2Groups = AddForumLandingV2.Lists.Select(l => l.Group).ToHashSet();
+        Assert.Equal(ContentKeys.All.Where(k => k.Group == ContentKeys.Register.Group && !v2Keys.Contains(k.Key)).Select(k => k.Key).Order(StringComparer.Ordinal),
             AddForumRegisterForms.NewKeys.Select(k => k[0]).Order(StringComparer.Ordinal));
         // The seven lists: one per form-own group, every group a FormOptions group of the registry.
-        Assert.Equal(ForumRegisterTabs.All.SelectMany(t => t.Groups).Order(StringComparer.Ordinal),
+        Assert.Equal(ForumRegisterTabs.All.SelectMany(t => t.Groups).Where(g => !v2Groups.Contains(g)).Order(StringComparer.Ordinal),
             AddForumRegisterForms.OptionGroups.Select(g => g.Group).Order(StringComparer.Ordinal));
-        Assert.Equal(7, ForumRegisterTabs.All.SelectMany(t => t.Groups).Distinct().Count());   // no group shared by two forms
+        Assert.Equal(8, ForumRegisterTabs.All.SelectMany(t => t.Groups).Distinct().Count());   // + forum_packages (F19)   // no group shared by two forms
         Assert.All(AddForumRegisterForms.OptionGroups, g => Assert.True(ContentItemGroups.Find(g.Group)?.FormOptions == true, g.Group));
         Assert.All(AddForumRegisterForms.OptionGroups.SelectMany(g => g.Rows), r => Assert.True(r.Ar.Length <= 100, r.Ar)); // snapshot columns
         // The swaps target an anchor the landing renders and start from F13a's seeds.

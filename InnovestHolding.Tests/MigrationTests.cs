@@ -41,6 +41,9 @@ public class MigrationTests(TestAppFactory f)
 
     private static string N(string? s) => s is null ? "NULL" : "N'" + s.Replace("'", "''") + "'";
 
+    /// <summary>F19: a register form's closing time (forum_reg_*_until), whose ContentAr TestAppFactory clears.</summary>
+    private static bool IsClearedUntil(string key) => key.StartsWith("forum_reg_", StringComparison.Ordinal) && key.EndsWith("_until", StringComparison.Ordinal);
+
     internal static Task<List<string>> Rows(AppDbContext db, string sql) => db.Database.SqlQueryRaw<string>(sql).ToListAsync();
 
     /// <summary>Every entity row (Arabic, English and new fields) as text, ordered by id — the comparison unit of the fresh-vs-upgraded test.</summary>
@@ -70,14 +73,19 @@ public class MigrationTests(TestAppFactory f)
         // F13a: the general FAQ (first six by Id) and the forum FAQ (AddForumLanding, by order): a fresh install inserts the
         // forum rows before the seeder's, an upgrade after the old rows, so the Ids differ. Told apart by the migration's
         // questions (not by Scope: this snapshot is also taken before the column exists).
-        var forumQuestions = Migrations.AddForumLanding.ForumFaqs.Select(q => q.QuestionAr).ToList();
+        var forumQuestions = Migrations.AddForumLanding.ForumFaqs.Select(q => q.QuestionAr)
+            // F19 (AddForumLandingV2) rewrites two of those questions.
+            .Concat(Migrations.AddForumLandingV2.Edits.Where(e => e.Table == "Faqs" && e.Column == "QuestionAr").Select(e => e.New)).ToList();
         all.AddRange((await db.Faqs.AsNoTracking().Where(n => !forumQuestions.Contains(n.QuestionAr)).OrderBy(n => n.Id).Take(6)
             .Select(q => new { q.QuestionAr, q.QuestionEn, q.AnswerAr, q.AnswerEn }).ToListAsync()).Select(q => $"Fq|{q.QuestionAr}|{q.QuestionEn}|{q.AnswerAr}|{q.AnswerEn}"));
         all.AddRange((await db.Faqs.AsNoTracking().Where(n => forumQuestions.Contains(n.QuestionAr)).OrderBy(n => n.SortOrder).ThenBy(n => n.QuestionAr)
             .Select(q => new { q.QuestionAr, q.QuestionEn, q.AnswerAr, q.AnswerEn, q.SortOrder, q.IsActive }).ToListAsync())
             .Select(q => $"Ff|{q.QuestionAr}|{q.QuestionEn}|{q.AnswerAr}|{q.AnswerEn}|{q.SortOrder}|{q.IsActive}"));
-        all.AddRange((await db.SiteContents.AsNoTracking().Where(c => c.SectionKey != ContentKeys.TimestampsUtcMarker && c.SectionKey != ContentKeys.MediaInstance && c.SectionKey != ForumMediaImport.Marker).OrderBy(c => c.SectionKey).ToListAsync())
-            .Select(c => $"Sc|{c.SectionKey}|{c.ContentAr}|{c.ContentEn}"));
+        all.AddRange((await db.SiteContents.AsNoTracking().Where(c => c.SectionKey != ContentKeys.TimestampsUtcMarker && c.SectionKey != ContentKeys.MediaInstance && c.SectionKey != ForumMediaImport.Marker)
+                .OrderBy(c => c.SectionKey).ToListAsync())
+            // F19: the shared test database clears the forms' closing times (TestAppFactory: ContentAr only), an upgraded one
+            // keeps them — so only that value is left out of those rows; the key and ContentEn are still compared.
+            .Select(c => $"Sc|{c.SectionKey}|{(IsClearedUntil(c.SectionKey) ? "<until>" : c.ContentAr)}|{c.ContentEn}"));
         all.AddRange((await db.InterestOptions.AsNoTracking().Where(o => o.Id <= 6).OrderBy(o => o.Id).ToListAsync()).Select(o => $"Io|{o.NameAr}|{o.NameEn}|{o.SortOrder}"));
         all.AddRange((await db.RegisterBenefits.AsNoTracking().OrderBy(o => o.Id).ToListAsync()).Select(o => $"Rb|{o.TextAr}|{o.TextEn}"));
         all.AddRange((await db.SocialLinks.AsNoTracking().OrderBy(o => o.Id).ToListAsync()).Select(o => $"So|{o.Network}|{o.Url}"));
@@ -144,6 +152,7 @@ public class MigrationTests(TestAppFactory f)
                         && !Migrations.AddForumLanding.NewKeys.Any(n => n[0] == k) // F13a (AddForumLanding, later)
                         && !Migrations.AddForumRegisterForms.NewKeys.Any(n => n[0] == k) // F13b (AddForumRegisterForms, later)
                         && !Migrations.AddForumLandingFooter.NewKeys.Any(n => n[0] == k) // F18 (AddForumLandingFooter, later)
+                        && !Migrations.AddForumLandingV2.NewKeys.Any(n => n[0] == k) // F19 (AddForumLandingV2, later)
                         && !Migrations.AddForumContent.NewKeys.Any(n => n[0] == k))
             .Except(keys.Select(k => k.SectionKey)));
         var cta = keys.Single(k => k.SectionKey == "cta_register");
@@ -175,7 +184,8 @@ public class MigrationTests(TestAppFactory f)
             "20261022200000_CorrectCoreValuesEnglish", "20261022202359_AddMediaAndDetailPages", "20261022213309_AddEcosystemEntities",
             "20261022221815_AddLeadForms", "20261023011038_AddAdminControl", "20261023141145_RenameHoldingAndForum",
             "20261023144143_AddForumContent", "20261205134615_AddForumLanding",
-            "20261205163354_AddForumRegisterForms", "20261205210608_SplitSharedLeadTables", "20261206083930_AddForumLandingFooter", "20261206115624_SetForumLandingContacts"], await db.Database.GetPendingMigrationsAsync());
+            "20261205163354_AddForumRegisterForms", "20261205210608_SplitSharedLeadTables", "20261206083930_AddForumLandingFooter", "20261206115624_SetForumLandingContacts",
+            "20261207142954_AddForumLandingV2"], await db.Database.GetPendingMigrationsAsync());
     }
 
     [Fact] // a fresh install (migration + DbSeeder) equals an upgraded old install, row by row
@@ -245,7 +255,7 @@ public class MigrationTests(TestAppFactory f)
 
         const string q = """
             SELECT CONCAT(TABLE_NAME, '.', COLUMN_NAME, ' ', DATA_TYPE, '(', CHARACTER_MAXIMUM_LENGTH, ') ', IS_NULLABLE) AS [Value]
-            FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME NOT IN ('__EFMigrationsHistory', '__RenameHoldingAndForumLog', '__AddForumLandingLog', '__AddForumRegisterFormsLog', '__SplitSharedLeadTablesLog', '__AddForumLandingFooterLog', '__SetForumLandingContactsLog') ORDER BY TABLE_NAME, COLUMN_NAME
+            FROM INFORMATION_SCHEMA.COLUMNS WHERE TABLE_NAME NOT IN ('__EFMigrationsHistory', '__RenameHoldingAndForumLog', '__AddForumLandingLog', '__AddForumRegisterFormsLog', '__SplitSharedLeadTablesLog', '__AddForumLandingFooterLog', '__SetForumLandingContactsLog', '__AddForumLandingV2Log') ORDER BY TABLE_NAME, COLUMN_NAME
             """;
         var a = await Rows(model, q);
         var b = await Rows(migrated, q);

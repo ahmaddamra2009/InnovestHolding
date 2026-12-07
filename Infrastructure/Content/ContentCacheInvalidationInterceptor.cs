@@ -14,7 +14,7 @@ namespace InnovestHolding.Infrastructure.Content;
 public sealed class ContentCacheInvalidationInterceptor(ISiteContentCache cache) : SaveChangesInterceptor
 {
     /// <summary>False for users, contact messages and every lead (<see cref="ILead"/>: registrations, applications,
-    /// enquiries, interests, the four forum register forms…); true for everything else.</summary>
+    /// enquiries, interests, the five forum register forms…); true for everything else.</summary>
     public static bool IsContent(object entity) => entity is not (ILead or ContactMessage or AppUser);
 
     // Per-context flag between SavingChanges (entries still visible) and SavedChanges (the write committed).

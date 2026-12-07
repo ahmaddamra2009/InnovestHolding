@@ -7,7 +7,9 @@
    the five UTM inputs. Posted with fetch() by forum-landing.js (class fl-reg-form, NOT js-ajax-form: main.js must not
    bind it a second time). Without JavaScript the form posts normally and the reply is the JSON body: no-JS is not a
    supported submit path. The per-field client messages are the server's own resx messages for the same rule (email:
-   Msg_Email, phone: Msg_Phone, URL: Msg_HttpsUrl, required: Msg_Required), formatted with the same label. *@
+   Msg_Email, phone: Msg_Phone, URL: Msg_HttpsUrl, required: Msg_Required), formatted with the same label. F19: a field's
+   label is the admin's (forum_reg_{tab}_label_{field}, page language) when set, else its resx label; the phone and website
+   examples are the register card's (forum_register_phone_placeholder / _url_placeholder; empty = +20 / https://). *@
 @{
     var tab = Model;
     var form = tab.Form;
@@ -51,9 +53,13 @@
         return b;
     }
 
-    private void Label(string id, string labelKey, bool required)
+    // F19: the admin's label of the field in the page language (ForumFormVm.Labels), else the resx default.
+    private string LabelOf(string name, string labelKey) =>
+        Model.Form.Labels.TryGetValue(name, out var custom) ? custom : L[labelKey].Value;
+
+    private void Label(string id, string label, bool required)
     {
-        <label for="@id">@L[labelKey]@if (required){<span class="fl-req" aria-hidden="true">*</span><span class="visually-hidden"> @L[F.RequiredSr]</span>}</label>
+        <label for="@id">@label@if (required){<span class="fl-req" aria-hidden="true">*</span><span class="visually-hidden"> @L[F.RequiredSr]</span>}</label>
     }
 
     private void Error(string id)
@@ -66,13 +72,13 @@
         string? autocomplete = null)
     {
         var id = p + "-" + name.ToLowerInvariant();
-        var label = L[labelKey].Value;
+        var label = LabelOf(name, labelKey);
         var ltr = kind is "email" or "tel" or "url";
         var invalid = kind switch { "email" => L[K.Email].Value, "tel" => L[K.Phone].Value, "url" => Fmt(K.HttpsUrl, label), _ => Fmt(K.InvalidValue, label) };
         <div class="fl-field">
-            @{ Label(id, labelKey, required); }
+            @{ Label(id, label, required); }
             <input type="@kind" id="@id" name="@name" maxlength="@max" required="@required" autocomplete="@autocomplete"
-                   dir="@(ltr ? "ltr" : null)" placeholder="@(kind == "tel" ? "+20" : kind == "url" ? "https://" : null)"
+                   dir="@(ltr ? "ltr" : null)" placeholder="@(kind == "tel" ? Model.Form.PhonePlaceholder : kind == "url" ? Model.Form.UrlPlaceholder : null)"
                    pattern="@(kind == "tel" ? PhonePattern : null)"
                    data-msg-required="@(required ? Fmt(K.Required, label) : null)" data-msg-invalid="@invalid">
             @{ Error(id); }
@@ -82,9 +88,9 @@
     private void Area(string p, string name, string labelKey, int max, bool required = false)
     {
         var id = p + "-" + name.ToLowerInvariant();
-        var label = L[labelKey].Value;
+        var label = LabelOf(name, labelKey);
         <div class="fl-field">
-            @{ Label(id, labelKey, required); }
+            @{ Label(id, label, required); }
             <textarea id="@id" name="@name" maxlength="@max" rows="4" required="@required"
                       data-msg-required="@(required ? Fmt(K.Required, label) : null)" data-msg-invalid="@Fmt(K.InvalidValue, label)"></textarea>
             @{ Error(id); }
@@ -97,9 +103,9 @@
     {
         if (choices.Count == 0) return;
         var id = p + "-" + name.ToLowerInvariant();
-        var label = L[labelKey].Value;
+        var label = LabelOf(name, labelKey);
         <div class="fl-field">
-            @{ Label(id, labelKey, true); }
+            @{ Label(id, label, true); }
             <select id="@id" name="@name" required data-msg-required="@Fmt(K.Required, label)" data-msg-invalid="@Fmt(K.InvalidValue, label)">
                 <!option value="">@L[K.Ui.FormChoose]</!option>
                 @foreach (var c in choices)
@@ -124,8 +130,6 @@
       data-msg-busy="@L[K.Ui.FormSending]" data-msg-error="@sendError" data-msg-summary="@L[F.ErrorSummary]"
       data-msg-consent="@L[K.ConsentRequired]" data-msg-too-many="@L[K.TooManyRequests]"
       data-msg-too-large="@L[K.ForumUi.TooLarge]" data-msg-expired="@L[K.ForumUi.Expired]">
-  <p class="fl-reg-note">@L[K.Ui.FormRequiredNote]</p>
-
   @switch (form)
   {
     case ForumAttendFormVm attend:
@@ -137,6 +141,17 @@
           () => Text(p, "Phone", F.PhoneWhatsapp, 50, required: true, kind: "tel", autocomplete: "tel"));
       Row(() => Text(p, "Country", F.Country, 100, autocomplete: "country-name"),
           () => Select(p, "DaysId", F.Days, attend.Days));
+      break;
+
+    case ForumPackageFormVm package:
+      // F19, the reference's order: the package first (preselected by a package card's button), then the person.
+      Row(() => Select(p, "PackageId", F.Package, package.Packages),
+          () => Text(p, "FullName", F.AttendName, 200, required: true, autocomplete: "name"));
+      Row(() => Text(p, "Organization", F.AttendOrganization, 200, autocomplete: "organization"),
+          () => Text(p, "Country", F.Country, 100, autocomplete: "country-name"));
+      Row(() => Text(p, "Email", F.Email, 200, required: true, kind: "email", autocomplete: "email"),
+          () => Text(p, "Phone", F.PhoneWhatsapp, 50, required: true, kind: "tel", autocomplete: "tel"));
+      Area(p, "Notes", F.PackageNotes, 1000);
       break;
 
     case ForumExhibitFormVm exhibit:
@@ -202,6 +217,8 @@
     {
       <small lang="@tab.Foot.Lang" dir="@tab.Foot.Dir">@tab.Foot</small>
     }
+    @* F19: the «fields marked * are required» line sits beside / under the button, as in the reference. *@
+    <small class="fl-reg-note">@L[K.Ui.FormRequiredNote]</small>
   </div>
   <div id="@(p)-ok" class="fl-reg-success" role="status" tabindex="-1"></div>
 </form>

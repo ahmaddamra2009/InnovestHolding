@@ -24,7 +24,8 @@ public sealed record PageRow(string Key, string TitleAr, string? TitleEn, string
 public sealed record ItemRow(string TextAr, string? TextEn, string? DescriptionAr, string? DescriptionEn, string? IconKey,
     int Id = 0, string? KickerAr = null, string? KickerEn = null, string? TagAr = null, string? TagEn = null, string? LinkUrl = null,
     string? LinkLabelAr = null, string? LinkLabelEn = null, DateTime? HideAfterUtc = null,
-    string? LocalityAr = null, string? LocalityEn = null, string? CountryCode = null)
+    string? LocalityAr = null, string? LocalityEn = null, string? CountryCode = null,
+    MediaRef? Image = null, string? ImagePath = null, string? Variant = null)
 {
     /// <summary>Still shown at <paramref name="now"/> (no hide-after instant, or it has not been reached).</summary>
     /// <summary>Shown at <paramref name="now"/>: no hide-after, an out-of-range one (treated as none — fail to "always shown",
@@ -220,14 +221,16 @@ public sealed class SiteContentCache(IMemoryCache cache, IServiceScopeFactory sc
             .Where(i => i.IsActive)
             .OrderBy(i => i.Group).ThenBy(i => i.SortOrder).ThenBy(i => i.Id)
             .Select(i => new { i.Id, i.Group, i.TextAr, i.TextEn, i.DescriptionAr, i.DescriptionEn, i.IconKey, i.KickerAr, i.KickerEn,
-                i.TagAr, i.TagEn, i.LinkUrl, i.LinkLabelAr, i.LinkLabelEn, i.HideAfterUtc, i.LocalityAr, i.LocalityEn, i.CountryCode })
+                i.TagAr, i.TagEn, i.LinkUrl, i.LinkLabelAr, i.LinkLabelEn, i.HideAfterUtc, i.LocalityAr, i.LocalityEn, i.CountryCode,
+                i.ImagePath, i.Variant,
+                Image = i.Image == null ? null : new MediaRef(i.Image.FileKey, i.Image.Format, i.Image.Width, i.Image.Height, i.Image.AltAr, i.Image.AltEn) })
             .ToListAsync(ct);
         var items = itemRows
             .GroupBy(i => i.Group, StringComparer.Ordinal)
             .ToDictionary(g => g.Key,
                 g => (IReadOnlyList<ItemRow>)g.Select(x => new ItemRow(x.TextAr, x.TextEn, x.DescriptionAr, x.DescriptionEn, x.IconKey, x.Id,
                     x.KickerAr, x.KickerEn, x.TagAr, x.TagEn, x.LinkUrl, x.LinkLabelAr, x.LinkLabelEn, x.HideAfterUtc,
-                    x.LocalityAr, x.LocalityEn, x.CountryCode)).ToList(),
+                    x.LocalityAr, x.LocalityEn, x.CountryCode, x.Image, x.ImagePath, x.Variant)).ToList(),
                 StringComparer.Ordinal);
 
         var nav = await db.NavItems.AsNoTracking()

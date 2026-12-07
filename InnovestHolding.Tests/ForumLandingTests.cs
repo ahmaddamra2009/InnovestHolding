@@ -600,7 +600,7 @@ public class ForumLandingTests(TestAppFactory f)
     public async Task Landing_link_validation(string target, bool invalid)
     {
         var (c, t) = await AdminAsync();
-        var key = ContentKeys.Landing.HeroCta(3);
+        var key = ContentKeys.Landing.TiersCta;   // F19: the hero's buttons are a list (ForumLandingListsTests); same LandingLink rule
         var before = await StoredAsync(key + "_link");
         var label = await StoredAsync(key + "_label");
         var r = await c.PostAsync("/Admin/Content/Edit", Form(t, ($"content[{key}_link].Ar", target), ($"content[{key}_label].Ar", "")));

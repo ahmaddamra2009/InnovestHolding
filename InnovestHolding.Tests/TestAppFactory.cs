@@ -68,6 +68,14 @@ public sealed class TestAppFactory : WebApplicationFactory<Program>
 
         InterestId = db.InterestOptions.Where(o => o.IsActive).OrderBy(o => o.SortOrder).Select(o => o.Id).First()
             .ToString(System.Globalization.CultureInfo.InvariantCulture);
+
+        // F19: AddForumLandingV2 seeds real closing times (startup 15 Dec 2026, exhibit 31 Dec 2026). The shared database
+        // keeps every tab open so the form tests do not start failing once those dates pass; the closing behaviour has its
+        // own tests (ForumLandingV2Tests), which set a closing time and restore it. Saved through EF so the content cache
+        // interceptor sees the change.
+        foreach (var until in db.SiteContents.Where(c => c.SectionKey.StartsWith("forum_reg_") && c.SectionKey.EndsWith("_until")).ToList())
+            until.ContentAr = "";
+        db.SaveChanges();
     }
 
     private static void AssertIsTestDatabase(string connectionString)
