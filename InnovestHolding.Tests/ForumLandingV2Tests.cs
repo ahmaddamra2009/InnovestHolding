@@ -628,7 +628,8 @@ public class ForumLandingV2FrozenListTests
     public void New_keys_are_registered_and_valid()
     {
         Assert.Equal(AddForumLandingV2.NewKeys.Length, AddForumLandingV2.NewKeys.Select(k => k[0]).Distinct().Count());
-        foreach (var row in AddForumLandingV2.NewKeys)
+        // F20: the footer quick-link keys were retired by AlignForumFooterLinksAndPackagesEn (now a list; rows kept, unread).
+        foreach (var row in AddForumLandingV2.NewKeys.Where(r => !AlignForumFooterLinksAndPackagesEn.RetiredKeys.Contains(r[0])))
         {
             var key = ContentKeys.Find(row[0]);
             Assert.True(key is not null, $"{row[0]} is not in ContentKeys");

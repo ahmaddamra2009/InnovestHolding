@@ -160,7 +160,7 @@
       Row(() => Text(p, "FullName", F.ContactName, 200, required: true, autocomplete: "name"),
           () => Select(p, "BoothTypeId", F.BoothType, exhibit.BoothTypes));
       Row(() => Text(p, "Email", F.Email, 200, required: true, kind: "email", autocomplete: "email"),
-          () => Text(p, "Phone", F.Phone, 50, required: true, kind: "tel", autocomplete: "tel"));
+          () => Text(p, "Phone", F.PhoneWhatsapp, 50, required: true, kind: "tel", autocomplete: "tel"));
       Area(p, "Notes", F.Notes, 1000);
       break;
 
@@ -170,7 +170,7 @@
       Row(() => Text(p, "FullName", F.PartnerName, 200, required: true, autocomplete: "name"),
           () => Text(p, "JobTitle", F.JobTitle, 150, autocomplete: "organization-title"));
       Row(() => Text(p, "Email", F.Email, 200, required: true, kind: "email", autocomplete: "email"),
-          () => Text(p, "Phone", F.Phone, 50, required: true, kind: "tel", autocomplete: "tel"));
+          () => Text(p, "Phone", F.PhoneWhatsapp, 50, required: true, kind: "tel", autocomplete: "tel"));
       Area(p, "Goals", F.Goals, 1000);
       break;
 
@@ -180,7 +180,7 @@
       Row(() => Select(p, "SectorId", F.Sector, startup.Sectors),
           () => Select(p, "StageId", F.Stage, startup.Stages));
       Row(() => Text(p, "Email", F.Email, 200, required: true, kind: "email", autocomplete: "email"),
-          () => Text(p, "Phone", F.Phone, 50, required: true, kind: "tel", autocomplete: "tel"));
+          () => Text(p, "Phone", F.PhoneWhatsapp, 50, required: true, kind: "tel", autocomplete: "tel"));
       Row(() => Text(p, "WebsiteUrl", F.Website, 500, kind: "url", autocomplete: "url"),
           () => Text(p, "Country", F.Country, 100, autocomplete: "country-name"));
       Area(p, "Pitch", F.Pitch, 1000, required: true);

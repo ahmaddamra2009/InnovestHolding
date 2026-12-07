@@ -3,8 +3,8 @@
 @using InnovestHolding.Infrastructure.Content
 @using InnovestHolding.Infrastructure.Seo
 @* F18 — the forum landing's own footer (/forum and /en/forum only; replaces the site footer): the company logo (a link to
-   the company's home page), one line about the forum, the contact column (the forum's contact keys), the quick links (the
-   register tabs on the page) and the copyright row with the forum's website. Every text from SiteContents; an empty one is left out. *@
+   the company's home page), one line about the forum, the contact column (the forum's contact keys), the quick links (F20: the
+   admin list «الفوتر — الروابط السريعة» — a section on the page, a site page, or an https address that opens in a new tab) and the copyright row with the forum's website. Every text from SiteContents; an empty one is left out. *@
 @{
     var shell = (ShellVm)ViewData["Shell"]!;
     var copyright = Model.Copyright;
@@ -66,7 +66,7 @@
           <ul>
             @foreach (var link in Model.Links)
             {
-              <li><a href="@link.Href" lang="@link.Title.Lang" dir="@link.Title.Dir">@link.Title</a></li>
+              <li><a href="@link.Href" rel="@link.Rel" target="@(link.External ? "_blank" : null)" lang="@link.Title.Lang" dir="@link.Title.Dir">@link.Title@if (link.External) {<span class="visually-hidden"> @L[K.Ui.OpensInNewTab]</span>}</a></li>
             }
           </ul>
         </div>

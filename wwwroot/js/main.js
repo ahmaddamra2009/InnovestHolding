@@ -191,6 +191,9 @@ document.addEventListener('DOMContentLoaded', () => {
           behavior: 'smooth'
         });
 
+        // F20 (WCAG 2.4.1): the skip link must also move keyboard focus into the content, not only scroll to it.
+        if (this.classList.contains('skip-link')) target.focus({ preventScroll: true });
+
         // Close mobile menu if open
         if (mobileNav && mobileNav.classList.contains('open')) {
           toggleMobileMenu();

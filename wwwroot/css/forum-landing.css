@@ -2,7 +2,8 @@
    F13a — FORUM LANDING (/forum, /en/forum only; linked by Views/Site/ForumLanding.cshtml after /forum-theme.css).
    Scoped to .forum-landing, prefix fl-. Colours come ONLY from the admin's forum identity (var(--forum-*)), plus Layla's
    fixed derived tokens (UX-SPEC §1.2). Logical properties only (RTL and LTR from one rule). Contrast fixes of UX §1.3:
-   kickers on cream use --forum-link; the hero kicker uses --forum-on-primary; line buttons use --forum-link text.
+   line buttons use --forum-link text (F20: the hero kicker is light gold, as in the reference). (F20: every section kicker is --forum-gold-ink,
+   as in the reference, 5% darker so it keeps 4.5:1 on cream — see .fl-kicker.)
    ========================================== */
 
 /* Anything the server or forum-landing.js marks hidden stays hidden, whatever display a component rule sets (the
@@ -15,6 +16,8 @@
   --fl-muted: #6e6a62;
   --fl-gold-light: #f3d896;
   --fl-radius: 18px;
+  /* The reference's gold chip (#f5ebcf): the admin's gold half-way to the light gold, 30% over white (default → 243/233/208). */
+  --fl-tag-gold: color-mix(in srgb, color-mix(in srgb, var(--forum-gold) 50%, var(--fl-gold-light)) 30%, #fff);
   --fl-shadow: 0 10px 30px rgba(var(--forum-primary-deep-rgb), .10);
   --fl-shadow-lg: 0 30px 60px rgba(0, 0, 0, .22);
   background: var(--fl-paper);
@@ -39,7 +42,7 @@
 .fl-btn--red:hover { background: var(--forum-primary-deep); border-color: var(--forum-primary-deep); color: var(--forum-on-primary); }
 .fl-btn--gold { background: var(--forum-gold); border-color: var(--forum-gold); color: var(--forum-ink); }
 .fl-btn--gold:hover { background: var(--forum-on-primary); border-color: var(--forum-on-primary); color: var(--forum-ink); }
-.fl-btn--ghost { background: transparent; border-color: rgba(var(--forum-on-primary-rgb), .85); color: var(--forum-on-primary); }
+.fl-btn--ghost { background: transparent; border-color: rgba(var(--forum-on-primary-rgb), .6); color: var(--forum-on-primary); }
 .fl-btn--ghost:hover { background: var(--forum-on-primary); color: var(--forum-primary-deep); }
 .fl-btn--line { background: transparent; border-color: var(--forum-primary); color: var(--forum-link); }
 .fl-btn--line:hover { background: var(--forum-primary); color: var(--forum-on-primary); }
@@ -52,8 +55,9 @@
 .fl-head { margin-block-end: 40px; }
 .fl-head--center { text-align: center; }
 .fl-head--center .fl-lead { margin-inline: auto; }
-.fl-kicker { display: inline-block; margin-block-end: 10px; color: var(--forum-gold-ink); font-weight: 700; font-size: 15px; }
-.fl-tone-b .fl-kicker { color: var(--forum-link); }
+/* The reference's gold ink, 5% darker: on the cream sections (#f1e8d2) the exact ink is 4.32:1, this is 4.6:1 (AA for 15px
+   bold) and the shift is not visible. */
+.fl-kicker { display: inline-block; margin-block-end: 10px; color: color-mix(in srgb, var(--forum-gold-ink) 95%, #000); font-weight: 700; font-size: 15px; }
 html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
 .fl-h2 { margin-block-end: 14px; color: var(--forum-ink); font-size: clamp(28px, 4vw, 42px); font-weight: 800; line-height: 1.3; }
 .fl-head .fl-h2:last-child { margin-block-end: 0; }
@@ -71,7 +75,7 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
 }
 /* The gold chip: the invitation-only day, the second (gold) exhibition card, the strategic tier. */
 .fl-tag--gold, .fl-day:first-child .fl-tag, .fl-exhibit .fl-card:nth-child(even) .fl-tag, .fl-tier--strategic .fl-tag {
-  background: color-mix(in srgb, var(--forum-gold) 22%, #fff); color: var(--forum-gold-ink);
+  background: var(--fl-tag-gold); color: var(--forum-gold-ink);
 }
 .fl-bullets { display: grid; gap: 8px; margin-block: 12px 0; list-style: none; padding: 0; }
 .fl-bullets li { position: relative; padding-inline-start: 20px; line-height: 1.7; }
@@ -85,11 +89,11 @@ html[dir="ltr"] .fl-kicker { letter-spacing: .3px; }
 .fl-hero { position: relative; overflow: hidden; color: var(--forum-on-primary); }
 .fl-hero-grid { display: grid; grid-template-columns: 1.35fr 1fr; gap: 48px; align-items: center; }
 /* White, not the reference's light gold: 16px gold on the red fails 4.5:1 (UX §1.3). */
-.fl-hero-kicker { display: inline-block; margin-block-end: 10px; font-size: 16px; font-weight: 700; color: var(--forum-on-primary); }
+.fl-hero-kicker { display: inline-block; margin-block-end: 10px; font-size: 16px; font-weight: 700; color: var(--fl-gold-light); }   /* the reference: light gold on the red veil (about 8:1) */
 html[dir="ltr"] .fl-hero-kicker { letter-spacing: .3px; }
 .fl-hero-title { margin-block: 0 12px; color: var(--forum-on-primary); font-size: clamp(38px, 6vw, 68px); font-weight: 900; line-height: 1.15; }
 .fl-hero-tagline { margin-block-end: 14px; color: var(--fl-gold-light); font-size: clamp(22px, 3vw, 32px); font-weight: 800; }
-.fl-hero-desc { max-width: 620px; margin-block-end: 26px; color: var(--forum-on-primary); font-size: 18px; }
+.fl-hero-desc { max-width: 620px; margin-block-end: 26px; color: color-mix(in srgb, var(--forum-on-primary) 87%, var(--forum-primary)); font-size: 18px; }
 .fl-chips { display: flex; flex-wrap: wrap; gap: 12px; margin-block-end: 30px; list-style: none; padding: 0; }
 .fl-chip {
   padding: 10px 16px; border-radius: 14px; font-size: 15px; line-height: 1.5;
@@ -160,7 +164,8 @@ html[dir="ltr"] .fl-hero-kicker { letter-spacing: .3px; }
 .fl-day { display: flex; flex-direction: column; overflow: hidden; background: var(--white, #fff); border: 1px solid var(--fl-line); border-radius: var(--fl-radius); box-shadow: var(--fl-shadow); }
 .fl-day-hd { padding: 20px 24px; background: var(--forum-surface); border-block-end: 1px solid var(--fl-line); }
 .fl-day:first-child .fl-day-hd { background: var(--forum-primary-deep); color: var(--forum-on-primary); }
-.fl-day-date { color: var(--forum-link); font-size: 15px; font-weight: 800; }
+/* The reference's red, 5% darker: the exact red is 4.33:1 on the day header (#f1e8d2), this is 4.7:1 (AA, 15px bold). */
+.fl-day-date { color: color-mix(in srgb, var(--forum-primary) 95%, #000); font-size: 15px; font-weight: 800; }
 .fl-day:first-child .fl-day-date, .fl-day:first-child h3 { color: var(--forum-on-primary); }
 .fl-day h3 { color: var(--forum-ink); font-size: 21px; font-weight: 700; line-height: 1.3; }
 .fl-day-bd { display: flex; flex: 1; flex-direction: column; padding: 20px 24px; }
@@ -187,6 +192,8 @@ html[dir="ltr"] .fl-hero-kicker { letter-spacing: .3px; }
   border-block-start: 6px solid var(--forum-primary);
 }
 .fl-card > .fl-tag { align-self: flex-start; }
+/* The reference's exhibition and tier cards are block boxes: the chip sits in a 28.9px line, 2px below the padding. */
+:is(.fl-exhibit, .fl-tiers) .fl-card > .fl-tag:first-child { margin-block-start: 2px; }
 .fl-card-grid > .fl-card:nth-child(even) { border-block-start-color: var(--forum-gold); }
 /* Venues start gold (the opening day), then red. */
 .fl-venues .fl-card-grid > .fl-card:nth-child(odd) { border-block-start-color: var(--forum-gold); }
@@ -198,6 +205,7 @@ html[dir="ltr"] .fl-hero-kicker { letter-spacing: .3px; }
 .fl-card-address { margin-block: 8px 0; }
 .fl-card-action { margin-block-start: 20px; }
 .fl-venues .fl-card-action { margin-block-start: 10px; }
+.fl-venues .fl-ext { display: none; }   /* no visible ↗ (the reference); the hidden "opens in a new tab" stays */
 .fl-tier h3 { display: flex; align-items: center; gap: 10px; }
 .fl-dot { flex: none; width: 14px; height: 14px; border-radius: 50%; background: var(--forum-primary); }
 .fl-tier--strategic { border: 2px solid var(--forum-gold); background: linear-gradient(180deg, color-mix(in srgb, var(--forum-gold) 8%, #fff), var(--white, #fff)); }
@@ -208,7 +216,7 @@ html[dir="ltr"] .fl-hero-kicker { letter-spacing: .3px; }
 .fl-card-grid > .fl-tier:nth-child(even):not(.fl-tier--strategic, .fl-tier--gold) { border-block-start-color: var(--forum-primary); }
 /* Gold tone (fix round 3, QA N1): the UX-SPEC card modifier "--gold" (6px gold top) plus a gold dot, so «ذهبي» is visibly
    different from «عادي» (red top, red dot) in any position; the strategic card keeps the full gold frame and cream gradient. */
-.fl-card-grid > .fl-tier.fl-tier--gold { border-block-start-color: var(--forum-gold); }
+.fl-card-grid > .fl-tier.fl-tier--gold { border-block-start-color: var(--forum-primary); }   /* the reference: red top, gold dot */
 .fl-tier--gold .fl-dot { background: var(--forum-gold); }
 .fl-tiers-cta { margin-block-start: 28px; }
 
@@ -228,7 +236,6 @@ html[dir="ltr"] .fl-hero-kicker { letter-spacing: .3px; }
 /* ---- Register (F13b): tabs + four forms. Without JS the tablist stays hidden and the panels are stacked. ---- */
 /* Anchors: html's scroll-padding-top clears the forum header; the box and the intro get 16px of air (forum-shell.css). */
 .fl-register { background: linear-gradient(180deg, var(--fl-paper), var(--forum-surface)); }
-.fl-register .fl-kicker { color: var(--forum-link); }   /* the section ends on cream: the checked pair (UX §1.3 #1) */
 .fl-reg-box {
   background: var(--white, #fff); border: 1px solid var(--fl-line); border-radius: 24px; box-shadow: var(--fl-shadow);
   overflow: hidden;
@@ -267,7 +274,9 @@ html[dir="ltr"] .fl-hero-kicker { letter-spacing: .3px; }
 .fl-field-error { color: var(--forum-primary-deep); font-size: .875rem; font-weight: 600; }
 .fl-consent { display: flex; align-items: flex-start; gap: 10px; margin-block: 4px 20px; font-size: 14px; line-height: 1.7; }
 .fl-consent input { flex: none; width: 18px; height: 18px; margin-block-start: 4px; accent-color: var(--forum-primary); }
-.fl-consent a { color: var(--forum-link); font-weight: 700; text-decoration: underline; }
+.fl-consent a { color: var(--forum-text); font-weight: 400; text-decoration: underline; }
+/* The reference's consent line has no visible asterisk; the screen-reader "(required)" and the required attribute stay. */
+.fl-consent .fl-req { display: none; }
 .fl-reg-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 16px; }
 .fl-reg-foot small { color: var(--fl-muted); }
 .fl-reg-foot .fl-btn { border: 2px solid var(--forum-primary); cursor: pointer; font-family: inherit; line-height: normal; }
@@ -285,12 +294,14 @@ html[dir="ltr"] .fl-hero-kicker { letter-spacing: .3px; }
 /* Hero artwork: the photo under a red veil that is dark on the text side (the inline start) and clear on the other; the
    admin can replace either picture (forum identity → /forum-theme.css sets --fl-hero-img / --fl-hero-img-m). The card
    is translucent, and hero + logo strip fill the first screen. */
-/* The veil's tones are the admin's deep red darkened (with the default #a11c34 they are the reference's 112/122/90 reds,
-   within a few units), so a new forum identity recolours the hero as it did before F19. */
+/* The veil's tones are the admin's reds darkened in linear light (which keeps their saturation): with the default
+   #d21e33 / #a11c34 they are 111/14/29, 121/16/33 and 90/11/25 — the reference's 112/12/30, 122/14/34 and 90/10/26
+   within 2 — so a new forum identity recolours the hero as it did before F19. */
 .fl-hero {
-  --fl-veil-1: color-mix(in srgb, var(--forum-primary-deep) 70%, #000);
-  --fl-veil-2: color-mix(in srgb, var(--forum-primary-deep) 76%, #000);
-  --fl-veil-3: color-mix(in srgb, var(--forum-primary-deep) 56%, #000);
+  --fl-veil-base: color-mix(in srgb, var(--forum-primary) 30%, var(--forum-primary-deep));
+  --fl-veil-1: color-mix(in srgb-linear, var(--fl-veil-base) 37%, #000);
+  --fl-veil-2: color-mix(in srgb-linear, var(--fl-veil-base) 44%, #000);
+  --fl-veil-3: color-mix(in srgb-linear, var(--forum-primary-deep) 29%, #000);
   --fl-veil-ink: color-mix(in srgb, var(--forum-primary-deep) 31%, #000);
   display: flex; align-items: center; min-height: calc(100svh - 72px - 128px); padding-block: 36px;
   background: linear-gradient(270deg, color-mix(in srgb, var(--fl-veil-1) 93%, transparent) 0, color-mix(in srgb, var(--fl-veil-2) 80%, transparent) 40%,
@@ -328,7 +339,11 @@ html[dir="ltr"] .fl-hero {
 .fl-logos-next { inset-inline-end: 10px; }
 /* The pause toggle: in the line's row at the inline end, clear of the line (its 48px inline padding) and of the logos
    (the rail starts below it and keeps 56px from each side). On a phone it moves into the rail's row (see ≤640px). */
-.fl-logos-pause { top: 6px; inset-inline-end: 10px; width: 28px; height: 28px; font-size: 12px; }
+.fl-logos-pause {
+  top: 6px; inset-inline-end: 10px; width: 24px; height: 24px; border-color: transparent; background: transparent;
+  box-shadow: none; color: var(--fl-muted); font-size: 10px;
+}   /* the reference has no pause toggle: ours (auto-moving content, WCAG 2.2.2) stays quiet, 24px, until hovered */
+.fl-logos-pause:hover { border-color: var(--fl-line); color: var(--forum-primary-deep); }
 
 /* Previous editions: the photo grid (first photo 2×2, «wide» photos two columns) and the video cards. */
 .fl-gal { display: grid; grid-template-columns: repeat(4, 1fr); grid-auto-rows: 200px; gap: 14px; margin: 0; padding: 0; list-style: none; }
@@ -343,7 +358,7 @@ html[dir="ltr"] .fl-hero {
 .fl-gal-btn:hover img, a.fl-vid:hover .fl-vid-im img { transform: scale(1.05); }
 .fl-gal-cap {
   position: absolute; inset-inline: 0; bottom: 0; padding: 34px 14px 10px; color: #fff; font-size: 14px; font-weight: 700;
-  line-height: 1.5; text-align: start; background: linear-gradient(transparent, rgba(30, 8, 12, .85));
+  line-height: normal; text-align: start; background: linear-gradient(transparent, rgba(30, 8, 12, .85));
 }
 .fl-vids-h { margin-block: 56px 24px; text-align: center; }
 .fl-vids { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; margin: 0; padding: 0; list-style: none; }
@@ -393,10 +408,12 @@ a.fl-vid .fl-vid-im::after {
 .fl-pk-card:nth-child(n + 4) { grid-column: span 3; }
 .fl-pk-card .fl-bullets { margin-block-end: 22px; }
 .fl-pk-card .fl-btn { margin-block-start: auto; }
-.fl-pk-card small { color: var(--forum-primary); font-size: inherit; font-weight: 700; }
+.fl-pk-card small { color: var(--forum-primary); font-size: smaller; font-weight: 700; }   /* the browser's <small>: 17 → 14.17px */
 .fl-pk--gold { border-block-start-color: var(--forum-gold); }
 .fl-pk--strategic { border: 2px solid var(--forum-gold); background: linear-gradient(180deg, color-mix(in srgb, var(--forum-gold) 8%, #fff), var(--white, #fff)); }
-.fl-pk--gold .fl-tag, .fl-pk--strategic .fl-tag { background: color-mix(in srgb, var(--forum-gold) 22%, #fff); color: var(--forum-gold-ink); }
+.fl-pk--gold .fl-tag, .fl-pk--strategic .fl-tag { background: var(--fl-tag-gold); color: var(--forum-gold-ink); }
+/* A Latin package badge (VIP+) takes its own direction from its first letter, so the "+" stays after it in Arabic; other chips keep the paragraph direction. */
+.fl-pk .fl-tag { unicode-bidi: plaintext; }
 
 /* The competition's deadline box, and a button that no longer leads anywhere. */
 .fl-deadline {
@@ -429,7 +446,8 @@ button.fl-btn { font-family: inherit; line-height: normal; }   /* a <button> kee
 /* ---- Mobile sticky bar (≤640 only) ---- */
 .fl-sticky { display: none; }
 @media (max-width: 640px) {
-  .fl-sticky:not([hidden]) {
+  /* As in the reference: always on at this width, and the page keeps room for it at the end. */
+  .fl-sticky {
     position: fixed; inset-inline: 0; bottom: 0; z-index: 30; display: flex; gap: 10px;
     padding: 10px 16px max(10px, env(safe-area-inset-bottom)); background: rgba(251, 248, 241, .96);
     border-block-start: 1px solid var(--fl-line);
@@ -437,7 +455,10 @@ button.fl-btn { font-family: inherit; line-height: normal; }   /* a <button> kee
   .fl-sticky .fl-btn { flex: 1; padding: 12px; }
   /* English labels are longer: one line each at 375px. */
   html[lang="en"] .fl-sticky .fl-btn { padding-inline: 8px; font-size: 14px; }
-  body.fl-sticky-on { padding-block-end: 70px; }
+  /* The bar is about 76 px tall (1 + 10 + 55 + 10) plus the iPhone safe area: the page keeps that room at its end, and
+     focus or anchor scrolling keeps fields clear of it (WCAG 2.4.11). */
+  body:has(.fl-sticky) { padding-block-end: calc(80px + env(safe-area-inset-bottom)); }
+  html:has(.fl-sticky) { scroll-padding-block-end: calc(80px + env(safe-area-inset-bottom)); }
 }
 
 /* ---- Responsive (the reference's two breakpoints) ---- */

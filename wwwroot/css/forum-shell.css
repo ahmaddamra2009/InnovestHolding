@@ -37,12 +37,13 @@
 .fl-nav-menu ul { display: flex; gap: 24px; margin: 0; padding: 0; list-style: none; font-size: 15px; font-weight: 600; }
 .fl-nav-menu a { color: var(--forum-text); text-decoration: none; white-space: nowrap; }
 .fl-nav-menu a:hover, .fl-nav-menu a[aria-current="location"] { color: var(--forum-primary); }   /* the section in view */
-.fl-nav-end { display: flex; align-items: center; gap: 12px; }
+.fl-nav-end { display: flex; align-items: center; gap: 16px; margin-inline-start: auto; }   /* the reference's .lang
+   margin-inline-start:auto: the links sit 16px after the brand, the switch and the button at the far end */
 /* The language switch: the reference's .lang — a 38px circle in the bar's own colours. */
 .fl-lang {
   display: inline-flex; flex: none; align-items: center; justify-content: center; min-width: 38px; height: 38px; padding: 0 6px;
-  border: 1px solid var(--fl-line); border-radius: 999px; color: var(--fl-gold-ink); font-size: 14px; font-weight: 700;
-  line-height: 1; text-decoration: none;
+  border: 1px solid var(--fl-line); border-radius: 50%; color: var(--fl-gold-ink); font-size: 14px; font-weight: 700;
+  line-height: 1.7; text-decoration: none;
 }
 .fl-lang:hover { border-color: var(--forum-primary); color: var(--forum-primary); }
 .fl-header .fl-nav-cta {

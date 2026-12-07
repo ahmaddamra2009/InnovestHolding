@@ -100,7 +100,7 @@ public sealed class ForumExhibitInput : ForumFormInputBase
     [Display(Name = K.ForumForms.BoothType)]
     public int? BoothTypeId { get; set; }
 
-    [Display(Name = K.ForumForms.Phone)]
+    [Display(Name = K.ForumForms.PhoneWhatsapp)]
     [Required(ErrorMessage = K.Required)]
     [StringLength(50, ErrorMessage = K.MaxLength)]
     [RegularExpression(PhonePattern, ErrorMessage = K.Phone)]
@@ -135,7 +135,7 @@ public sealed class ForumPartnerInput : ForumFormInputBase
     public string? JobTitle { get => _jobTitle; set => _jobTitle = ForumText.Strip(value); }
     private string? _jobTitle;
 
-    [Display(Name = K.ForumForms.Phone)]
+    [Display(Name = K.ForumForms.PhoneWhatsapp)]
     [Required(ErrorMessage = K.Required)]
     [StringLength(50, ErrorMessage = K.MaxLength)]
     [RegularExpression(PhonePattern, ErrorMessage = K.Phone)]
@@ -168,7 +168,7 @@ public sealed class ForumStartupInput : ForumFormInputBase
     [Display(Name = K.ForumForms.Stage)]
     public int? StageId { get; set; }
 
-    [Display(Name = K.ForumForms.Phone)]
+    [Display(Name = K.ForumForms.PhoneWhatsapp)]
     [Required(ErrorMessage = K.Required)]
     [StringLength(50, ErrorMessage = K.MaxLength)]
     [RegularExpression(PhonePattern, ErrorMessage = K.Phone)]

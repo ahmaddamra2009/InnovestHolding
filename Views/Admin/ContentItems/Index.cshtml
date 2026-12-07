@@ -27,7 +27,7 @@
         _ when g.Key == ContentItemGroups.ForumKeyDates => "التاريخ كما يظهر (مثال: 18 ديسمبر)",
         _ when g.Key == ContentItemGroups.ForumHeroChips => "التاريخ (السطر العريض في الشارة)",
         _ when g.Key == ContentItemGroups.ForumHeroButtons => "نص الزر (فارغ مع مفتاح صفحة = عنوان الصفحة)",
-        _ when g.Key == ContentItemGroups.ForumNavLinks => "نص الرابط",
+        _ when g.Key is ContentItemGroups.ForumNavLinks or ContentItemGroups.ForumFooterLinks => "نص الرابط",
         _ => "النص",
     };
 
@@ -53,7 +53,7 @@
 @if (g.Headless)
 {
     @* F19: the hero's chips and buttons, the header's links — parts of a block, no heading of their own. *@
-    <p class="form-hint" style="margin-bottom:12px;">قائمة من صفحة المنتدى ‎/forum‎ بلا عنوان خاص بها؛ يظهر كل عنصر «ظاهر» بترتيبه هنا.@(g.Has(ItemFields.Target) ? " رابط إلى قسم مخفي أو فارغ لا يظهر." : "")@(g.Key == ContentItemGroups.ForumHeroButtons ? " الزر الأول بلون مميز، وتتكرر الأزرار في الدعوة الختامية، ويأخذ شريط الجوال أول زرين." : "") باقي النصوص في <a href="/Admin/Content/Edit?group=@ContentKeys.Landing.Filter#group-@g.ContentGroup">«صفحة المنتدى (الهبوط)»</a>.</p>
+    <p class="form-hint" style="margin-bottom:12px;">قائمة من صفحة المنتدى ‎/forum‎ بلا عنوان خاص بها؛ يظهر كل عنصر «ظاهر» بترتيبه هنا.@(g.Has(ItemFields.Target) ? " رابط إلى قسم مخفي أو فارغ لا يظهر." : "")@(g.Key == ContentItemGroups.ForumHeroButtons ? " الزر الأول بلون مميز، وتتكرر الأزرار في الدعوة الختامية، ويأخذ شريط الجوال أول زرين." : "")@(g.Key == ContentItemGroups.ForumFooterLinks ? " رابط تبويب تسجيل مُطفأ (#register-…) لا يظهر." : "") باقي النصوص في <a href="/Admin/Content/Edit?group=@ContentKeys.Landing.Filter#group-@g.ContentGroup">«صفحة المنتدى (الهبوط)»</a>.</p>
 }
 else if (ContentKeys.IsLandingGroup(g.ContentGroup))
 {

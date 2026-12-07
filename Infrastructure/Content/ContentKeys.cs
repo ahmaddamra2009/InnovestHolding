@@ -190,8 +190,6 @@ public static class ContentKeys
         public const string VolunteerLink = "forum_volunteer_link";
         public const string VolunteerLabel = "forum_volunteer_label";
         public const string VolunteerClosedLabel = "forum_volunteer_closed_label";
-        public const string FooterLinkVolunteer = "forum_footer_link_volunteer";
-        public const string FooterLinkVideos = "forum_footer_link_videos";
 
         // F19: the hero's chips (forum_hero_chip{n}_date/_place), its buttons (forum_hero_cta{n}_label/_link) and the header's
         // links (forum_nav_label_{anchor}) are lists since AddForumLandingV2 (ContentItemGroups.ForumHeroChips, ForumHeroButtons,
@@ -204,8 +202,9 @@ public static class ContentKeys
         public const string FooterLinksTitle = "forum_footer_links_title";
         public const string FooterCopyright = "forum_footer_copyright";
 
-        /// <summary>The «روابط سريعة» label of a register tab (attend, exhibit, partner, startup); empty = not listed.</summary>
-        public static string FooterLink(string tab) => $"forum_footer_link_{tab}";
+        // F20: the footer's quick links (forum_footer_link_{tab}, forum_footer_link_volunteer, forum_footer_link_videos) are a
+        // list since AlignForumFooterLinksAndPackagesEn (ContentItemGroups.ForumFooterLinks); their old keys stay in the
+        // database, unread and not in this registry (AlignForumFooterLinksAndPackagesEn.RetiredKeys).
     }
 
     /// <summary>
@@ -569,11 +568,7 @@ public static class ContentKeys
         const string g = Landing.FooterGroup;
         yield return new(Landing.FooterText, g, "الفوتر — سطر التعريف تحت الشعار (فارغ = لا يظهر)", 500, AllowEmpty: true, Multiline: true);
         yield return new(Landing.FooterContactTitle, g, "الفوتر — عنوان عمود التواصل (البريد والهواتف والعنوان والموقع من «طرق التواصل»)", 100);
-        yield return new(Landing.FooterLinksTitle, g, "الفوتر — عنوان عمود الروابط السريعة", 100);
-        foreach (var (tab, name) in RegisterTabNames)
-            yield return new(Landing.FooterLink(tab), g, $"الفوتر — رابط تبويب «{name}» في نموذج التسجيل (فارغ = لا يظهر)", 100, AllowEmpty: true);
-        yield return new(Landing.FooterLinkVolunteer, g, "الفوتر — رابط قسم التطوع (فارغ = لا يظهر)", 100, AllowEmpty: true);
-        yield return new(Landing.FooterLinkVideos, g, "الفوتر — رابط فيديوهات النسخ السابقة (فارغ = لا يظهر)", 100, AllowEmpty: true);
+        yield return new(Landing.FooterLinksTitle, g, "الفوتر — عنوان عمود الروابط السريعة (الروابط: قائمة «صفحة المنتدى — الفوتر — الروابط السريعة»)", 100);
         yield return new(Landing.FooterCopyright, g, "الفوتر — سطر الحقوق ({year} = السنة الحالية)", 300);
     }
 
