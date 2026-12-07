@@ -501,12 +501,32 @@ html[lang="en"] .page-body p { line-height: 1.8; }
    on top of it landed the home page's sections a header's height too low (F13a N4-2). */
 .section-anchor { display: block; }
 
+/* Tablet (577–1024px): 5 or 6 hero figures share one row of equal columns, as on desktop (below), instead of wrapping
+   one or two onto a row of their own. Other counts keep the wrapping row of sections.css; phones stack them. */
+@media (min-width: 577px) and (max-width: 1024px) {
+  .hero-stats:has(> .hero-stat:nth-child(5)):not(:has(> .hero-stat:nth-child(7))) { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 12px; align-items: stretch; }
+  .hero-stats:has(> .hero-stat:nth-child(5)):not(:has(> .hero-stat:nth-child(7))) .hero-stat { container-type: inline-size; }
+  .hero-stats:has(> .hero-stat:nth-child(5)):not(:has(> .hero-stat:nth-child(7))) .hero-stat::after { inset-inline-end: -6px; }
+  .hero-stats:has(> .hero-stat:nth-child(5)):not(:has(> .hero-stat:nth-child(7))) .hero-stat-number { font-size: min(clamp(0.95rem, 2.4vw, 1.6rem), 19cqi); white-space: nowrap; }
+}
+
 /* Two-column desktop layouts of the home page. */
 @media (min-width: 1025px) {
   /* The four hero figures share one row in both languages: equal columns, the number scales with the viewport. */
   .hero-layout .hero-stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 20px; }
   .hero-layout .hero-stat::after { inset-inline-end: -10px; }
   .hero-layout .hero-stat-number { font-size: clamp(1.4rem, 1.9vw, 2.1rem); white-space: nowrap; }
+  /* 5 or 6 figures (hero_stats_limit, Admin › أقسام الصفحات) share one row of equal columns, like the stats section lower
+     on the page; each number is capped to its column's width (19cqi fits "100,000+" in the wider English font), so the
+     count-up animation never resizes a column. A browser without :has() keeps the rows of four above. */
+  .hero-layout .hero-stats:has(> .hero-stat:nth-child(5)):not(:has(> .hero-stat:nth-child(7))) {
+    grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 16px; align-items: stretch;
+  }
+  .hero-layout .hero-stats:has(> .hero-stat:nth-child(5)):not(:has(> .hero-stat:nth-child(7))) .hero-stat { container-type: inline-size; }
+  .hero-layout .hero-stats:has(> .hero-stat:nth-child(5)):not(:has(> .hero-stat:nth-child(7))) .hero-stat::after { inset-inline-end: -8px; }
+  .hero-layout .hero-stats:has(> .hero-stat:nth-child(5)):not(:has(> .hero-stat:nth-child(7))) .hero-stat-number { font-size: min(clamp(1.1rem, 1.45vw, 1.6rem), 19cqi); }
+  /* 7 or more wrap in rows of four: no divider after the last figure of a row. */
+  .hero-layout .hero-stats:has(> .hero-stat:nth-child(7)) .hero-stat:nth-child(4n)::after { display: none; }
   /* The About logo card sits at the top of its column (not centred against the long text) and stays in view. */
   .about-grid { align-items: start; }
   .about-grid .about-image-wrap { position: sticky; top: calc(var(--header-height) + 32px); }

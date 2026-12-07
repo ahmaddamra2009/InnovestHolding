@@ -156,7 +156,7 @@ This guide describes the site up to branch `feature/10-forum-content` (the new n
 - **الترتيب:** ▲▼ يحرّكان القسم بين الأقسام المتحركة في الصفحة. الأقسام **غير المتحركة** (تظهر أولاً في الجدول وفي عمود الترتيب «ثابت»)
   لا تتحرك: العنوان الرئيسي للصفحة الرئيسية (Hero) ليس قسماً في الجدول ويبقى في الأعلى دائماً؛ و«أرقام الواجهة» داخل الـ Hero
   (يمكن إخفاؤها لكن لا تتحرك)؛ و«قيمنا» داخل «من نحن».
-- **الأعداد:** في الجدول مربعات أرقام مع زر «حفظ»: عدد الأرقام في واجهة الرئيسية (1–12، الافتراضي 4)، وعدد الفعاليات على
+- **الأعداد:** في الجدول مربعات أرقام مع زر «حفظ»: عدد الأرقام في واجهة الرئيسية (1–12، الافتراضي 4؛ 5 أو 6 أرقام تظهر في سطر واحد على الكمبيوتر والتابلت وتحت بعضها على الجوال؛ الأرقام نفسها وترتيبها من شاشة «أرقام الأثر»)، وعدد الفعاليات على
   الرئيسية (1–12، الافتراضي 3)، وعدد الأخبار على الرئيسية (1–50، الافتراضي 6)، وعدد الفعاليات في صفحة المنتدى (1–12،
   الافتراضي 3)، وعدد النسخ السابقة في صفحة المنتدى (1–12، الافتراضي 3). قيمة خارج المدى تُرفض برسالة ولا يتغير شيء. هذه القيم نفسها في «النصوص العامة» ← «عناوين أقسام الصفحة
   الرئيسية».
@@ -805,7 +805,7 @@ The table: # · section · content · status · order.
 - **Hiding a section that holds a form stops the form accepting submissions.** The hideable sections that hold a form are the home page's «التسجيل السريع» (quick registration) and «تواصل معنا» (contact), and the interest form on the Opportunities page. If you hide the section, or unpublish its page (or a parent page), **the server refuses any submission of that form with a 404** and stores nothing. The contact form is shown in two places (the home section and the Contact page) and stays open while either one is shown and published. The other forms (forum registration, join, sponsorship) have a fixed section that cannot be hidden, so only unpublishing their page closes them.
 - **Order:** ▲▼ move the section among the page's movable sections. Sections that **do not move** (listed first, with «ثابت» in the order column): the home page's main heading (Hero) is not a row in the table and always stays on top; the «hero figures» inside the
   Hero (can be hidden, cannot move); and «our values» inside «About».
-- **Counts:** number boxes with a «حفظ» button in the table: how many figures in the home hero (1–12, default 4), how many
+- **Counts:** number boxes with a «حفظ» button in the table: how many figures in the home hero (1–12, default 4; 5 or 6 share one row on desktop and tablet and stack on phones; the figures and their order come from the «أرقام الأثر» screen), how many
   events on the home page (1–12, default 3), how many news items on the home page (1–50, default 6), how many events on the
   Forum page (1–12, default 3), and how many past editions on the Forum page (1–12, default 3). A value out of range is refused with a message and nothing changes. The same values are in
   «النصوص العامة» → «عناوين أقسام الصفحة الرئيسية».
