@@ -174,6 +174,19 @@ public class PageSectionTests(TestAppFactory f)
         }));
     }
 
+    [Fact]
+    public async Task Six_hero_figures_all_render_in_both_languages_when_the_admin_sets_six()
+    {
+        var stats = await f.DbAsync(db => db.Stats.CountAsync(s => s.IsActive));
+        Assert.True(stats >= 6, "seed has six figures");
+        await WithContentRestoredAsync("hero_stats_limit", async () =>
+        {
+            await SetContentAsync("hero_stats_limit", "6");
+            Assert.Equal(6, Regex.Matches(await PageAsync("/"), "class=\"hero-stat\"").Count);
+            Assert.Equal(6, Regex.Matches(await PageAsync("/en"), "class=\"hero-stat\"").Count);
+        });
+    }
+
     private static string EventsSection(string html)
     {
         var start = html.IndexOf("id=\"events\"", StringComparison.Ordinal);
