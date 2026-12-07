@@ -633,28 +633,4 @@
         });
     });
   }
-
-  // ---- Mobile bar: after the hero, never over the register section or the footer ----
-  var bar = document.querySelector('.fl-sticky');
-  var hero = document.getElementById('top');
-  if (bar && 'IntersectionObserver' in window) {
-    var heroIn = !!hero, coverIn = false;
-    var update = function () {
-      var show = !heroIn && !coverIn;
-      bar.hidden = !show;
-      document.body.classList.toggle('fl-sticky-on', show);
-    };
-    if (hero) new IntersectionObserver(function (e) { heroIn = e[0].isIntersecting; update(); }).observe(hero);
-    var covers = [document.getElementById('register'), document.querySelector('footer')].filter(Boolean);
-    var coverState = new Map();
-    if (covers.length) {
-      var io = new IntersectionObserver(function (entries) {
-        entries.forEach(function (e) { coverState.set(e.target, e.isIntersecting); });
-        coverIn = Array.from(coverState.values()).some(Boolean);
-        update();
-      });
-      covers.forEach(function (c) { io.observe(c); });
-    }
-    update();
-  }
 })();

@@ -289,7 +289,8 @@ public class ForumLandingTests(TestAppFactory f)
             Assert.Contains(".fl-tier--strategic", excluded);
             Assert.Contains(".fl-tier--gold", excluded);
         });
-        Assert.Matches(@"\.fl-tier\.fl-tier--gold\s*\{\s*border-block-start-color:\s*var\(--forum-gold\)", css);
+        // F20: as in the reference, the gold tier has a red top bar and a gold dot (the dot and the badge carry the tone).
+        Assert.Matches(@"\.fl-tier\.fl-tier--gold\s*\{\s*border-block-start-color:\s*var\(--forum-primary\)", css);
         Assert.Matches(@"\.fl-tier--gold \.fl-dot\s*\{\s*background:\s*var\(--forum-gold\)", css);
         Assert.Matches(@"\.fl-tier--strategic\s*\{[^}]*border:\s*2px solid var\(--forum-gold\)", css);
     }

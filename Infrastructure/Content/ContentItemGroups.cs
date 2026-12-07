@@ -131,6 +131,10 @@ public static class ContentItemGroups
     public const string ForumHeroButtons = "forum_hero_buttons";
     public const string ForumNavLinks = "forum_nav_links";
 
+    // F20 (Anas: كل المحتوى من الأدمن) — the footer's quick links, fixed keys until then (forum_footer_link_{tab}, _volunteer,
+    // _videos); AlignForumFooterLinksAndPackagesEn copies their values into this list.
+    public const string ForumFooterLinks = "forum_footer_links";
+
     /// <summary>F19: the gallery photo spanning two columns (the first photo is always the large one).</summary>
     public const string Wide = "wide";
     /// <summary>F19: a portrait video (9:16 player).</summary>
@@ -198,11 +202,13 @@ public static class ContentItemGroups
         Part(ForumHeroChips, "شارات الواجهة", ContentKeys.Landing.HeroGroup, ItemFields.Kicker, kickerLabel: "المكان (السطر الثاني؛ اختياري)"),
         Part(ForumHeroButtons, "أزرار الواجهة", ContentKeys.Landing.HeroGroup, ItemFields.Target, optionalText: true),
         Part(ForumNavLinks, "روابط القائمة العلوية", ContentKeys.Landing.SectionsGroup, ItemFields.Target),
-        Landing(ForumStats, "شريط الأرقام", ContentItemKind.Figures, kicker: false),
+        Part(ForumFooterLinks, "الفوتر — الروابط السريعة", ContentKeys.Landing.FooterGroup, ItemFields.Target),
+        // F20: the figures strip and the programme's tracks render no lead sentence: no intro field in the admin.
+        Landing(ForumStats, "شريط الأرقام", ContentItemKind.Figures, kicker: false, intro: false),
         Landing(ForumOverviewPillars, "عن المنتدى (الأعمدة الأربعة)", ContentItemKind.List, numbered: true),
         Landing(ForumAngelFigures, "شبكة الملائكة العرب (الأرقام)", ContentItemKind.Figures),
         Landing(ForumProgramDays, "البرنامج (الأيام)", ContentItemKind.Cards, fields: ItemFields.Kicker | ItemFields.Tag),
-        Landing(ForumTracks, "البرنامج (المحاور)", ContentItemKind.List, description: false, kicker: false),
+        Landing(ForumTracks, "البرنامج (المحاور)", ContentItemKind.List, description: false, kicker: false, intro: false),
         Landing(ForumKeyDates, "المواعيد المهمة", ContentItemKind.Figures, fields: ItemFields.HideAfter),
         Landing(ForumExhibitCards, "المعرض (الأجنحة)", ContentItemKind.Cards, fields: ItemFields.Tag | ItemFields.ButtonLink),
         Landing(ForumStartupSteps, "مسابقة الشركات الناشئة (الخطوات)", ContentItemKind.List, numbered: true),

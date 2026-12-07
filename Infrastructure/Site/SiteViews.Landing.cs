@@ -76,10 +76,13 @@ public sealed partial class SiteViews
 
     /// <summary>
     /// The footer: its texts (FooterGroup keys), the forum's contact lines (email — the forum's, else the site's —, the
-    /// three phones — a tel: link when dialable with a country code, else plain text —, the address; empty or invalid values left out), the website (a valid https address only) and one quick
-    /// link per register tab on the page (<c>#register-{t}</c>) that has a label. The copyright's {year} is the view's.
+    /// three phones — a tel: link when dialable with a country code, else plain text —, the address; empty or invalid values left out), the website (a valid https address only) and the
+    /// quick links (F20): the active rows of <see cref="C.ForumFooterLinks"/> in the admin's order, by the rules of
+    /// <see cref="LandingTarget"/> — except that an in-page link shows only while its own anchor is on the page at
+    /// <paramref name="now"/> (a switched-off register tab's link is left out, not sent to #register, as the fixed links
+    /// were). The copyright's {year} is the view's.
     /// </summary>
-    public ForumLandingFooterVm LandingFooter(IReadOnlyList<BlockVm> arranged)
+    public ForumLandingFooterVm LandingFooter(DateTimeOffset now)
     {
         var contact = new List<ForumFooterLineVm>();
         if (ForumContactEmail() is { } email) contact.Add(new ForumFooterLineVm(new LText(email, false), "mailto:" + email, true));
@@ -101,14 +104,10 @@ public sealed partial class SiteViews
             contact.Add(website);
         }
 
-        var tabs = arranged.OfType<ForumRegisterBlock>().FirstOrDefault()?.Tabs ?? [];
-        var links = tabs.Select(t => (t.Key, Label: Content.Text(L.FooterLink(t.Key)))).Where(t => !t.Label.IsEmpty)
-            .Select(t => new LinkVm("#register-" + t.Key, t.Label)).ToList();
-        // F19: the volunteers card and the editions' videos, while they are on the page.
-        var volunteer = Content.Text(L.FooterLinkVolunteer);
-        if (!volunteer.IsEmpty && arranged.OfType<ForumVolunteerBlock>().Any()) links.Add(new LinkVm("#volunteer", volunteer));
-        var videos = Content.Text(L.FooterLinkVideos);
-        if (!videos.IsEmpty && arranged.OfType<ForumEditionsBlock>().FirstOrDefault()?.Videos.Count > 0) links.Add(new LinkVm("#videos", videos));
+        var present = PresentAnchors(now);
+        var links = s.ItemsOf(C.ForumFooterLinks)
+            .Where(i => !ForumLanding.IsAnchorLink(i.LinkUrl?.Trim()) || present.Contains(i.LinkUrl!.Trim()[1..]))
+            .Select(i => LandingTarget(i.LinkUrl, P(i.TextAr, i.TextEn), present)).OfType<LinkVm>().ToList();
         return new ForumLandingFooterVm(Content.Text(L.FooterText), Content.Text(L.FooterContactTitle), contact,
             Content.Text(L.FooterLinksTitle), links, Content.Text(L.FooterCopyright), website);
     }

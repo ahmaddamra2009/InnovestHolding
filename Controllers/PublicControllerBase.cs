@@ -95,7 +95,7 @@ public abstract partial class PublicControllerBase : Controller
             // F18: the landing replaces the site's header, breadcrumb, unit tabs and footer with its own (its section links
             // and register button are the header's: SiteViews.LandingNav).
             LandingHeader = landing ? v.LandingHeader(list, v.LandingNav(list, landingAt!.Value)) : null,
-            LandingFooter = landing ? v.LandingFooter(list) : null,
+            LandingFooter = landing ? v.LandingFooter(landingAt!.Value) : null,
             Shell = v.Shell(key, baseUrl),
             Seo = seo,
             Key = key,

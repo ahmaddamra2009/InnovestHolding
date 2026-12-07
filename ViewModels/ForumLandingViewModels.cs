@@ -123,9 +123,10 @@ public sealed record ForumFooterLineVm(LText Text, string? Href, bool Ltr);
 
 /// <summary>
 /// F18 — the landing's own footer (Views/Shared/_ForumLandingFooter): the company logo, one line about the forum, «تواصل
-/// معنا» (the forum's email, phones, address, website), «روابط سريعة» (the register tabs on the page) and the copyright
-/// row. Every text from SiteContents (keys of <see cref="Infrastructure.Content.ContentKeys.Landing.FooterGroup"/> and the
-/// forum's contact keys); an empty value is not shown.
+/// معنا» (the forum's email, phones, address, website), «روابط سريعة» (F20: the admin list
+/// <see cref="Infrastructure.Content.ContentItemGroups.ForumFooterLinks"/>) and the copyright row. Every other text from
+/// SiteContents (keys of <see cref="Infrastructure.Content.ContentKeys.Landing.FooterGroup"/> and the forum's contact keys); an
+/// empty value is not shown.
 /// </summary>
 public sealed record ForumLandingFooterVm(LText Text, LText ContactTitle, IReadOnlyList<ForumFooterLineVm> Contact, LText LinksTitle,
     IReadOnlyList<LinkVm> Links, LText Copyright, ForumFooterLineVm? Website);

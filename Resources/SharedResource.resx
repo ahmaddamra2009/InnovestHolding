@@ -433,7 +433,7 @@
   <data name="ForumForm_PartnershipType" xml:space="preserve"><value>نوع الشراكة</value></data>
   <data name="ForumForm_PartnerName" xml:space="preserve"><value>الاسم</value></data>
   <data name="ForumForm_Goals" xml:space="preserve"><value>ما الذي تودون تحقيقه من الشراكة؟</value></data>
-  <data name="ForumForm_StartupName" xml:space="preserve"><value>اسم الشركة الناشئة</value></data>
+  <data name="ForumForm_StartupName" xml:space="preserve"><value>اسم الشركة الناشئة / المشروع</value></data>
   <data name="ForumForm_FounderName" xml:space="preserve"><value>اسم المؤسس</value></data>
   <data name="ForumForm_Stage" xml:space="preserve"><value>المرحلة</value></data>
   <data name="ForumForm_Website" xml:space="preserve"><value>الموقع أو رابط العرض التقديمي</value></data>

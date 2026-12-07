@@ -16,6 +16,8 @@ html[lang="ar"] .eyebrow, html[lang="ar"] .mega-num, html[lang="ar"] .unit-num {
   background: var(--accent); color: var(--navy-deep); padding: 10px 16px; border-radius: var(--radius-sm); font-weight: 700;
 }
 .skip-link:focus { top: 12px; }
+/* F20: the skip link focuses <main tabindex="-1"> (a programmatic focus target, not a control): no ring around the page. */
+main#main:focus { outline: none; }
 
 /* ── The brand triangle ── */
 .tri-bullet {

@@ -10,7 +10,8 @@ namespace InnovestHolding.Tests;
 /// <summary>
 /// F18 — /forum and /en/forum have the reference landing's own header and footer: the site header, breadcrumb, unit tabs,
 /// section sub-nav and site footer are gone there (and only there); the footer's texts, contacts and quick links come from
-/// SiteContents (AddForumLandingFooter) in the page language and are admin-editable; the legacy blocks are not rendered.
+/// SiteContents (AddForumLandingFooter; F20: the quick links from the list forum_footer_links) in the page language and are
+/// admin-editable; the legacy blocks are not rendered.
 /// Tests that change shared content restore it in <c>finally</c> (the App collection shares one database).
 /// </summary>
 [Collection("App")]
@@ -143,11 +144,17 @@ public class ForumLandingShellTests(TestAppFactory f)
         Assert.Contains(Enc(english ? landing[2] : landing[1]), footer);                     // the reference landing's address
     }
 
-    [Fact] // the footer follows the admin's edits: a changed text shows, an emptied link label removes its link, English falls back
+    private Task SetLinkActiveAsync(string target, bool active) => f.DbAsync(async db =>
+    {
+        var row = await db.ContentItems.SingleAsync(i => i.Group == ContentItemGroups.ForumFooterLinks && i.LinkUrl == target);
+        row.IsActive = active;
+        return await db.SaveChangesAsync();
+    });
+
+    [Fact] // the footer follows the admin's edits: a changed text shows, a hidden quick link leaves (F20: a list row), English falls back
     public async Task Footer_follows_the_database()
     {
         var text = await RowAsync(ContentKeys.Landing.FooterText);
-        var link = await RowAsync(ContentKeys.Landing.FooterLink("exhibit"));
         var phone = await RowAsync(ContentKeys.Landing.ContactPhone3);
         var phone2 = await RowAsync(ContentKeys.Landing.ContactPhone2);
         try
@@ -155,7 +162,7 @@ public class ForumLandingShellTests(TestAppFactory f)
             await SetAsync(ContentKeys.Landing.ContactPhone3, "not a phone F18", null);   // invalid: left out, like an empty one
             await SetAsync(ContentKeys.Landing.ContactPhone2, "0100 082 0029", null);         // valid, no country code: text, no tel: link
             await SetAsync(ContentKeys.Landing.FooterText, "نص تجريبي للفوتر F18", null);
-            await SetAsync(ContentKeys.Landing.FooterLink("exhibit"), "", null);
+            await SetLinkActiveAsync("#register-exhibit", false);
             var ar = Between(await PageAsync("/forum"), "<footer class=\"fl-footer\">", "</footer>");
             var en = Between(await PageAsync("/en/forum"), "<footer class=\"fl-footer\">", "</footer>");
             Assert.Contains("نص تجريبي للفوتر F18", ar);
@@ -173,9 +180,9 @@ public class ForumLandingShellTests(TestAppFactory f)
             await SetAsync(ContentKeys.Landing.ContactPhone3, phone.Ar, phone.En);
             await SetAsync(ContentKeys.Landing.ContactPhone2, phone2.Ar, phone2.En);
             await SetAsync(ContentKeys.Landing.FooterText, text.Ar, text.En);
-            await SetAsync(ContentKeys.Landing.FooterLink("exhibit"), link.Ar, link.En);
+            await SetLinkActiveAsync("#register-exhibit", true);
         }
-        Assert.Contains("#register-exhibit", await PageAsync("/forum")); // restored (negative control of the assertion above)
+        Assert.Contains("#register-exhibit", Between(await PageAsync("/forum"), "<footer class=\"fl-footer\">", "</footer>")); // restored (negative control of the assertion above)
     }
 
     [Fact] // a switched-off register tab loses its quick link (the link would point to nothing)
@@ -195,12 +202,15 @@ public class ForumLandingShellTests(TestAppFactory f)
     [Fact] // every footer key is in the admin's landing editor, and the editor needs a signed-in admin
     public async Task Footer_keys_are_admin_editable()
     {
-        Assert.All(AddForumLandingFooter.NewKeys, row =>
-            Assert.Equal(ContentKeys.Landing.FooterGroup, ContentKeys.Find(row[0])?.Group));
+        // F20 (AlignForumFooterLinksAndPackagesEn): the quick-link keys are retired into the list forum_footer_links.
+        var kept = AddForumLandingFooter.NewKeys.Where(r => !AlignForumFooterLinksAndPackagesEn.RetiredKeys.Contains(r[0])).ToList();
+        Assert.All(kept, row => Assert.Equal(ContentKeys.Landing.FooterGroup, ContentKeys.Find(row[0])?.Group));
+        Assert.All(AlignForumFooterLinksAndPackagesEn.RetiredKeys, k => Assert.Null(ContentKeys.Find(k)));
         Assert.Contains(ContentKeys.Groups, g => g.Id == ContentKeys.Landing.FooterGroup);
         var admin = await f.SignedInClientAsync();
         var page = await admin.GetStringAsync("/Admin/Content/Edit?group=forum_landing");
-        foreach (var row in AddForumLandingFooter.NewKeys) Assert.Contains(row[0], page);
+        foreach (var row in kept) Assert.Contains(row[0], page);
+        Assert.DoesNotContain("forum_footer_link_attend", page);
         var anonymous = await f.NewClient().GetAsync("/Admin/Content/Edit?group=forum_landing");
         Assert.Equal(HttpStatusCode.Redirect, anonymous.StatusCode);
         Assert.Contains("/Account/Login", anonymous.Headers.Location!.ToString());

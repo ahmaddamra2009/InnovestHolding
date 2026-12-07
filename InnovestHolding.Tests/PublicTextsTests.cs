@@ -460,6 +460,18 @@ public class PublicTextsTests(TestAppFactory f)
         return (keys, files.Count);
     }
 
+    [Fact] // F20 — every forum-landing interface text is in Admin › رسائل وأزرار الموقع (tab «صفحة المنتدى»)
+    public void Every_forum_landing_interface_text_is_overridable()
+    {
+        var forumUi = typeof(MessageKeys.ForumUi).GetFields(BindingFlags.Public | BindingFlags.Static)
+            .Where(f => f.IsLiteral).Select(f => (string)f.GetValue(null)!).ToList();
+        Assert.True(forumUi.Count >= 17, $"only {forumUi.Count} ForumUi keys found"); // an empty scan cannot pass
+        string[] alerts = [MessageKeys.ForumForms.ErrorSummary, MessageKeys.ForumForms.SendError,
+            MessageKeys.ForumForms.SendErrorNoEmail, MessageKeys.ForumForms.RequiredSr];
+        foreach (var key in forumUi.Concat(alerts))
+            Assert.True(PublicTexts.Find(key) is { Group: "forum" }, key + " is not in the «forum» tab");
+    }
+
     [Fact]
     public void Every_message_and_field_key_named_by_public_code_is_overridable()
     {

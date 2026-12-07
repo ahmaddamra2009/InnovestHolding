@@ -37,6 +37,7 @@ public static class PublicTexts
         ("badges", "الشارات والحالات"),
         ("navigation", "التنقل وإمكانية الوصول"),
         ("errors", "صفحة 404 وصفحة الخطأ"),
+        ("forum", "صفحة المنتدى"),
         ("other", "أخرى"),
     ];
 
@@ -74,6 +75,14 @@ public static class PublicTexts
             U.PagerAria, U.PreviousPage, U.NextPage, U.PageOf, U.SkipToContent, U.BackToTop, U.ProfilesAria,
             U.LandingNavAria, U.LandingStickyAria),
         .. In("errors", U.NotFoundTitle, U.NotFoundText, M.ErrorTitle, M.ErrorGeneric, M.ErrorReference, M.BackToHome),
+        // F20: the forum landing's own interface texts (register fallbacks, form alerts, logo-strip and dialog buttons).
+        // The field labels are not here: each tab has its own admin label keys (forum_reg_{tab}_label_{field}).
+        .. In("forum",
+            M.ForumUi.RegisterTitle, M.ForumUi.TabAttend, M.ForumUi.TabExhibit, M.ForumUi.TabPartner, M.ForumUi.TabStartup,
+            M.ForumUi.TabPackage, M.ForumUi.FormClosed, M.ForumUi.TooLarge, M.ForumUi.Expired,
+            M.ForumForms.ErrorSummary, M.ForumForms.SendError, M.ForumForms.SendErrorNoEmail, M.ForumForms.RequiredSr,
+            M.ForumUi.OpenVideo, M.ForumUi.PlayVideo, M.ForumUi.ViewPhoto, M.ForumUi.DialogClose,
+            M.ForumUi.LogosPrev, M.ForumUi.LogosNext, M.ForumUi.LogosPause, M.ForumUi.LogosPlay),
         .. In("other", U.Explore, U.ViewAll, U.ViewDetails, U.ExpressInterest, U.SponsorshipPackages,
             U.EditionMorePhotos, U.EditionPhotosAria,
             U.CountdownDays, U.CountdownHours, U.CountdownMinutes, U.CountdownSeconds, U.CountdownSr),

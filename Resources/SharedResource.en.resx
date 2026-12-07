@@ -433,7 +433,7 @@
   <data name="ForumForm_PartnershipType" xml:space="preserve"><value>Partnership type</value></data>
   <data name="ForumForm_PartnerName" xml:space="preserve"><value>Name</value></data>
   <data name="ForumForm_Goals" xml:space="preserve"><value>What would you like to achieve through the partnership?</value></data>
-  <data name="ForumForm_StartupName" xml:space="preserve"><value>Startup name</value></data>
+  <data name="ForumForm_StartupName" xml:space="preserve"><value>Startup / project name</value></data>
   <data name="ForumForm_FounderName" xml:space="preserve"><value>Founder's name</value></data>
   <data name="ForumForm_Stage" xml:space="preserve"><value>Stage</value></data>
   <data name="ForumForm_Website" xml:space="preserve"><value>Website or pitch-deck link</value></data>
