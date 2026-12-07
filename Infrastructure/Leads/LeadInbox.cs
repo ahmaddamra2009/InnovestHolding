@@ -29,10 +29,11 @@ public static class FormInboxes
         new("QuickRegistrations", "تسجيل سريع (الرئيسية)", "quick"),
     ];
 
-    /// <summary>F13b — the forum landing's four register forms.</summary>
+    /// <summary>F13b — the forum landing's register forms (F19: + the package price requests).</summary>
     public static readonly IReadOnlyList<FormInbox> Forum =
     [
         new("ForumAttend", "تسجيل حضور المنتدى"),
+        new("ForumPackage", "طلبات أسعار الباقات"),
         new("ForumExhibit", "حجز أجنحة المعرض"),
         new("ForumPartner", "طلبات الشراكة والرعاية (المنتدى)"),
         new("ForumStartup", "طلبات مسابقة الشركات الناشئة"),
@@ -59,6 +60,7 @@ public sealed class UnreadCounts
     public int OpportunityInterests { get; init; }
     public int Messages { get; init; }
     public int ForumAttend { get; init; }
+    public int ForumPackage { get; init; }
     public int ForumExhibit { get; init; }
     public int ForumPartner { get; init; }
     public int ForumStartup { get; init; }
@@ -74,6 +76,7 @@ public sealed class UnreadCounts
         nameof(ForumSponsorship) => ForumSponsorship,
         nameof(OpportunityInterests) => OpportunityInterests,
         nameof(ForumAttend) => ForumAttend,
+        nameof(ForumPackage) => ForumPackage,
         nameof(ForumExhibit) => ForumExhibit,
         nameof(ForumPartner) => ForumPartner,
         nameof(ForumStartup) => ForumStartup,
@@ -115,6 +118,7 @@ public static class LeadInbox
               (SELECT COUNT(*) FROM OpportunityInterests WHERE IsRead = 0) AS OpportunityInterests,
               (SELECT COUNT(*) FROM ContactMessages WHERE IsRead = 0) AS Messages,
               (SELECT COUNT(*) FROM ForumAttendRegistrations WHERE IsRead = 0) AS ForumAttend,
+              (SELECT COUNT(*) FROM ForumPackageRequests WHERE IsRead = 0) AS ForumPackage,
               (SELECT COUNT(*) FROM ForumExhibitBookings WHERE IsRead = 0) AS ForumExhibit,
               (SELECT COUNT(*) FROM ForumPartnerRequests WHERE IsRead = 0) AS ForumPartner,
               (SELECT COUNT(*) FROM ForumStartupApplications WHERE IsRead = 0) AS ForumStartup

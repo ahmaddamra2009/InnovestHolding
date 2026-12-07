@@ -87,6 +87,11 @@ public static class ContentKeys
 {
     public const int DefaultMax = 4000;
 
+    // Declared before All (static fields initialise in text order; All reads this).
+    /// <summary>The register tabs in page order with their admin names (F19: the package price request is the second).</summary>
+    private static readonly (string Tab, string Name)[] RegisterTabNames =
+        [("attend", "الحضور"), ("package", "طلب سعر باقة"), ("exhibit", "المعرض"), ("partner", "الشراكات"), ("startup", "مسابقة INNOVEST")];
+
     /// <summary>Upper bound of a <see cref="ContentRule.Count"/> value (keeps the home page bounded).</summary>
     public const int MaxCount = 50;
 
@@ -173,17 +178,24 @@ public static class ContentKeys
         public const string ContactPhone2 = "forum_contact_phone_2";
         public const string ContactPhone3 = "forum_contact_phone_3";
 
-        /// <summary>The hero's buttons <c>forum_hero_cta{n}</c> (label + link).</summary>
-        public static string HeroCta(int n) => $"forum_hero_cta{n}";
+        // F19 — the second landing (AddForumLandingV2).
+        public const string TiktokCta = "forum_tiktok_cta";
+        public const string PackagesCtaLabel = "forum_packages_cta_label";
+        public const string StartupsDeadlineLabel = "forum_startups_deadline_label";
+        public const string StartupsDeadline = "forum_startups_deadline";
+        public const string StartupsClosedLabel = "forum_startups_closed_label";
+        public const string VolunteerTitle = "forum_volunteer_title";
+        public const string VolunteerText = "forum_volunteer_text";
+        public const string VolunteerOn = "forum_volunteer_on";
+        public const string VolunteerLink = "forum_volunteer_link";
+        public const string VolunteerLabel = "forum_volunteer_label";
+        public const string VolunteerClosedLabel = "forum_volunteer_closed_label";
+        public const string FooterLinkVolunteer = "forum_footer_link_volunteer";
+        public const string FooterLinkVideos = "forum_footer_link_videos";
 
-        public static string HeroChipDate(int n) => $"forum_hero_chip{n}_date";
-        public static string HeroChipPlace(int n) => $"forum_hero_chip{n}_place";
-
-        /// <summary>The sub-nav label of a landing anchor (empty = not in the sub-nav).</summary>
-        public static string NavLabel(string anchor) => $"forum_nav_label_{anchor}";
-
-        /// <summary>The anchors the sub-nav can list (in this order of keys; the page order decides the display).</summary>
-        public static readonly IReadOnlyList<string> NavAnchors = ["about", "program", "exhibit", "startups", "partners", "faq"];
+        // F19: the hero's chips (forum_hero_chip{n}_date/_place), its buttons (forum_hero_cta{n}_label/_link) and the header's
+        // links (forum_nav_label_{anchor}) are lists since AddForumLandingV2 (ContentItemGroups.ForumHeroChips, ForumHeroButtons,
+        // ForumNavLinks); their old keys stay in the database, unread and not in this registry (AddForumLandingV2.RetiredKeys).
 
         // F18 — the landing's own footer (AddForumLandingFooter inserts every key).
         public const string FooterGroup = "forum_landing_footer";
@@ -197,8 +209,9 @@ public static class ContentKeys
     }
 
     /// <summary>
-    /// F13b — the landing's register section and its four tabs (AddForumRegisterForms inserts every key). Admin card
-    /// «صفحة المنتدى — التسجيل» (<see cref="Group"/>, one of the landing cards: <see cref="IsLandingGroup"/>).
+    /// F13b — the landing's register section and its tabs (AddForumRegisterForms inserts the first four tabs' keys;
+    /// AddForumLandingV2 the package tab's, the closing keys and the field labels). Admin card «صفحة المنتدى — التسجيل»
+    /// (<see cref="Group"/>, one of the landing cards: <see cref="IsLandingGroup"/>).
     /// </summary>
     public static class Register
     {
@@ -209,6 +222,12 @@ public static class ContentKeys
         public const string Text = "forum_register_text";
         public const string TablistLabel = "forum_register_tablist_label";
 
+        /// <summary>F19: the example shown inside every register form's phone field (neutral; empty = <c>+20</c>).</summary>
+        public const string PhonePlaceholder = "forum_register_phone_placeholder";
+
+        /// <summary>F19: the example shown inside the website field of the startup form (neutral; empty = <c>https://</c>).</summary>
+        public const string UrlPlaceholder = "forum_register_url_placeholder";
+
         /// <summary>The value of a switched-on <c>forum_reg_{t}_on</c>.</summary>
         public const string On = "1";
         public const string Off = "0";
@@ -217,6 +236,16 @@ public static class ContentKeys
         public static string Key(string tab, string part) => $"forum_reg_{tab}_{part}";
 
         public static string Switch(string tab) => Key(tab, "on");
+
+        /// <summary>F19: the moment the tab's form closes by itself (Cairo time, stored UTC; empty = never).</summary>
+        public static string Until(string tab) => Key(tab, "until");
+
+        /// <summary>F19: the sentence the closed tab shows instead of its form.</summary>
+        public static string Closed(string tab) => Key(tab, "closed");
+
+        /// <summary>F19: <c>forum_reg_{tab}_label_{field}</c> (field = the input name in lower case, e.g. fullname, roleid):
+        /// the field's label on that tab; empty = the resx label of the page language (Forms.ForumFieldLabels).</summary>
+        public static string Label(string tab, string field) => Key(tab, "label_" + field.ToLowerInvariant());
     }
 
     /// <summary>The three admin cards of the landing (ContentController.Edit?group=forum_landing shows them together).</summary>
@@ -294,7 +323,7 @@ public static class ContentKeys
         (Landing.HeroGroup, "صفحة المنتدى (الهبوط) — الواجهة والعدّاد"),
         (Landing.SectionsGroup, "صفحة المنتدى (الهبوط) — نصوص الأقسام والقائمة العلوية"),
         (Landing.ListsGroup, "صفحة المنتدى (الهبوط) — عناوين القوائم"),
-        (Register.Group, "صفحة المنتدى (الهبوط) — التسجيل (النماذج الأربعة)"),
+        (Register.Group, "صفحة المنتدى (الهبوط) — التسجيل (النماذج الخمسة)"),
         (Landing.FooterGroup, "صفحة المنتدى (الهبوط) — الفوتر"),
         ("founder", "كلمة المؤسس (تُخفى ما دام نص الكلمة فارغاً)"),
         ("register", "قسم التسجيل"),
@@ -459,7 +488,7 @@ public static class ContentKeys
         // F13a — the forum landing (AddForumLanding). Buttons: a page, an https address or an in-page section (#…).
         .. LandingKeys(),
 
-        // F13b — the landing's register section and its four forms (AddForumRegisterForms).
+        // F13b — the landing's register section and its five forms (AddForumRegisterForms; F19: AddForumLandingV2).
         .. RegisterKeys(),
 
         // F18 — the landing's own footer (AddForumLandingFooter). Its contact lines are the forum's contact keys above.
@@ -467,9 +496,9 @@ public static class ContentKeys
 
         // Headings of the lists (ContentItems) on the pages: one title + optional lead sentence per group (+ an optional
         // closing paragraph for the F10 groups that have one). Forum lists sit in the «صفحات المنتدى» card.
-        .. ContentItemGroups.All.Where(g => !g.FormOptions && g.TitleKey != "values_title").Select(g =>
+        .. ContentItemGroups.All.Where(g => !g.FormOptions && !g.Headless && g.TitleKey != "values_title").Select(g =>
             new ContentKey(g.TitleKey, g.ContentGroup, $"{g.Label} — العنوان (المميز بين {{ }})", 200, ContentFormat.Highlight)),
-        .. ContentItemGroups.All.Where(g => !g.FormOptions).Select(g =>
+        .. ContentItemGroups.All.Where(g => !g.FormOptions && !g.Headless && g.IntroKey is not null).Select(g =>
             new ContentKey(g.IntroKey!, g.ContentGroup, $"{g.Label} — النص التمهيدي (اختياري)", 500, AllowEmpty: true)),
         .. ContentItemGroups.All.Where(g => g.KickerKey is not null).Select(g =>
             new ContentKey(g.KickerKey!, g.ContentGroup, $"{g.Label} — السطر الصغير فوق العنوان", 100, AllowEmpty: true)),
@@ -493,17 +522,6 @@ public static class ContentKeys
         const string cairo = " (بتوقيت القاهرة؛ الحقلان معاً أو فارغان معاً = بلا عدّاد)";
         yield return new(Landing.HeroKicker, hero, "الواجهة — السطر العلوي (النسخة)", 100);
         yield return new(Landing.HeroTagline, hero, "الواجهة — الشعار تحت العنوان", 200);
-        for (var n = 1; n <= 2; n++)
-        {
-            yield return new(Landing.HeroChipDate(n), hero, $"الواجهة — البطاقة {n}: التاريخ (فارغ = لا تظهر)", 150, AllowEmpty: true);
-            yield return new(Landing.HeroChipPlace(n), hero, $"الواجهة — البطاقة {n}: المكان", 150, AllowEmpty: true);
-        }
-        for (var n = 1; n <= 3; n++)
-        {
-            yield return new(Landing.HeroCta(n) + "_label", hero, $"الواجهة — الزر {n}: النص (فارغ مع صفحة = عنوان الصفحة)", 100, AllowEmpty: true);
-            yield return new(Landing.HeroCta(n) + "_link", hero, $"الواجهة — الزر {n}: الوجهة (فارغ = لا يظهر)", 500,
-                Rule: ContentRule.LandingLink, Neutral: true, AllowEmpty: true, LabelKey: Landing.HeroCta(n) + "_label");
-        }
         yield return new(Landing.CountdownStart, hero, "العدّاد — بداية المنتدى" + cairo, 25, Rule: ContentRule.CairoDateTime, Neutral: true, AllowEmpty: true);
         yield return new(Landing.CountdownEnd, hero, "العدّاد — نهاية المنتدى" + cairo, 25, Rule: ContentRule.CairoDateTime, Neutral: true, AllowEmpty: true);
         yield return new(Landing.CountdownLabel, hero, "العدّاد — العنوان", 300);
@@ -511,14 +529,24 @@ public static class ContentKeys
         yield return new(Landing.CountdownLive, hero, "العدّاد — النص أثناء انعقاد المنتدى", 300);
         yield return new(Landing.CountdownAfter, hero, "العدّاد — النص بعد انتهاء المنتدى", 300);
 
-        foreach (var (anchor, label) in new[] { ("about", "عن المنتدى"), ("program", "البرنامج"), ("exhibit", "المعرض"),
-                     ("startups", "الشركات الناشئة"), ("partners", "الشراكات"), ("faq", "الأسئلة الشائعة") })
-            yield return new(Landing.NavLabel(anchor), sec, $"القائمة العلوية — رابط «{label}» (فارغ = لا يظهر)", 60, AllowEmpty: true);
         yield return new(Landing.NavCtaLabel, sec, "القائمة العلوية — نص زر التسجيل", 60);
         yield return new(Landing.OverviewText, sec, "عن المنتدى — النص (سطر فارغ يبدأ فقرة جديدة)", 2000, ContentFormat.Lines, Multiline: true);
         yield return new(Landing.StartupsCta + "_label", sec, "مسابقة الشركات الناشئة — نص الزر", 100, AllowEmpty: true);
         yield return new(Landing.StartupsCta + "_link", sec, "مسابقة الشركات الناشئة — وجهة الزر (فارغ = لا يظهر)", 500,
             Rule: ContentRule.LandingLink, Neutral: true, AllowEmpty: true, LabelKey: Landing.StartupsCta + "_label");
+        yield return new(Landing.StartupsClosedLabel, sec, "مسابقة الشركات الناشئة — نص الزر بعد إغلاق نموذج المسابقة (موعد الإغلاق من «التسجيل»)", 100);
+        yield return new(Landing.StartupsDeadlineLabel, sec, "مسابقة الشركات الناشئة — عنوان مربع آخر موعد", 100, AllowEmpty: true);
+        yield return new(Landing.StartupsDeadline, sec, "مسابقة الشركات الناشئة — آخر موعد كما يظهر (فارغ = لا يظهر المربع)", 100, AllowEmpty: true);
+        yield return new(Landing.TiktokCta + "_label", sec, "فيديو TikTok — نص زر المتابعة", 100, AllowEmpty: true);
+        yield return new(Landing.TiktokCta + "_link", sec, "فيديو TikTok — رابط زر المتابعة (فارغ = لا يظهر)", 500,
+            Rule: ContentRule.LandingLink, Neutral: true, AllowEmpty: true, LabelKey: Landing.TiktokCta + "_label");
+        yield return new(Landing.PackagesCtaLabel, sec, "الباقات — نص زر كل باقة (يفتح نموذج «اطلب سعر الباقة» والباقة مختارة؛ فارغ = بلا زر)", 100, AllowEmpty: true);
+        yield return new(Landing.VolunteerTitle, sec, "التطوع — العنوان (فارغ = لا يظهر القسم)", 200, AllowEmpty: true);
+        yield return new(Landing.VolunteerText, sec, "التطوع — النص", 500, AllowEmpty: true, Multiline: true);
+        yield return new(Landing.VolunteerOn, sec, "التطوع — باب التطوع مفتوح؟ (لا = زر معطّل بنص الإغلاق)", 1, Rule: ContentRule.Switch, Neutral: true);
+        yield return new(Landing.VolunteerLink, sec, "التطوع — رابط نموذج التطوع (https؛ يفتح في صفحة جديدة)", 500, Rule: ContentRule.HttpsUrl, Neutral: true, AllowEmpty: true);
+        yield return new(Landing.VolunteerLabel, sec, "التطوع — نص الزر والباب مفتوح", 100);
+        yield return new(Landing.VolunteerClosedLabel, sec, "التطوع — نص الزر المعطّل والباب مغلق", 100);
         yield return new(Landing.TiersKicker, sec, "باقات الشراكة — السطر الصغير فوق العنوان", 100, AllowEmpty: true);
         yield return new(Landing.TiersTitle, sec, "باقات الشراكة — العنوان (المميز بين { })", 200, ContentFormat.Highlight);
         yield return new(Landing.TiersText, sec, "باقات الشراكة — النص التمهيدي", 500, AllowEmpty: true, Multiline: true);
@@ -542,8 +570,10 @@ public static class ContentKeys
         yield return new(Landing.FooterText, g, "الفوتر — سطر التعريف تحت الشعار (فارغ = لا يظهر)", 500, AllowEmpty: true, Multiline: true);
         yield return new(Landing.FooterContactTitle, g, "الفوتر — عنوان عمود التواصل (البريد والهواتف والعنوان والموقع من «طرق التواصل»)", 100);
         yield return new(Landing.FooterLinksTitle, g, "الفوتر — عنوان عمود الروابط السريعة", 100);
-        foreach (var (tab, name) in new[] { ("attend", "الحضور"), ("exhibit", "المعرض"), ("partner", "الشراكات"), ("startup", "الشركات الناشئة") })
+        foreach (var (tab, name) in RegisterTabNames)
             yield return new(Landing.FooterLink(tab), g, $"الفوتر — رابط تبويب «{name}» في نموذج التسجيل (فارغ = لا يظهر)", 100, AllowEmpty: true);
+        yield return new(Landing.FooterLinkVolunteer, g, "الفوتر — رابط قسم التطوع (فارغ = لا يظهر)", 100, AllowEmpty: true);
+        yield return new(Landing.FooterLinkVideos, g, "الفوتر — رابط فيديوهات النسخ السابقة (فارغ = لا يظهر)", 100, AllowEmpty: true);
         yield return new(Landing.FooterCopyright, g, "الفوتر — سطر الحقوق ({year} = السنة الحالية)", 300);
     }
 
@@ -554,10 +584,16 @@ public static class ContentKeys
         yield return new(Register.Title, g, "التسجيل — العنوان (المميز بين { })", 200, ContentFormat.Highlight);
         yield return new(Register.Text, g, "التسجيل — النص التمهيدي", 500, AllowEmpty: true, Multiline: true);
         yield return new(Register.TablistLabel, g, "التسجيل — الاسم المقروء لشريط التبويبات (لقارئ الشاشة)", 100);
-        foreach (var (tab, name) in new[] { ("attend", "الحضور"), ("exhibit", "المعرض"), ("partner", "الشراكات"), ("startup", "الشركات الناشئة") })
+        yield return new(Register.PhonePlaceholder, g, "التسجيل — المثال داخل حقل الهاتف في كل النماذج (فارغ = +20)", 50,
+            Neutral: true, AllowEmpty: true, Default: "+20");
+        yield return new(Register.UrlPlaceholder, g, "التسجيل — المثال داخل حقل الموقع الإلكتروني في نموذج المسابقة (فارغ = https://)", 50,
+            Neutral: true, AllowEmpty: true, Default: "https://");
+        foreach (var (tab, name) in RegisterTabNames)
         {
             var p = $"نموذج {name} — ";
             yield return new(Register.Switch(tab), g, p + "مفعّل؟ (لا = يختفي التبويب ويُرفض الإرسال)", 1, Rule: ContentRule.Switch, Neutral: true);
+            yield return new(Register.Until(tab), g, p + "يُغلق تلقائياً في (بتوقيت القاهرة؛ فارغ = لا يُغلق)", 25, Rule: ContentRule.CairoDateTime, Neutral: true, AllowEmpty: true);
+            yield return new(Register.Closed(tab), g, p + "الرسالة بعد الإغلاق (تظهر مكان النموذج)", 500, Multiline: true);
             yield return new(Register.Key(tab, "tab"), g, p + "اسم التبويب", 60);
             yield return new(Register.Key(tab, "title"), g, p + "العنوان", 200);
             yield return new(Register.Key(tab, "intro"), g, p + "النص التمهيدي", 1000, Multiline: true);
@@ -565,6 +601,10 @@ public static class ContentKeys
             yield return new(Register.Key(tab, "consent"), g, p + "نص الموافقة ({privacy} = رابط سياسة الخصوصية)", 500, Multiline: true);
             yield return new(Register.Key(tab, "foot"), g, p + "سطر بجانب الزر (اختياري)", 300, AllowEmpty: true);
             yield return new(Register.Key(tab, "success"), g, p + "رسالة النجاح بعد الإرسال", 500, Multiline: true);
+            // F19: the form's field labels (empty = the default label shown in «…», each language on its own).
+            foreach (var field in Forms.ForumFieldLabels.Of(tab))
+                yield return new(Register.Label(tab, field.Name), g, p + $"تسمية حقل «{field.AdminName}» (فارغ = التسمية الافتراضية)", 200,
+                    Optional: true, AllowEmpty: true);
         }
     }
 

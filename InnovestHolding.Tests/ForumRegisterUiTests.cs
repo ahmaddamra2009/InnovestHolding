@@ -27,12 +27,13 @@ namespace InnovestHolding.Tests;
 [Collection("App")]
 public class ForumRegisterUiTests(TestAppFactory f)
 {
-    private static readonly string[] Keys = ["attend", "exhibit", "partner", "startup"];
+    private static readonly string[] Keys = ["attend", "package", "exhibit", "partner", "startup"];   // page order (F19: + package)
 
     /// <summary>The posted names of each form, in the contract §2 order (honeypot, UTM and token excluded).</summary>
     private static readonly Dictionary<string, string[]> Fields = new()
     {
         ["attend"] = ["FullName", "Organization", "JobTitle", "RoleId", "Email", "Phone", "Country", "DaysId", "Consent"],
+        ["package"] = ["PackageId", "FullName", "Organization", "Country", "Email", "Phone", "Notes", "Consent"],   // F19
         ["exhibit"] = ["Organization", "SectorId", "FullName", "BoothTypeId", "Email", "Phone", "Notes", "Consent"],
         ["partner"] = ["Organization", "PartnershipTypeId", "FullName", "JobTitle", "Email", "Phone", "Goals", "Consent"],
         ["startup"] = ["StartupName", "FullName", "SectorId", "StageId", "Email", "Phone", "WebsiteUrl", "Country", "Pitch", "Consent"],
@@ -41,6 +42,7 @@ public class ForumRegisterUiTests(TestAppFactory f)
     private static readonly Dictionary<string, string[]> Required = new()
     {
         ["attend"] = ["FullName", "RoleId", "Email", "Phone", "DaysId", "Consent"],
+        ["package"] = ["PackageId", "FullName", "Email", "Phone", "Consent"],
         ["exhibit"] = ["Organization", "SectorId", "FullName", "BoothTypeId", "Email", "Phone", "Consent"],
         ["partner"] = ["Organization", "PartnershipTypeId", "FullName", "Email", "Phone", "Consent"],
         ["startup"] = ["StartupName", "FullName", "SectorId", "StageId", "Email", "Phone", "Pitch", "Consent"],
@@ -67,7 +69,7 @@ public class ForumRegisterUiTests(TestAppFactory f)
         return m.Value;
     }
 
-    private static string Prefix(string key) => key switch { "attend" => "fa", "exhibit" => "fe", "partner" => "fp", _ => "fs" };
+    private static string Prefix(string key) => key switch { "attend" => "fa", "package" => "fk", "exhibit" => "fe", "partner" => "fp", _ => "fs" };
 
     // ── The page (ar + en) ──
 
@@ -85,7 +87,7 @@ public class ForumRegisterUiTests(TestAppFactory f)
         Assert.Contains("role=\"tablist\"", tablist);
         Assert.Matches("aria-label=\"[^\"]+\"", tablist);
         Assert.Contains(" hidden", tablist);
-        Assert.Equal(4, Regex.Matches(s, "role=\"tab\"").Count);
+        Assert.Equal(5, Regex.Matches(s, "role=\"tab\"").Count);   // + the package tab (F19)
         // No-JS state: the panels are plain regions (the script adds role=tabpanel, aria-labelledby and tabindex with the tablist).
         Assert.DoesNotContain("role=\"tabpanel\"", s);
         for (var i = 0; i < Keys.Length; i++)
@@ -102,7 +104,7 @@ public class ForumRegisterUiTests(TestAppFactory f)
             Assert.DoesNotContain("hidden", panel);   // no JS → every panel shows
             Assert.Single(Regex.Matches(s, $"id=\"register-{k}\""));
         }
-        Assert.Equal(4, Regex.Matches(s, "<h3[ >]").Count);
+        Assert.Equal(5, Regex.Matches(s, "<h3[ >]").Count);   // + the package form (F19)
 
         // Four forms on our script (NOT main.js's js-ajax-form), each posting to its own endpoint in the page language.
         foreach (var k in Keys)

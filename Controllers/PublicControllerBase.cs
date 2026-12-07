@@ -42,12 +42,14 @@ public abstract partial class PublicControllerBase : Controller
     /// A page with no text and no content block (links and calls to action do not count) shows its admin-managed empty
     /// text with the admin's empty-state page (Pages.EmptyActionPage) or else <paramref name="emptyAction"/>.
     /// </summary>
-    /// <param name="landing">F13a (the forum page only): render Views/Site/ForumLanding.cshtml — F18: with its own header (the
-    /// section links) and footer instead of the site's — and add the forum's Event to the JSON-LD (while the hero shows a
-    /// countdown).</param>
+    /// <param name="landingAt">F13a (the forum page only; null elsewhere): render Views/Site/ForumLanding.cshtml — F18: with
+    /// its own header (the section links) and footer instead of the site's — and add the forum's Event to the JSON-LD (while
+    /// the hero shows a countdown). The instant the landing's blocks were built for: the header's links are decided at the
+    /// same one (one clock read per request).</param>
     protected IActionResult Page(string key, SiteViews v, IEnumerable<(string Key, BlockVm? Block)> blocks, LinkVm? emptyAction = null,
-        bool landing = false)
+        DateTimeOffset? landingAt = null)
     {
+        var landing = landingAt is not null;
         if (Unpublished(v, key)) return NotFoundPage(v);
         var page = SiteRoutes.Get(key);
         var row = v.Snapshot.Page(key);
@@ -92,7 +94,7 @@ public abstract partial class PublicControllerBase : Controller
         {
             // F18: the landing replaces the site's header, breadcrumb, unit tabs and footer with its own (its section links
             // and register button are the header's: SiteViews.LandingNav).
-            LandingHeader = landing ? v.LandingHeader(list, v.LandingNav(list)) : null,
+            LandingHeader = landing ? v.LandingHeader(list, v.LandingNav(list, landingAt!.Value)) : null,
             LandingFooter = landing ? v.LandingFooter(list) : null,
             Shell = v.Shell(key, baseUrl),
             Seo = seo,

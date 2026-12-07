@@ -179,7 +179,8 @@ public class ForumLandingMigrationTests
         static bool Indic(char c) => c is >= '٠' and <= '٩' or >= '۰' and <= '۹';
         Assert.DoesNotContain(all, s => s.Any(Indic));
         Assert.All(all, s => Assert.Equal(s.Count(c => c == '{'), s.Count(c => c == '}')));
-        foreach (var k in AddForumLanding.NewKeys)
+        // F19 (AddForumLandingV2) retires the hero chip/button and nav keys into lists: they stay in the database, not the registry.
+        foreach (var k in AddForumLanding.NewKeys.Where(k => !AddForumLandingV2.RetiredKeys.Contains(k[0])))
         {
             var key = ContentKeys.Find(k[0]);
             Assert.True(key is not null, k[0] + " is not in the registry");
@@ -197,13 +198,19 @@ public class ForumLandingMigrationTests
     [Fact] // 3 — registries: every landing key and list group is inserted by the migration, and nothing else
     public void Registries_equal_the_frozen_lists()
     {
-        var landingGroups = ContentItemGroups.All.Where(g => ContentKeys.IsLandingGroup(g.ContentGroup)).ToList();
+        // F19 (AddForumLandingV2, later) adds its own groups, keys and sections: they are not part of this frozen list.
+        var v2Groups = AddForumLandingV2.Lists.Select(l => l.Group).Concat(AddForumLandingV2.CopiedLists).ToHashSet();
+        var v2Keys = AddForumLandingV2.NewKeys.Select(k => k[0]).ToHashSet();
+        var retired = AddForumLandingV2.RetiredKeys.ToHashSet();   // F19: the hero/header slots, now lists (keys left in the DB)
+        var v2Sections = AddForumLandingV2.Sections.Select(s => s.Key).ToHashSet();
+        var landingGroups = ContentItemGroups.All.Where(g => ContentKeys.IsLandingGroup(g.ContentGroup) && !v2Groups.Contains(g.Key)).ToList();
         Assert.Equal(landingGroups.Select(g => g.Key).Order(StringComparer.Ordinal), AddForumLanding.ItemGroups.Select(g => g.Group).Order(StringComparer.Ordinal));
         var registry = ContentKeys.All.Where(k => ContentKeys.IsLandingGroup(k.Group) && k.Group != ContentKeys.Register.Group // register: F13b (AddForumRegisterForms)
-                                                             && k.Group != ContentKeys.Landing.FooterGroup) // footer: F18 (AddForumLandingFooter)
+                                                             && k.Group != ContentKeys.Landing.FooterGroup // footer: F18 (AddForumLandingFooter)
+                                                             && !v2Keys.Contains(k.Key))
            .Select(k => k.Key).Order(StringComparer.Ordinal);
-        Assert.Equal(registry, AddForumLanding.NewKeys.Select(k => k[0]).Order(StringComparer.Ordinal));
-        Assert.Equal(PageSectionRegistry.Of(PageKeys.Forum).SkipWhile(d => d.Key != "hero").Where(d => d.Key != "register").Select(d => d.Key), AddForumLanding.SectionRows.Select(r => r.Section));
+        Assert.Equal(registry, AddForumLanding.NewKeys.Select(k => k[0]).Where(k => !retired.Contains(k)).Order(StringComparer.Ordinal));
+        Assert.Equal(PageSectionRegistry.Of(PageKeys.Forum).SkipWhile(d => d.Key != "hero").Where(d => d.Key != "register" && !v2Sections.Contains(d.Key)).Select(d => d.Key), AddForumLanding.SectionRows.Select(r => r.Section));
         Assert.All(AddForumLanding.HiddenLegacy.Concat(AddForumLanding.MovedLegacy), s => Assert.NotNull(PageSectionRegistry.Find(PageKeys.Forum, s.Section)));
         Assert.All(ForumLanding.Anchors.Keys.Where(k => k != "register"), k => Assert.NotNull(PageSectionRegistry.Find(PageKeys.Forum, k))); // register: F13b
     }

@@ -83,8 +83,8 @@
     links.forEach(function (a) { var s = document.getElementById(a.getAttribute('href').slice(1)); if (s) spy.observe(s); });
   }
 
-  // ---- F18: the header's ☰ menu (≤1024 px): opens the section links under the bar; a link, Escape or a click outside
-  // closes it (Escape returns focus to the button), and so does widening the window past 1024 px (the links are then in
+  // ---- F18: the header's ☰ menu (≤1239 px since F19): opens the section links under the bar; a link, Escape or a click outside
+  // closes it (Escape returns focus to the button), and so does widening the window past 1239 px (the links are then in
   // the bar). Opening it from the keyboard moves focus to its first link: the links come before the button in the page,
   // so Tab from the button would leave the menu (F18 QA). Without this script forum-shell-nojs.css shows the links as a
   // scrolling row and hides the button. ----
@@ -111,14 +111,205 @@
     document.addEventListener('click', function (e) {
       if (menu.classList.contains('open') && !menu.contains(e.target) && !menuBtn.contains(e.target)) setOpen(false);
     });
-    var wide = window.matchMedia ? window.matchMedia('(min-width: 1025px)') : null;
+    var wide = window.matchMedia ? window.matchMedia('(min-width: 1240px)') : null;
     var onWide = function (e) { if (e.matches) setOpen(false); };
     if (wide && wide.addEventListener) wide.addEventListener('change', onWide);
     else if (wide && wide.addListener) wide.addListener(onWide);
   }
 
+  // ---- F19: the logo strip — the row is repeated (the copies hidden from screen readers, their alts emptied) and drifts
+  // slowly towards the inline end. It starts after 3.5 s; it stays still while the pointer is over the strip or focus is
+  // inside it (a state, not a timer), while paused with the toggle (WCAG 2.2.2), while the strip is off-screen and while
+  // the tab is hidden; it also waits 2.5 s after a touch or wheel and 4 s after a ‹ › press. Reduced motion (also when it
+  // is switched on later): no drift (the buttons and hand scrolling still work). The scroll offset is negative in a
+  // right-to-left row, so every position is kept positive here and signed on write. ----
+  var logos = document.querySelector('.fl-logos');
+  var rail = logos && logos.querySelector('.fl-rail');
+  var set = rail && rail.querySelector('.fl-rail-set');
+  if (set) {
+    // Enough copies that the total width is at least the rail plus one row (the wrap is seamless on any screen width).
+    var rowW = set.offsetWidth;
+    var copies = rowW ? Math.max(1, Math.ceil(rail.clientWidth / rowW)) : 1;
+    for (var c = 0; c < copies; c++) {
+      var copy = set.cloneNode(true);
+      copy.setAttribute('aria-hidden', 'true');
+      Array.prototype.forEach.call(copy.querySelectorAll('img'), function (i) { i.alt = ''; i.removeAttribute('lang'); i.loading = 'lazy'; });
+      rail.appendChild(copy);
+    }
+    var rtl = getComputedStyle(rail).direction === 'rtl';
+    var sign = rtl ? -1 : 1;
+    var pos = 0, last = 0, hold = performance.now() + 3500, raf = 0;
+    var hovered = false, inside = false, paused = false, onScreen = true;
+    var reducedQuery = window.matchMedia ? window.matchMedia('(prefers-reduced-motion: reduce)') : null;
+    var still = !!(reducedQuery && reducedQuery.matches);
+    var pause = function (ms) { hold = Math.max(hold, performance.now() + ms); };
+    var wrapPos = function (x) { var w = set.offsetWidth; return w ? ((x % w) + w) % w : 0; };
+    var moving = function () { return !still && !paused && !hovered && !inside && onScreen && !document.hidden; };
+    var step = function (t) {
+      raf = 0;
+      if (!moving()) return; // the loop is restarted by whatever lifts the reason
+      if (t > hold) {
+        pos = wrapPos(pos + Math.min(t - last, 50) * 0.045);
+        rail.scrollLeft = sign * pos;
+      } else {
+        pos = wrapPos(sign * rail.scrollLeft);
+      }
+      last = t;
+      raf = window.requestAnimationFrame(step);
+    };
+    var kick = function () {
+      pos = wrapPos(sign * rail.scrollLeft);
+      last = performance.now();
+      if (!raf && moving()) raf = window.requestAnimationFrame(step);
+    };
+    ['pointerdown', 'touchstart', 'touchmove', 'wheel'].forEach(function (ev) {
+      rail.addEventListener(ev, function () { pause(2500); }, { passive: true });
+    });
+    // Hover and focus are states: the row is still for as long as they last, and starts again 1 s after they end.
+    logos.addEventListener('pointerenter', function (e) { if (e.pointerType === 'touch') return; hovered = true; });
+    logos.addEventListener('pointerleave', function () { hovered = false; pause(1000); kick(); });
+    // Only keyboard focus counts (a mouse click on a button must not freeze the row for good).
+    logos.addEventListener('focusin', function (e) {
+      var kb = true;
+      try { kb = e.target.matches(':focus-visible'); } catch (err) { kb = true; }
+      if (kb) inside = true;
+    });
+    logos.addEventListener('focusout', function (e) {
+      if (e.relatedTarget && logos.contains(e.relatedTarget)) return;
+      inside = false; pause(1000); kick();
+    });
+    document.addEventListener('visibilitychange', kick);
+    if ('IntersectionObserver' in window) {
+      new IntersectionObserver(function (e) { onScreen = e[e.length - 1].isIntersecting; kick(); }).observe(logos);
+    }
+    // The pause / play toggle; with reduced motion there is nothing to pause, so it is hidden — and shown again when
+    // reduced motion is switched off later (the change handler below).
+    var toggle = logos.querySelector('.fl-logos-pause');
+    if (reducedQuery) {
+      var onReduce = function (e) { still = e.matches; if (toggle) toggle.hidden = still; kick(); };
+      if (reducedQuery.addEventListener) reducedQuery.addEventListener('change', onReduce);
+      else if (reducedQuery.addListener) reducedQuery.addListener(onReduce);
+    }
+    var go = function (d) {
+      pause(4000);
+      var w = set.offsetWidth, at = sign * rail.scrollLeft;
+      if (d < 0 && at < 400) rail.scrollLeft = sign * (w + at); // back past the start: jump one row ahead first
+      rail.scrollBy({ left: sign * d * rail.clientWidth * 0.7, behavior: 'smooth' });
+    };
+    var prev = logos.querySelector('.fl-logos-prev'), next = logos.querySelector('.fl-logos-next');
+    if (prev && next) {
+      prev.hidden = false; next.hidden = false;
+      prev.addEventListener('click', function () { go(-1); });
+      next.addEventListener('click', function () { go(1); });
+    }
+    if (toggle) {
+      toggle.hidden = still;
+      toggle.addEventListener('click', function () {
+        paused = !paused;
+        toggle.setAttribute('aria-pressed', paused ? 'true' : 'false');
+        toggle.setAttribute('aria-label', toggle.getAttribute(paused ? 'data-play' : 'data-pause') || '');
+        var icon = toggle.querySelector('span');
+        if (icon) icon.textContent = paused ? '\u25B6' : '\u275A\u275A';
+        if (!paused) { pause(500); kick(); }
+      });
+    }
+    kick();
+  }
+
+  // ---- F19: the dialog — a gallery photo opens large with its caption; a video card whose address is a Google Drive
+  // file, a YouTube video or a TikTok video plays in a player (9:16 for data-tall="1"), with a link to open it in a new tab.
+  // Any other address (a Drive folder) stays an ordinary link. Closing (×, the backdrop, Escape) empties the dialog, so
+  // the video stops. Without the script, a photo and a card are plain links. The dialog is named after the caption / the video title. ----
+  var dlg = document.getElementById('fl-dlg');
+  if (dlg && typeof dlg.showModal === 'function') {
+    var dbox = dlg.querySelector('.fl-dlg-box'), dc = dlg.querySelector('.fl-dlg-c');
+    var opener = null;
+    var make = function (tag, props) {
+      var n = document.createElement(tag);
+      Object.keys(props || {}).forEach(function (k) { n.setAttribute(k, props[k]); });
+      return n;
+    };
+    var show = function (tall, nodes, from, name) {
+      if (name) dlg.setAttribute('aria-label', name); else dlg.removeAttribute('aria-label');
+      while (dc.firstChild) dc.removeChild(dc.firstChild);
+      nodes.forEach(function (n) { dc.appendChild(n); });
+      dbox.classList.toggle('fl-dlg--tall', !!tall);
+      opener = from;
+      dlg.showModal();
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('.fl-gal-btn'), function (b) {
+      b.addEventListener('click', function (e) {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        e.preventDefault();
+        var cap = b.querySelector('.fl-gal-cap');
+        var text = cap ? cap.textContent.trim() : '';
+        var img = make('img', { src: b.getAttribute('href') || b.querySelector('img').src, alt: text });
+        var p = make('p');
+        if (cap) {
+          // Only a language the caption itself carries (an empty lang="" would mark the text as «unknown language»).
+          if (cap.getAttribute('lang')) p.setAttribute('lang', cap.getAttribute('lang'));
+          p.setAttribute('dir', cap.getAttribute('dir') || 'auto');
+        }
+        p.textContent = text;
+        show(false, [img, p], b, text);
+      });
+    });
+    var player = function (u) {
+      var g = u.match(/^https:\/\/drive\.google\.com\/file\/d\/([\w-]+)/);
+      if (g) return 'https://drive.google.com/file/d/' + g[1] + '/preview';
+      var y = u.match(/^https:\/\/(?:www\.|m\.)?(?:youtu\.be\/|youtube\.com\/(?:watch\?v=|shorts\/|embed\/))([\w-]{11})/);
+      if (y) return 'https://www.youtube-nocookie.com/embed/' + y[1] + '?autoplay=1';
+      var k = u.match(/^https:\/\/(?:www\.)?tiktok\.com\/@[\w.-]+\/video\/(\d+)/);
+      if (k) return 'https://www.tiktok.com/player/v1/' + k[1] + '?rel=0';
+      return null;
+    };
+    Array.prototype.forEach.call(document.querySelectorAll('a.fl-vid'), function (a) {
+      // A card the dialog plays does not open a new tab: say «dialog», not «opens in a new tab».
+      if (player(a.href)) {
+        a.setAttribute('aria-haspopup', 'dialog');
+        var nt = a.querySelector('.fl-vid-newtab');
+        if (nt && nt.parentNode) nt.parentNode.removeChild(nt);
+      }
+      a.addEventListener('click', function (e) {
+        if (e.button !== 0 || e.metaKey || e.ctrlKey || e.shiftKey || e.altKey) return;
+        var src = player(a.href);
+        if (!src) return;
+        e.preventDefault();
+        var title = a.querySelector('.fl-vid-title');
+        var frame = make('iframe', { src: src, allow: 'autoplay; fullscreen; encrypted-media', referrerpolicy: 'strict-origin-when-cross-origin', sandbox: 'allow-scripts allow-same-origin allow-presentation allow-popups allow-popups-to-escape-sandbox', title: title ? title.textContent.trim() : '' });
+        var p = make('p');
+        var link = make('a', { href: a.href, target: '_blank', rel: 'noopener noreferrer' });
+        link.textContent = dc.getAttribute('data-open-video') || '';
+        p.appendChild(link);
+        show(a.getAttribute('data-tall') === '1', [frame, p], a, title ? title.textContent.trim() : '');
+      });
+    });
+    dlg.addEventListener('click', function (e) { if (e.target === dlg || (e.target.closest && e.target.closest('.fl-dlg-x'))) dlg.close(); });
+    dlg.addEventListener('close', function () {
+      // The close event is queued: a dialog reopened meanwhile keeps its new content.
+      if (dlg.open) return;
+      while (dc.firstChild) dc.removeChild(dc.firstChild);
+      if (opener && opener.focus) opener.focus();
+      opener = null;
+    });
+  }
+
+  // ---- F19: «اطلب سعر الباقة» on a package card chooses that package in the price form (the link itself opens the tab:
+  // #register-package, claimed below). Runs in the capture phase, before the tab handler. ----
+  document.addEventListener('click', function (e) {
+    var a = e.target && e.target.closest ? e.target.closest('a[data-package]') : null;
+    if (!a) return;
+    var form = document.querySelector('#register form.fl-reg-form [name="PackageId"]');
+    var select = form && form.tagName === 'SELECT' ? form : null;
+    var id = a.getAttribute('data-package');
+    if (select && Array.prototype.some.call(select.options, function (o) { return o.value === id; })) {
+      select.value = id;
+      select.dispatchEvent(new Event('change', { bubbles: true }));
+    }
+  }, true);
+
   // ---- F13b: the register section — tabs, deep links, UTM, submit ----
-  // Without this script the four panels are stacked (each with its h3, plain regions without tab roles): the server
+  // Without this script the five panels are stacked (each with its h3, plain regions without tab roles): the server
   // renders the tablist hidden and no panel hidden. A form then posts normally and the reply is the JSON body: no-JS is
   // not a supported submit path. The script reveals the tablist, gives each panel its tab roles and shows one panel at
   // a time.

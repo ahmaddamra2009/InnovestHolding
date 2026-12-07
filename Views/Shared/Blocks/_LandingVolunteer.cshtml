@@ -1,0 +1,25 @@
+@model ForumVolunteerBlock
+@* F19 — the volunteers card (the reference's VOLUNTEERS): title, text and one button — open: to the volunteer form (https,
+   new tab); closed: a disabled button with the closed text. It continues the section above it (no top padding). *@
+@{
+    var tone = ViewData["Tone"] as string;
+    var titleId = "fl-h-" + Model.Anchor;
+}
+<section id="@Model.Anchor" class="fl-section fl-volunteer @tone" aria-labelledby="@(Model.Title.IsEmpty ? null : titleId)">
+  <div class="container">
+    <div class="fl-card fl-vol">
+      <div>
+        <h2 class="fl-vol-title" id="@titleId" lang="@Model.Title.Lang" dir="@Model.Title.Dir">@Model.Title</h2>
+        @if (!Model.Text.IsEmpty) { <p lang="@Model.Text.Lang" dir="@Model.Text.Dir">@Model.Text</p> }
+      </div>
+      @if (Model.Open && Model.Link is { } link)
+      {
+        <a class="fl-btn fl-btn--red" href="@link" target="_blank" rel="noopener noreferrer" lang="@Model.Label.Lang" dir="@Model.Label.Dir">@Model.Label<span class="visually-hidden"> @L[K.Ui.OpensInNewTab]</span></a>
+      }
+      else if (!Model.Label.IsEmpty)
+      {
+        <button type="button" class="fl-btn fl-btn--off" disabled lang="@Model.Label.Lang" dir="@Model.Label.Dir">@Model.Label</button>
+      }
+    </div>
+  </div>
+</section>

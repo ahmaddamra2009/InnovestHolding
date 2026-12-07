@@ -12,17 +12,30 @@ namespace InnovestHolding.Infrastructure.Content;
 /// <param name="Numbered">The public block numbers the rows 01, 02, … (F10: goals, sectors).</param>
 /// <param name="NoteKey">SiteContents key of an optional closing paragraph under the list (F10), else null.</param>
 /// <param name="AdminGroup">F13a: the admin Content card of the group's heading keys when it is not the default (the
-/// landing's lists go to «صفحة المنتدى (الهبوط) — عناوين القوائم», not to the frozen «صفحات المنتدى» card).</param>
+/// landing's lists go to «صفحة المنتدى (الهبوط) — عناوين القوائم», not to the frozen «صفحات المنتدى» card). F19: for a
+/// <see cref="Headless"/> group, the card that holds the rest of its block's texts (the hero's, the header's).</param>
 /// <param name="KickerKey">F13a: SiteContents key of the small line above the heading, else null.</param>
 /// <param name="Fields">F13a: the optional per-row fields the admin form shows (and the actions store) for this group.</param>
+/// <param name="Variants">F19: the values <see cref="ItemFields.Variant"/> accepts, with their admin labels; the first is the
+/// default (stored as NULL when its value is "").</param>
+/// <param name="KickerLabel">F19: the admin label of the Kicker field when the group gives it another meaning.</param>
+/// <param name="Headless">F19: the rows are parts of a block, not a section (the hero's chips and buttons, the header's
+/// links): no heading, intro or kicker keys (TitleKey is "").</param>
+/// <param name="OptionalText">F19: the Arabic text may be empty (a hero button to a site page then shows the page's title).</param>
 public sealed record ContentItemGroup(string Key, string Label, string TitleKey, string? IntroKey, bool UsesDescription, bool UsesIcon,
     bool FormOptions = false, ContentItemKind Kind = ContentItemKind.List, bool Numbered = false, string? NoteKey = null,
-    string? AdminGroup = null, string? KickerKey = null, ItemFields Fields = ItemFields.None)
+    string? AdminGroup = null, string? KickerKey = null, ItemFields Fields = ItemFields.None,
+    IReadOnlyList<(string Value, string Label)>? Variants = null, string? KickerLabel = null, bool Headless = false,
+    bool OptionalText = false)
 {
     /// <summary>The admin Content card that holds the group's heading, intro and note keys (forum lists: «صفحات المنتدى»).</summary>
     public string ContentGroup => AdminGroup ?? (Key.StartsWith("forum_", StringComparison.Ordinal) ? ContentKeys.ForumGroup : "pages");
 
     public bool Has(ItemFields field) => (Fields & field) == field;
+
+    /// <summary>F19: the stored variant when the group knows it ("" and unknown → null = the default).</summary>
+    public string? VariantOf(string? value) =>
+        Variants is { } v && !string.IsNullOrEmpty(value) && v.Any(x => x.Value == value) ? value : null;
 }
 
 /// <summary>F13a: optional per-row fields of a list (ContentItems columns that stay NULL for groups without them).</summary>
@@ -42,6 +55,15 @@ public enum ItemFields
     HideAfter = 16,
     /// <summary>LocalityAr/En + CountryCode: a venue's city and country (Event JSON-LD address).</summary>
     Address = 32,
+    /// <summary>F19: ImageId (an upload; required) — or the bundled ImagePath the migration set. The row's text is its alt.</summary>
+    Image = 64,
+    /// <summary>F19: LinkUrl (https only): a video (Google Drive, YouTube or TikTok plays on the page; any other address opens
+    /// in a new tab).</summary>
+    VideoLink = 128,
+    /// <summary>F19: Variant, one of <see cref="ContentItemGroup.Variants"/>.</summary>
+    Variant = 256,
+    /// <summary>F19: LinkUrl (ContentRule.LandingLink, required): where the row goes; the row's text is the link's text.</summary>
+    Target = 512,
 }
 
 /// <summary>What the rows of a <see cref="ContentItemGroup"/> hold (the admin form relabels its fields per kind).</summary>
@@ -96,6 +118,24 @@ public static class ContentItemGroups
     public const string ForumStartupSteps = "forum_startup_steps";
     public const string ForumVenues = "forum_venues";
 
+    // F19 — the second landing (INNOVEST-Landing-Page-2027; AddForumLandingV2 inserts them).
+    public const string ForumLogos = "forum_logos";
+    public const string ForumGallery = "forum_gallery";
+    public const string ForumVideos = "forum_videos";
+    public const string ForumTiktok = "forum_tiktok";
+    public const string ForumPackages = "forum_packages";
+
+    // F19 (Anas) — the hero's chips and buttons and the header's links, fixed slots until then (AddForumLandingV2 copies the
+    // SiteContents values that held them into these lists).
+    public const string ForumHeroChips = "forum_hero_chips";
+    public const string ForumHeroButtons = "forum_hero_buttons";
+    public const string ForumNavLinks = "forum_nav_links";
+
+    /// <summary>F19: the gallery photo spanning two columns (the first photo is always the large one).</summary>
+    public const string Wide = "wide";
+    /// <summary>F19: a portrait video (9:16 player).</summary>
+    public const string Tall = "tall";
+
     // Choices of the «Join the Network» form (the migration AddLeadForms inserts them). Sectors reuse Sectors above.
     public const string InvestorTypes = "investor_types";
     public const string TicketSizes = "ticket_sizes";
@@ -120,9 +160,20 @@ public static class ContentItemGroups
             note ? $"section_{key}_note" : null);
 
     private static ContentItemGroup Landing(string key, string label, ContentItemKind kind, bool description = true, bool kicker = true,
-        bool numbered = false, ItemFields fields = ItemFields.None) =>
-        new(key, "صفحة المنتدى — " + label, $"section_{key}_title", $"section_{key}_intro", description, false, false, kind, numbered, null,
-            ContentKeys.Landing.ListsGroup, kicker ? $"section_{key}_kicker" : null, fields);
+        bool numbered = false, ItemFields fields = ItemFields.None, IReadOnlyList<(string, string)>? variants = null,
+        string? kickerLabel = null, bool intro = true) =>
+        new(key, "صفحة المنتدى — " + label, $"section_{key}_title", intro ? $"section_{key}_intro" : null, description, false, false, kind, numbered, null,
+            ContentKeys.Landing.ListsGroup, kicker ? $"section_{key}_kicker" : null, fields, variants, kickerLabel);
+
+    /// <summary>F19: a list without a heading, shown in the admin card <paramref name="adminGroup"/>'s place.</summary>
+    private static ContentItemGroup Part(string key, string label, string adminGroup, ItemFields fields, string? kickerLabel = null,
+        bool optionalText = false) =>
+        new(key, "صفحة المنتدى — " + label, "", null, false, false, AdminGroup: adminGroup, Fields: fields, KickerLabel: kickerLabel,
+            Headless: true, OptionalText: optionalText);
+
+    /// <summary>F19: the tones of a package card (the reference's tier strategic / t-gold / t-red).</summary>
+    public static readonly IReadOnlyList<(string Value, string Label)> PackageTones =
+        [("", "أحمر"), (Models.PackageTones.Gold, "ذهبي"), (Models.PackageTones.Strategic, "مميز (إطار ذهبي)")];
 
     public static readonly IReadOnlyList<ContentItemGroup> All =
     [
@@ -144,6 +195,9 @@ public static class ContentItemGroups
         G(ForumPillars, "المنتدى — القطاعات الرئيسية (الركائز)", description: true, kind: ContentItemKind.Bullets),
         G(ForumGoals, "المنتدى — أهداف النسخة", icon: false, numbered: true, note: true),
         G(ForumSectors, "المنتدى — المحاور والقطاعات", icon: false, numbered: true, note: true),
+        Part(ForumHeroChips, "شارات الواجهة", ContentKeys.Landing.HeroGroup, ItemFields.Kicker, kickerLabel: "المكان (السطر الثاني؛ اختياري)"),
+        Part(ForumHeroButtons, "أزرار الواجهة", ContentKeys.Landing.HeroGroup, ItemFields.Target, optionalText: true),
+        Part(ForumNavLinks, "روابط القائمة العلوية", ContentKeys.Landing.SectionsGroup, ItemFields.Target),
         Landing(ForumStats, "شريط الأرقام", ContentItemKind.Figures, kicker: false),
         Landing(ForumOverviewPillars, "عن المنتدى (الأعمدة الأربعة)", ContentItemKind.List, numbered: true),
         Landing(ForumAngelFigures, "شبكة الملائكة العرب (الأرقام)", ContentItemKind.Figures),
@@ -153,6 +207,17 @@ public static class ContentItemGroups
         Landing(ForumExhibitCards, "المعرض (الأجنحة)", ContentItemKind.Cards, fields: ItemFields.Tag | ItemFields.ButtonLink),
         Landing(ForumStartupSteps, "مسابقة الشركات الناشئة (الخطوات)", ContentItemKind.List, numbered: true),
         Landing(ForumVenues, "الأماكن", ContentItemKind.Cards, fields: ItemFields.Kicker | ItemFields.MapLink | ItemFields.Address),
+        // F19: the logo strip and the video cards render a heading only (SiteViews.Landing): no intro key.
+        Landing(ForumLogos, "شريط الشعارات", ContentItemKind.List, description: false, kicker: false, fields: ItemFields.Image, intro: false),
+        Landing(ForumGallery, "النسخ السابقة (الصور)", ContentItemKind.List, description: false,
+            fields: ItemFields.Image | ItemFields.Variant, variants: [("", "عادية"), (Wide, "عريضة (عمودان)")]),
+        Landing(ForumVideos, "النسخ السابقة (الفيديوهات)", ContentItemKind.Cards, description: false, kicker: false,
+            fields: ItemFields.Kicker | ItemFields.Image | ItemFields.VideoLink | ItemFields.Variant,
+            variants: [("", "أفقي (16:9)"), (Tall, "طولي (9:16)")], kickerLabel: "السطر العلوي (النسخة والسنة)", intro: false),
+        Landing(ForumTiktok, "فيديو TikTok", ContentItemKind.List, description: false,
+            fields: ItemFields.Image | ItemFields.VideoLink),
+        Landing(ForumPackages, "الباقات", ContentItemKind.Cards, fields: ItemFields.Kicker | ItemFields.Tag | ItemFields.Variant,
+            variants: PackageTones, kickerLabel: "اسم الباقة في نموذج «اطلب سعر الباقة» (فارغ = عنوان البطاقة)"),
         Options(InvestorTypes, "نموذج الانضمام — أنواع المستثمرين"),
         Options(TicketSizes, "نموذج الانضمام — حجم الاستثمار"),
         Options(StartupStages, "نموذج الانضمام — مراحل الشركة الناشئة"),

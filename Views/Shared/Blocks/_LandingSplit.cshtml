@@ -1,6 +1,7 @@
 @model LandingSplitBlock
 @* F13a: the overview and the startups competition — the text column (kicker, h2, paragraphs, optional button) beside the
-   numbered cards (h3 + text). *@
+   numbered cards (h3 + text). F19 (the competition): the deadline box under the paragraphs, and once the competition form has
+   closed, the button shown disabled with its closed text. *@
 @{
     var tone = ViewData["Tone"] as string;
     var headId = "fl-h-" + Model.Anchor;
@@ -13,7 +14,15 @@
       {
         <p class="fl-lead" lang="@p.Lang" dir="@p.Dir">@p</p>
       }
-      @if (Model.Cta is { } cta)
+      @if (!Model.Deadline.IsEmpty)
+      {
+        <p class="fl-deadline"><span lang="@Model.DeadlineLabel.Lang" dir="@Model.DeadlineLabel.Dir">@Model.DeadlineLabel</span><b lang="@Model.Deadline.Lang" dir="@Model.Deadline.Dir">@Model.Deadline</b></p>
+      }
+      @if (Model.ClosedLabel is { IsEmpty: false } closed)
+      {
+        <p class="fl-split-cta"><button type="button" class="fl-btn fl-btn--off" disabled lang="@closed.Lang" dir="@closed.Dir">@closed</button></p>
+      }
+      else if (Model.Cta is { } cta)
       {
         <p class="fl-split-cta"><a class="fl-btn fl-btn--red" href="@cta.Href" rel="@cta.Rel" target="@(cta.External ? "_blank" : null)" lang="@cta.Title.Lang" dir="@cta.Title.Dir">@cta.Title@if (cta.External) {<span class="visually-hidden"> @L[K.Ui.OpensInNewTab]</span>}</a></p>
       }

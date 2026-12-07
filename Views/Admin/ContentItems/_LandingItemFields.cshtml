@@ -7,9 +7,43 @@
     var item = Model.Item;
     var p = Model.Prefix;
 }
+@if (g.Has(ItemFields.Image))
+{
+    @* F19: the row's picture — an upload, or the bundled one the migration set (replaced by an upload). The row's text is its alt. *@
+    var current = item?.Image is { } m ? new MediaRef(m.FileKey, m.Format, m.Width, m.Height, m.AltAr, m.AltEn) : null;
+    if (current is null && item?.ImagePath is { } bundled && ForumLandingAssets.Size(bundled) is { } size)
+    {
+        <div class="image-current image-current--bundled">
+            <img src="@bundled" width="@size.Width" height="@size.Height" alt="" loading="lazy">
+            <span class="field-hint">الصورة المرفقة مع الصفحة (اختر صورة لاستبدالها)</span>
+        </div>
+    }
+    <partial name="~/Views/Admin/Shared/_ImageField.cshtml" model="@(new InnovestHolding.ViewModels.Admin.ContentItemInput { Current = current })"
+             view-data='new ViewDataDictionary(ViewData) { ["ImagePrefix"] = p + "img-", ["ImageNoAlt"] = true, ["ImageUse"] = g.Key == ContentItemGroups.ForumLogos ? "logo" : null, ["ImageLabel"] = g.Key == ContentItemGroups.ForumLogos ? "الشعار (النص أعلاه = اسم الجهة ووصف الشعار)" : "الصورة (النص أعلاه = التعليق ووصف الصورة)" }' />
+}
+@if (g.Has(ItemFields.Variant) && g.Variants is { } variants)
+{
+    <div class="form-group">
+        <label for="@(p)variant">@(g.Key == ContentItemGroups.ForumPackages ? "لون البطاقة" : "الشكل")</label>
+        <select id="@(p)variant" name="Variant" class="form-control">
+            @foreach (var (value, label) in variants)
+            {
+                <option value="@value" selected="@((item?.Variant ?? "") == value)">@label</option>
+            }
+        </select>
+    </div>
+}
+@if (g.Has(ItemFields.VideoLink))
+{
+    <div class="form-group">
+        <label for="@(p)video">رابط الفيديو (https؛ فارغ = بطاقة بلا رابط)</label>
+        <input type="url" dir="ltr" id="@(p)video" name="LinkUrl" value="@item?.LinkUrl" class="form-control" maxlength="500" placeholder="https://drive.google.com/file/d/… · https://www.tiktok.com/@@…/video/…" />
+        <p class="form-hint">روابط Google Drive وYouTube وTikTok تُشغَّل داخل الصفحة؛ أي رابط آخر يُفتح في صفحة جديدة.</p>
+    </div>
+}
 @if (g.Has(ItemFields.Kicker))
 {
-    <lang-pair label="@(g.Key == ContentItemGroups.ForumVenues ? "السطر العلوي (المدينة / اليوم)" : "السطر العلوي (التاريخ)")" name-ar="KickerAr" name-en="KickerEn" value-ar="@item?.KickerAr" value-en="@item?.KickerEn" max="200" id-prefix="@(p)k-" />
+    <lang-pair label="@(g.KickerLabel ?? (g.Key == ContentItemGroups.ForumVenues ? "السطر العلوي (المدينة / اليوم)" : "السطر العلوي (التاريخ)"))" name-ar="KickerAr" name-en="KickerEn" value-ar="@item?.KickerAr" value-en="@item?.KickerEn" max="200" id-prefix="@(p)k-" />
 }
 @if (g.Has(ItemFields.Tag))
 {
@@ -28,6 +62,19 @@
         <p class="form-hint">قسم من صفحة المنتدى (#…)، أو مفتاح صفحة من الموقع، أو رابط https. القسم أو الرابط الخارجي يلزمه نص الزر بالعربية.</p>
     </div>
     <lang-pair label="نص الزر" name-ar="LinkLabelAr" name-en="LinkLabelEn" value-ar="@item?.LinkLabelAr" value-en="@item?.LinkLabelEn" max="100" id-prefix="@(p)l-" />
+}
+@if (g.Has(ItemFields.Target))
+{
+    @* F19: a hero button / a header link: the values the old hero and header keys accepted (rule LandingLink). *@
+    <div class="form-group">
+        <label for="@(p)target">الوجهة (#قسم أو مفتاح صفحة أو https://)</label>
+        <input type="text" dir="ltr" id="@(p)target" name="LinkUrl" value="@item?.LinkUrl" class="form-control" maxlength="500" required list="@(p)targets" placeholder="#register-attend · forum.partners · https://" />
+        <datalist id="@(p)targets">
+            @foreach (var anchor in ForumLanding.LinkAnchors) { <option value="#@anchor"></option> }
+            @foreach (var route in SiteRoutes.All) { <option value="@route.Key">@route.Path</option> }
+        </datalist>
+        <p class="form-hint">قسم من صفحة المنتدى (#…)، أو مفتاح صفحة من الموقع، أو رابط https (يُفتح في صفحة جديدة). رابط إلى قسم مخفي أو فارغ لا يظهر؛ وتبويب تسجيل مُطفأ يُحوَّل إلى قسم التسجيل (#register).@(g.OptionalText ? " القسم أو الرابط الخارجي يلزمه النص بالعربية." : "")</p>
+    </div>
 }
 @if (g.Has(ItemFields.MapLink))
 {
@@ -49,6 +96,6 @@
 {
     <div class="form-group">
         <label for="@(p)hide">يختفي بعد (بتوقيت القاهرة؛ فارغ = يظهر دائماً)</label>
-        <input type="datetime-local" dir="ltr" id="@(p)hide" name="HideAfterLocal" value="@CairoTime.ToLocalInput(item?.HideAfterUtc)" class="form-control" />
+        <input type="datetime-local" dir="ltr" id="@(p)hide" name="HideAfterLocal" value="@(Model.HideAfterLocal ?? CairoTime.ToLocalInput(item?.HideAfterUtc))" class="form-control" />
     </div>
 }

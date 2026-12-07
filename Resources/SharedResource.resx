@@ -127,7 +127,7 @@
   <data name="Ui_FormMessage" xml:space="preserve"><value>الرسالة</value></data>
   <data name="Ui_FormMessagePlaceholder" xml:space="preserve"><value>اكتب رسالتك هنا...</value></data>
   <data name="Ui_FormRegistering" xml:space="preserve"><value>جاري التسجيل...</value></data>
-  <data name="Ui_FormSending" xml:space="preserve"><value>جاري الإرسال...</value></data>
+  <data name="Ui_FormSending" xml:space="preserve"><value>جارٍ الإرسال...</value></data>
   <data name="Ui_FormGenericError" xml:space="preserve"><value>حدث خطأ، حاول مرة أخرى</value></data>
   <data name="Ui_ContactSubmit" xml:space="preserve"><value>إرسال الرسالة</value></data>
   <data name="Ui_ContactAddress" xml:space="preserve"><value>العنوان</value></data>
@@ -286,7 +286,7 @@
   <data name="Field_Unit" xml:space="preserve"><value>الجهة المراد رعايتها</value></data>
   <data name="Field_Package" xml:space="preserve"><value>الباقة</value></data>
   <data name="Field_Opportunity" xml:space="preserve"><value>الفرصة</value></data>
-  <data name="Ui_FormRequiredNote" xml:space="preserve"><value>الحقول المعلّمة بـ * إلزامية</value></data>
+  <data name="Ui_FormRequiredNote" xml:space="preserve"><value>الحقول المعلَّمة بـ * مطلوبة</value></data>
   <data name="Ui_FormChoose" xml:space="preserve"><value>اختر…</value></data>
   <data name="Ui_FormOrganization" xml:space="preserve"><value>الجهة أو الشركة</value></data>
   <data name="Ui_FormJobTitle" xml:space="preserve"><value>المسمى الوظيفي</value></data>
@@ -389,8 +389,11 @@
   <data name="Admin_LandingCountdownBoth" xml:space="preserve"><value>العدّاد: أدخل البداية والنهاية معاً، أو اتركهما فارغين معاً لإخفاء العدّاد.</value></data>
   <data name="Admin_LandingCountdownOrder" xml:space="preserve"><value>العدّاد: يجب أن تكون النهاية بعد البداية.</value></data>
   <data name="Admin_LandingLinkInvalid" xml:space="preserve"><value>«{0}»: اختر صفحة من الموقع، أو رابطاً يبدأ بـ https://، أو قسماً من صفحة المنتدى (#about، #program، #exhibit، #startups، #partners، #faq، #venues، #register…).</value></data>
+  <data name="Admin_LandingImageRequired" xml:space="preserve"><value>اختر صورة لهذا العنصر.</value></data>
+  <data name="Admin_LandingVideoLinkInvalid" xml:space="preserve"><value>رابط الفيديو يجب أن يبدأ بـ https:// وألا يحتوي على مسافات.</value></data>
   <data name="Admin_LandingMapLinkInvalid" xml:space="preserve"><value>رابط الخريطة يجب أن يبدأ بـ https:// وألا يحتوي على مسافات.</value></data>
   <data name="Admin_LandingButtonLabelRequired" xml:space="preserve"><value>أدخل نص الزر بالعربية عندما تحدد وجهته.</value></data>
+  <data name="Admin_LandingLinkTextRequired" xml:space="preserve"><value>أدخل النص بالعربية: الوجهة قسم من الصفحة أو رابط خارجي (النص الفارغ مسموح فقط مع مفتاح صفحة من الموقع).</value></data>
   <data name="Admin_LandingFaqScopeInvalid" xml:space="preserve"><value>اختر مكان ظهور السؤال من القائمة.</value></data>
   <data name="Admin_LandingToneInvalid" xml:space="preserve"><value>اختر نمط الباقة من القائمة.</value></data>
   <data name="Field_Kicker" xml:space="preserve"><value>السطر العلوي</value></data>
@@ -399,6 +402,7 @@
   <data name="Field_TagEn" xml:space="preserve"><value>الوسم (الإنجليزية)</value></data>
   <data name="Field_LandingLink" xml:space="preserve"><value>الرابط / وجهة الزر</value></data>
   <data name="Field_LinkTarget" xml:space="preserve"><value>وجهة الزر</value></data>
+  <data name="Field_Target" xml:space="preserve"><value>الوجهة</value></data>
   <data name="Field_LinkLabel" xml:space="preserve"><value>نص الزر</value></data>
   <data name="Field_LinkLabelEn" xml:space="preserve"><value>نص الزر (الإنجليزية)</value></data>
   <data name="Field_HideAfter" xml:space="preserve"><value>يختفي بعد</value></data>
@@ -434,6 +438,8 @@
   <data name="ForumForm_Stage" xml:space="preserve"><value>المرحلة</value></data>
   <data name="ForumForm_Website" xml:space="preserve"><value>الموقع أو رابط العرض التقديمي</value></data>
   <data name="ForumForm_Pitch" xml:space="preserve"><value>نبذة عن المشروع (3 أسطر)</value></data>
+  <data name="ForumForm_Package" xml:space="preserve"><value>الباقة</value></data>
+  <data name="ForumForm_PackageNotes" xml:space="preserve"><value>ملاحظات أو استفسارات</value></data>
   <data name="ForumForm_RequiredSr" xml:space="preserve"><value>(مطلوب)</value></data>
   <data name="ForumForm_ErrorSummary" xml:space="preserve"><value>من فضلك أكمل الحقول المطلوبة بشكل صحيح.</value></data>
   <data name="ForumForm_SendError" xml:space="preserve"><value>تعذّر الإرسال الآن. حاول مرة أخرى أو راسلنا على {0}</value></data>
@@ -480,4 +486,14 @@
   <data name="ForumUi_TabExhibit" xml:space="preserve"><value>المعرض</value></data>
   <data name="ForumUi_TabPartner" xml:space="preserve"><value>الشراكات</value></data>
   <data name="ForumUi_TabStartup" xml:space="preserve"><value>الشركات الناشئة</value></data>
+  <data name="ForumUi_TabPackage" xml:space="preserve"><value>طلب سعر باقة</value></data>
+  <data name="ForumUi_FormClosed" xml:space="preserve"><value>التسجيل مغلق حالياً.</value></data>
+  <data name="ForumUi_LogosPrev" xml:space="preserve"><value>السابق</value></data>
+  <data name="ForumUi_LogosNext" xml:space="preserve"><value>التالي</value></data>
+  <data name="ForumUi_LogosPause" xml:space="preserve"><value>إيقاف حركة الشعارات</value></data>
+  <data name="ForumUi_LogosPlay" xml:space="preserve"><value>تشغيل حركة الشعارات</value></data>
+  <data name="ForumUi_DialogClose" xml:space="preserve"><value>إغلاق</value></data>
+  <data name="ForumUi_OpenVideo" xml:space="preserve"><value>افتح الفيديو في صفحة جديدة</value></data>
+  <data name="ForumUi_PlayVideo" xml:space="preserve"><value>تشغيل الفيديو</value></data>
+  <data name="ForumUi_ViewPhoto" xml:space="preserve"><value>عرض الصورة</value></data>
 </root>

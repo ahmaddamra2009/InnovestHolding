@@ -69,6 +69,23 @@ public class ContentItem
     /// <summary>The item disappears from the page from this instant (UTC; edited in Cairo time).</summary>
     public DateTime? HideAfterUtc { get; set; }
 
+    // ── F19 landing fields (NULL = not used by this group) ──
+
+    /// <summary>An image uploaded from the admin (one owner: this row). Wins over <see cref="ImagePath"/>.</summary>
+    public int? ImageId { get; set; }
+    public MediaFile? Image { get; set; }
+
+    /// <summary>
+    /// A bundled image (wwwroot/assets/forum/landing/…) the migration AddForumLandingV2 set: shown only while the path is in
+    /// Infrastructure/Content/ForumLandingAssets (checked on read) and no image was uploaded. Never written by the admin.
+    /// </summary>
+    [MaxLength(200)]
+    public string? ImagePath { get; set; }
+
+    /// <summary>A layout choice of the group (Infrastructure/Content/ContentItemGroups: «wide», «tall», a package tone…).</summary>
+    [MaxLength(10)]
+    public string? Variant { get; set; }
+
     public int SortOrder { get; set; }
 
     public bool IsActive { get; set; } = true;

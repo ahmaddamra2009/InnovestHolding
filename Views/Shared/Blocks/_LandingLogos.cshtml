@@ -1,0 +1,29 @@
+@model ForumLogosBlock
+@* F19 — the logo strip under the hero (the reference's PARTNER LOGOS): its line, the ‹ › and pause buttons and one row of
+   logos, each in a box of at most 150×75 CSS pixels (width/height = that box). forum-landing.js repeats the row (the
+   copies aria-hidden, alts emptied) and moves it slowly; it stays still while the strip is hovered or has focus inside,
+   after touch or wheel, and while paused with the toggle; reduced motion → it stays still. Without the script the row
+   scrolls by hand and the buttons are hidden. The first logos load eagerly: the strip is in the first screen. *@
+@{
+    const int Eager = 14;
+}
+<div class="fl-logos" id="@Model.Anchor" role="@(Model.Label.IsEmpty ? null : "region")" aria-label="@(Model.Label.IsEmpty ? null : Model.Label.Value)" lang="@Model.Label.Lang">
+  @if (!Model.Label.IsEmpty)
+  {
+    <p class="fl-logos-label" lang="@Model.Label.Lang" dir="@Model.Label.Dir" aria-hidden="true">@Model.Label</p>
+  }
+  <button type="button" class="fl-logos-btn fl-logos-prev" aria-label="@L[K.ForumUi.LogosPrev]" hidden><span aria-hidden="true">‹</span></button>
+  <button type="button" class="fl-logos-btn fl-logos-pause" aria-pressed="false" data-pause="@L[K.ForumUi.LogosPause]" data-play="@L[K.ForumUi.LogosPlay]" aria-label="@L[K.ForumUi.LogosPause]" hidden><span aria-hidden="true">❚❚</span></button>
+  <div class="fl-rail" tabindex="0">
+    <div class="fl-rail-set">
+      @for (var i = 0; i < Model.Logos.Count; i++)
+      {
+        var logo = Model.Logos[i];
+        var (w, h) = logo.Box;
+        <img src="@logo.Image.Src" alt="@logo.Name" lang="@logo.Name.Lang" width="@w" height="@h"
+             loading="@(i < Eager ? null : "lazy")" decoding="async">
+      }
+    </div>
+  </div>
+  <button type="button" class="fl-logos-btn fl-logos-next" aria-label="@L[K.ForumUi.LogosNext]" hidden><span aria-hidden="true">›</span></button>
+</div>

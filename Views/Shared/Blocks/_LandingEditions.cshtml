@@ -1,0 +1,48 @@
+@model ForumEditionsBlock
+@using InnovestHolding.Infrastructure.Content
+@* F19 — the previous editions (the reference's PREVIOUS EDITIONS): the head, the photo grid (the first photo spans 2×2, a
+   «wide» one two columns; each a link to the photo that opens the photo in the dialog with its caption — forum-landing.js) and the
+   video cards under their own heading (#videos, the footer's link). *@
+@{
+    var tone = ViewData["Tone"] as string;
+    var headId = "fl-h-" + Model.Anchor;
+    // "videos" is a fixed in-page target (ForumLanding.LinkAnchors; the footer and admin buttons link to #videos), not derived.
+    const string videosId = "videos";
+}
+<section id="@Model.Anchor" class="fl-section fl-editions @tone" aria-labelledby="@(Model.Head.Title.IsEmpty ? null : headId)">
+  <div class="container">
+    <partial name="Blocks/_LandingHead" model="Model.Head" view-data='new ViewDataDictionary(ViewData) { ["HeadId"] = headId, ["Center"] = true }' />
+    @if (Model.Photos.Count > 0)
+    {
+      <ul class="fl-gal">
+        @foreach (var photo in Model.Photos)
+        {
+          var src = photo.Image.Src;
+          <li class="@(photo.Wide ? "fl-gal-w2" : null)">
+            <a class="fl-gal-btn" href="@src" data-src="@src">
+              <img src="@src" alt="" width="@photo.Image.Width" height="@photo.Image.Height" loading="lazy" decoding="async">
+              <span class="visually-hidden">@L[K.ForumUi.ViewPhoto]: </span><span class="fl-gal-cap" lang="@photo.Caption.Lang" dir="@photo.Caption.Dir">@photo.Caption</span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+    @if (Model.Videos.Count > 0)
+    {
+      @if (!Model.VideosTitle.IsEmpty)
+      {
+        <h2 class="fl-h2 fl-vids-h" id="@videosId" lang="@Model.VideosTitle.Lang" dir="@Model.VideosTitle.Dir">@ContentText.Highlight(Model.VideosTitle)</h2>
+      }
+      else
+      {
+        <span id="@videosId"></span>
+      }
+      <ul class="fl-vids">
+        @foreach (var video in Model.Videos)
+        {
+          <li><partial name="Blocks/_LandingVideoCard" model="video" /></li>
+        }
+      </ul>
+    }
+  </div>
+</section>

@@ -77,17 +77,23 @@ public static class PageSectionRegistry
                 // patronage, editions and contact, moved between these). The hero always renders first and the mobile bar
                 // last, whatever the stored order (not movable).
                 new("hero", "الواجهة والعدّاد", Movable: false),
+                // F19 (AddForumLandingV2): the logo strip, previous editions, TikTok, packages and volunteers.
+                new("logos", "شريط الشعارات"),
                 new("stats", "شريط الأرقام"),
                 new("overview", "عن المنتدى (صفحة الهبوط)"),
+                new("past_editions", "النسخ السابقة (صور وفيديوهات)"),
+                new("tiktok", "فيديو TikTok"),
                 new("angel", "شبكة الملائكة العرب"),
                 new("program", "البرنامج والمحاور"),
                 new("dates", "المواعيد المهمة"),
+                new("packages", "الباقات"),
                 new("exhibit", "المعرض"),
                 new("startups", "مسابقة الشركات الناشئة"),
                 new("tiers", "باقات الشراكة"),
-                // F13b (AddForumRegisterForms: SortOrder 190). Hideable (A3); hidden → the four forms answer 404.
-                new("register", "التسجيل (4 نماذج)"),
+                // F13b (AddForumRegisterForms: SortOrder 190). Hideable (A3); hidden → the forms answer 404.
+                new("register", "التسجيل (5 نماذج)"),
                 new("venues", "الأماكن"),
+                new("volunteer", "التطوع"),
                 new("faq", "الأسئلة الشائعة (المنتدى)"),
                 new("final_cta", "الدعوة الختامية"),
                 new("sticky_cta", "شريط التسجيل الثابت (الجوال)", Movable: false),

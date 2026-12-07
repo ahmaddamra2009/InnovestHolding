@@ -210,6 +210,8 @@ public class AdminControlMigrationTests
             .Concat(AddForumLanding.SectionRows.Select(r => (Page: PageKeys.Forum, r.Section, r.Order)))
             // F13b: the register section (between tiers and venues).
             .Append((Page: PageKeys.Forum, Section: AddForumRegisterForms.Section, Order: AddForumRegisterForms.SectionOrder))
+            // F19: logos, past editions, TikTok, packages and volunteer (AddForumLandingV2).
+            .Concat(AddForumLandingV2.Sections.Select(s => (Page: PageKeys.Forum, Section: s.Key, Order: s.SortOrder)))
             .GroupBy(r => r.Page)
             .ToDictionary(g => g.Key, g => string.Join(",", g.OrderBy(r => r.Order).Select(r => r.Section)));
         var registry = PageSectionRegistry.Pages.ToDictionary(p => p.Key, p => string.Join(",", p.Value.Select(d => d.Key)));

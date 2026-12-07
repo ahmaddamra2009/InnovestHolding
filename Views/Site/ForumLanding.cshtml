@@ -13,6 +13,9 @@
     var hero = Model.Blocks.OfType<ForumHeroBlock>().FirstOrDefault();
     var sticky = Model.Blocks.OfType<ForumStickyBlock>().FirstOrDefault();
     var tone = 0;
+    string? lastTone = null;
+    // F19: the photo and video dialog is rendered once, when a block can open it.
+    var dialog = Model.Blocks.Any(b => b is ForumEditionsBlock or ForumTiktokBlock);
     ViewData["LandingTitle"] = Model.Title;
     ViewData["LandingIntro"] = Model.Intro;
 }
@@ -58,11 +61,37 @@ else
   // band — and then alternates paper / cream, the reference's rhythm. A legacy block (the default branch, only if the
   // admin shows one again) also restarts the run, but draws its own background, which this alternation does not govern.
   var light = block is LandingSplitBlock or ForumProgramBlock or LandingCardsBlock or ForumTiersBlock or LandingFaqBlock
+              or ForumEditionsBlock or ForumTiktokBlock
               || block is LandingFiguresBlock { Variant: not (LandingFiguresVariant.Feature or LandingFiguresVariant.Strip) };
-  if (!light) { tone = 0; }
-  ViewData["Tone"] = light ? (tone++ % 2 == 0 ? "fl-tone-a" : "fl-tone-b") : null;
+  // F19, the reference's rhythm: the packages always sit on paper and the volunteers card continues the section above it
+  // (the venues) — neither moves the alternation, so the exhibition after the packages is on paper again.
+  if (block is ForumPackagesBlock or ForumVolunteerBlock)
+  {
+    ViewData["Tone"] = block is ForumPackagesBlock ? "fl-tone-a" : lastTone ?? "fl-tone-a";
+  }
+  else
+  {
+    if (!light) { tone = 0; }
+    ViewData["Tone"] = light ? (tone++ % 2 == 0 ? "fl-tone-a" : "fl-tone-b") : null;
+    lastTone = ViewData["Tone"] as string;
+  }
   switch (block)
   {
+    case ForumLogosBlock logos:
+      <partial name="Blocks/_LandingLogos" model="logos" />
+      break;
+    case ForumEditionsBlock editions:
+      <partial name="Blocks/_LandingEditions" model="editions" view-data="ViewData" />
+      break;
+    case ForumTiktokBlock tiktok:
+      <partial name="Blocks/_LandingTiktok" model="tiktok" view-data="ViewData" />
+      break;
+    case ForumPackagesBlock packages:
+      <partial name="Blocks/_LandingPackages" model="packages" view-data="ViewData" />
+      break;
+    case ForumVolunteerBlock volunteer:
+      <partial name="Blocks/_LandingVolunteer" model="volunteer" view-data="ViewData" />
+      break;
     case LandingFiguresBlock figures:
       <partial name="Blocks/_LandingFigures" model="figures" view-data="ViewData" />
       break;
@@ -101,5 +130,17 @@ else
 @if (sticky is not null)
 {
   <partial name="Blocks/_LandingSticky" model="sticky" />
+}
+@if (dialog)
+{
+  @* F19: one dialog for the gallery photos and the videos (forum-landing.js fills it; without the script it never opens:
+     a photo is an ordinary link to the picture and a video card an ordinary link; forum-landing.js also gives the dialog its
+     accessible name from the caption or the video title). *@
+  <dialog class="fl-dlg" id="fl-dlg">
+    <div class="fl-dlg-box">
+      <button type="button" class="fl-dlg-x" aria-label="@L[K.ForumUi.DialogClose]">×</button>
+      <div class="fl-dlg-c" data-open-video="@L[K.ForumUi.OpenVideo]"></div>
+    </div>
+  </dialog>
 }
 </div>

@@ -22,5 +22,22 @@ public static partial class MessageKeys
         public const string TabExhibit = "ForumUi_TabExhibit";
         public const string TabPartner = "ForumUi_TabPartner";
         public const string TabStartup = "ForumUi_TabStartup";
+        public const string TabPackage = "ForumUi_TabPackage";
+
+        // F19 — the second landing's interface texts.
+        /// <summary>A closed tab whose admin sentence is empty.</summary>
+        public const string FormClosed = "ForumUi_FormClosed";
+        /// <summary>The logo strip's arrow buttons.</summary>
+        public const string LogosPrev = "ForumUi_LogosPrev";
+        public const string LogosNext = "ForumUi_LogosNext";
+        /// <summary>The logo strip's pause / play toggle (WCAG 2.2.2): its label while moving / while paused.</summary>
+        public const string LogosPause = "ForumUi_LogosPause";
+        public const string LogosPlay = "ForumUi_LogosPlay";
+        /// <summary>The photo / video dialog.</summary>
+        public const string DialogClose = "ForumUi_DialogClose";
+        public const string OpenVideo = "ForumUi_OpenVideo";
+        /// <summary>A video card's hidden action word (before its title) and a photo button's.</summary>
+        public const string PlayVideo = "ForumUi_PlayVideo";
+        public const string ViewPhoto = "ForumUi_ViewPhoto";
     }
 }

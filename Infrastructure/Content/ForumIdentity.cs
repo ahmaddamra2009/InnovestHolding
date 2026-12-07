@@ -121,6 +121,9 @@ public static class ForumIdentity
     public const string LogoOnLight = "forum_logo_on_light";
     public const string HeroImage = "forum_hero_image";
     public const string OgDefault = "forum_og_default";
+    /// <summary>F19: the forum landing's hero artwork (wide screens, and ≤1024 px).</summary>
+    public const string LandingHero = "forum_landing_hero_bg";
+    public const string LandingHeroMobile = "forum_landing_hero_bg_m";
 
     public static readonly IReadOnlyList<BrandImage> Images =
     [
@@ -140,6 +143,14 @@ public static class ForumIdentity
             "تُستخدم عند مشاركة صفحات المنتدى التي ليست لها صورة خاصة بها (قبل صورة المشاركة العامة للموقع). JPG أو PNG، من 1200×630 بكسل (بنسبة 1.91:1) حتى 4000 بكسل لأطول ضلع و12 ميغابكسل، حتى 5 MB (يُفضَّل أقل من 300 KB).",
             [ImageFormat.Jpeg, ImageFormat.Png], 1200, 630, 4000, Square: false, RejectAlpha: false, MaxBytes: MediaStore.MaxBytes,
             DefaultPath: "", DefaultSize: "", HasAlt: true, MaxPixels: 12_000_000),
+        new(LandingHero, "خلفية واجهة صفحة المنتدى (الشاشات الكبيرة)",
+            "الصورة خلف عنوان صفحة المنتدى الرئيسية والعدّاد، تحت تدرّج أحمر يغطي جانب النص (يمين الصورة في العربية) ويخفّ نحو الجانب الآخر؛ يظهر أعلاها في القص. JPG أو WebP بنسبة 2:1، من 1600×800 بكسل حتى 4000 بكسل و12 ميغابكسل، حتى 5 MB (يُفضَّل نحو 2000×1000 وأقل من 300 KB). صورة زخرفية: لا نص بديل. فارغ = الصورة المرفقة.",
+            [ImageFormat.Jpeg, ImageFormat.WebP], 1600, 800, 4000, Square: false, RejectAlpha: false, MaxBytes: MediaStore.MaxBytes,
+            DefaultPath: ForumLandingAssets.HeroBackground, DefaultSize: "2000×1000", MaxPixels: 12_000_000),
+        new(LandingHeroMobile, "خلفية واجهة صفحة المنتدى (الجوال والأجهزة اللوحية)",
+            "تحل محل الصورة السابقة حتى عرض 1024 بكسل، تحت طبقة حمراء كاملة. JPG أو WebP مربعة أو قريبة من المربع، من 600×600 بكسل حتى 2000 بكسل، حتى 5 MB (يُفضَّل نحو 900×900 وأقل من 150 KB). صورة زخرفية: لا نص بديل. فارغ = الصورة المرفقة.",
+            [ImageFormat.Jpeg, ImageFormat.WebP], 600, 600, 2000, Square: false, RejectAlpha: false, MaxBytes: MediaStore.MaxBytes,
+            DefaultPath: ForumLandingAssets.HeroBackgroundMobile, DefaultSize: "900×900"),
     ];
 
     public static BrandImage? FindImage(string? key) => Images.FirstOrDefault(i => i.Key == key);
@@ -217,7 +228,8 @@ public static class ForumIdentity
 
     /// <summary>
     /// The generated part of /forum-theme.css: one rule on <c>body.theme-forum</c> with the admin's colours (each as
-    /// #rrggbb and as "r, g, b"), the font of each language, and the hero background image under the red overlay.
+    /// #rrggbb and as "r, g, b"), the font of each language, the hero background image under the red overlay and (F19) the
+    /// landing hero's artwork.
     /// Empty when nothing is set. Built only from values re-validated here (hex, font key, media key + format); nothing
     /// else from the database is written.
     /// </summary>
@@ -238,6 +250,12 @@ public static class ForumIdentity
             css.Append("html[lang=\"ar\"] body.theme-forum{--font-family:").Append(ar.Stack).Append(";}\n");
         if (StoredFont(s.Content, FontEnKey) is { } en)
             css.Append("html[lang=\"en\"] body.theme-forum{--font-family:").Append(en.Stack).Append(";}\n");
+
+        // F19: the landing hero's uploaded artwork replaces the bundled one (forum-landing.css reads these two properties).
+        var landing = new StringBuilder();
+        if (Image(s, LandingHero)?.Url is { } wide) landing.Append("--fl-hero-img:url(\"").Append(wide).Append("\");");
+        if (Image(s, LandingHeroMobile)?.Url is { } narrow) landing.Append("--fl-hero-img-m:url(\"").Append(narrow).Append("\");");
+        if (landing.Length > 0) css.Append("body.theme-forum{").Append(landing).Append("}\n");
 
         if (HeroUrl(s) is { } hero)
             css.Append("body.theme-forum .page-hero{background-image:")

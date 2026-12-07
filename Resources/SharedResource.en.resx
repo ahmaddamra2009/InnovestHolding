@@ -389,8 +389,11 @@
   <data name="Admin_LandingCountdownBoth" xml:space="preserve"><value>Countdown: enter both the start and the end, or leave both empty to hide the countdown.</value></data>
   <data name="Admin_LandingCountdownOrder" xml:space="preserve"><value>Countdown: the end must be after the start.</value></data>
   <data name="Admin_LandingLinkInvalid" xml:space="preserve"><value>“{0}”: choose a page of the site, an https:// address or a section of the forum page (#about, #program, #exhibit, #startups, #partners, #faq, #venues, #register…).</value></data>
+  <data name="Admin_LandingImageRequired" xml:space="preserve"><value>Choose an image for this item.</value></data>
+  <data name="Admin_LandingVideoLinkInvalid" xml:space="preserve"><value>The video link must start with https:// and contain no spaces.</value></data>
   <data name="Admin_LandingMapLinkInvalid" xml:space="preserve"><value>The map link must start with https:// and contain no spaces.</value></data>
   <data name="Admin_LandingButtonLabelRequired" xml:space="preserve"><value>Enter the button's Arabic text when you set its target.</value></data>
+  <data name="Admin_LandingLinkTextRequired" xml:space="preserve"><value>Enter the Arabic text: the target is a section of the page or an external address (an empty text is allowed only with a site page key).</value></data>
   <data name="Admin_LandingFaqScopeInvalid" xml:space="preserve"><value>Choose where the question is shown from the list.</value></data>
   <data name="Admin_LandingToneInvalid" xml:space="preserve"><value>Choose the package style from the list.</value></data>
   <data name="Field_Kicker" xml:space="preserve"><value>Top line</value></data>
@@ -399,6 +402,7 @@
   <data name="Field_TagEn" xml:space="preserve"><value>Tag (English)</value></data>
   <data name="Field_LandingLink" xml:space="preserve"><value>Link / button target</value></data>
   <data name="Field_LinkTarget" xml:space="preserve"><value>Button target</value></data>
+  <data name="Field_Target" xml:space="preserve"><value>Target</value></data>
   <data name="Field_LinkLabel" xml:space="preserve"><value>Button text</value></data>
   <data name="Field_LinkLabelEn" xml:space="preserve"><value>Button text (English)</value></data>
   <data name="Field_HideAfter" xml:space="preserve"><value>Hide after</value></data>
@@ -434,6 +438,8 @@
   <data name="ForumForm_Stage" xml:space="preserve"><value>Stage</value></data>
   <data name="ForumForm_Website" xml:space="preserve"><value>Website or pitch-deck link</value></data>
   <data name="ForumForm_Pitch" xml:space="preserve"><value>Project summary (about 3 lines)</value></data>
+  <data name="ForumForm_Package" xml:space="preserve"><value>Package</value></data>
+  <data name="ForumForm_PackageNotes" xml:space="preserve"><value>Notes or questions</value></data>
   <data name="ForumForm_RequiredSr" xml:space="preserve"><value>(required)</value></data>
   <data name="ForumForm_ErrorSummary" xml:space="preserve"><value>Please complete the required fields correctly.</value></data>
   <data name="ForumForm_SendError" xml:space="preserve"><value>We couldn't send your request right now. Please try again or write to us at {0}</value></data>
@@ -480,4 +486,14 @@
   <data name="ForumUi_TabExhibit" xml:space="preserve"><value>Exhibit</value></data>
   <data name="ForumUi_TabPartner" xml:space="preserve"><value>Partner</value></data>
   <data name="ForumUi_TabStartup" xml:space="preserve"><value>Startups</value></data>
+  <data name="ForumUi_TabPackage" xml:space="preserve"><value>Package price</value></data>
+  <data name="ForumUi_FormClosed" xml:space="preserve"><value>Registration is closed.</value></data>
+  <data name="ForumUi_LogosPrev" xml:space="preserve"><value>Previous</value></data>
+  <data name="ForumUi_LogosNext" xml:space="preserve"><value>Next</value></data>
+  <data name="ForumUi_LogosPause" xml:space="preserve"><value>Pause the logo movement</value></data>
+  <data name="ForumUi_LogosPlay" xml:space="preserve"><value>Play the logo movement</value></data>
+  <data name="ForumUi_DialogClose" xml:space="preserve"><value>Close</value></data>
+  <data name="ForumUi_OpenVideo" xml:space="preserve"><value>Open the video in a new tab</value></data>
+  <data name="ForumUi_PlayVideo" xml:space="preserve"><value>Play the video</value></data>
+  <data name="ForumUi_ViewPhoto" xml:space="preserve"><value>View the photo</value></data>
 </root>

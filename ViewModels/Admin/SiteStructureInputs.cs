@@ -5,8 +5,9 @@ using K = InnovestHolding.Infrastructure.Localization.MessageKeys;
 
 namespace InnovestHolding.ViewModels.Admin;
 
-/// <summary>A list entry (Admin/ContentItems). The group is checked against the registry; the icon against the whitelist.</summary>
-public class ContentItemInput
+/// <summary>A list entry (Admin/ContentItems). The group is checked against the registry; the icon against the whitelist.
+/// F19: the image fields (read only for a group with <see cref="Infrastructure.Content.ItemFields.Image"/>).</summary>
+public class ContentItemInput : ImageFieldsInput
 {
     [Required(ErrorMessage = K.Required)]
     [StringLength(40, ErrorMessage = K.MaxLength)]
@@ -79,6 +80,10 @@ public class ContentItemInput
     [Display(Name = F.HideAfter)]
     [StringLength(25, ErrorMessage = K.MaxLength)]
     public string? HideAfterLocal { get; set; }
+
+    /// <summary>F19: one of the group's variants (checked by the controller; unknown = refused).</summary>
+    [StringLength(10, ErrorMessage = K.MaxLength)]
+    public string? Variant { get; set; }
 }
 
 public class ContentItemUpdateInput : ContentItemInput

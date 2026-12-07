@@ -46,6 +46,7 @@ public class AppDbContext : DbContext
     public DbSet<ForumExhibitBooking> ForumExhibitBookings => Set<ForumExhibitBooking>();
     public DbSet<ForumPartnerRequest> ForumPartnerRequests => Set<ForumPartnerRequest>();
     public DbSet<ForumStartupApplication> ForumStartupApplications => Set<ForumStartupApplication>();
+    public DbSet<ForumPackageRequest> ForumPackageRequests => Set<ForumPackageRequest>();
     public DbSet<PageSection> PageSections => Set<PageSection>();
     public DbSet<FooterColumn> FooterColumns => Set<FooterColumn>();
     public DbSet<FooterLink> FooterLinks => Set<FooterLink>();
@@ -187,6 +188,12 @@ public class AppDbContext : DbContext
             e.Property(i => i.Group).IsUnicode(false);
             e.Property(i => i.IconKey).IsUnicode(false);
             e.Property(i => i.CreatedAt).HasDefaultValueSql("SYSUTCDATETIME()");
+            // F19: an uploaded image has ONE owner (this row; unique when set). The controller removes the MediaFile and its
+            // file itself when the row loses it (the SaveWithImageAsync pattern); the database refuses a dangling delete.
+            e.HasIndex(i => i.ImageId).IsUnique().HasFilter("[ImageId] IS NOT NULL");
+            e.HasOne(i => i.Image).WithMany().HasForeignKey(i => i.ImageId).OnDelete(DeleteBehavior.Restrict);
+            e.Property(i => i.ImagePath).IsUnicode(false);
+            e.Property(i => i.Variant).IsUnicode(false);
         });
 
         // FAQ scope (F13a): existing rows get "general" from the default, so Home/Contact are unchanged.
@@ -292,11 +299,12 @@ public class AppDbContext : DbContext
             // Deleting an opportunity keeps the interest (OpportunityTitle is a snapshot).
             e.HasOne(i => i.Opportunity).WithMany().HasForeignKey(i => i.OpportunityId).OnDelete(DeleteBehavior.SetNull);
         });
-        // F13b: one helper, four separate tables (no hierarchy is registered: no shared table, no discriminator).
+        // F13b: one helper, one table per form (F19: five) (no hierarchy is registered: no shared table, no discriminator).
         modelBuilder.Entity<ForumAttendRegistration>(ForumForm);
         modelBuilder.Entity<ForumExhibitBooking>(ForumForm);
         modelBuilder.Entity<ForumPartnerRequest>(ForumForm);
         modelBuilder.Entity<ForumStartupApplication>(ForumForm);
+        modelBuilder.Entity<ForumPackageRequest>(ForumForm);
 
         // ── Admin control (C5) ──
         // New bool flags have no model default (EF would skip an explicit false on insert); AddAdminControl gives the

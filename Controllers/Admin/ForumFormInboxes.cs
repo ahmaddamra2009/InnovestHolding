@@ -7,8 +7,8 @@ using FF = InnovestHolding.Infrastructure.Localization.MessageKeys.ForumForms;
 
 namespace InnovestHolding.Controllers.Admin;
 
-// F13b — the four forum register forms' own admin screens (/Admin/ForumAttend, /Admin/ForumExhibit, /Admin/ForumPartner,
-// /Admin/ForumStartup). Each reads ONLY its own table (FormInboxController.Set). Titles: Infrastructure/Leads/FormInboxes.
+// F13b — the five forum register forms' own admin screens (/Admin/ForumAttend, F19 /Admin/ForumPackage, /Admin/ForumExhibit,
+// /Admin/ForumPartner, /Admin/ForumStartup). Each reads ONLY its own table (FormInboxController.Set). Titles: Infrastructure/Leads/FormInboxes.
 // Field labels are the public form's own resx labels (the admin runs in Arabic), so the two never drift; the detail
 // fields and the CSV columns follow the form's field order.
 
@@ -31,6 +31,30 @@ public sealed class ForumAttendController(AppDbContext db) : FormInboxController
     [
         (MessageKeys.Admin.CsvOrganization, r => r.Organization), (MessageKeys.Admin.CsvJobTitle, r => r.JobTitle), (MessageKeys.Admin.CsvRole, r => r.Role),
         (MessageKeys.Admin.CsvCountry, r => r.Country), (MessageKeys.Admin.CsvDays, r => r.Days),
+    ];
+}
+
+/// <summary>«طلبات أسعار الباقات (المنتدى)» — ForumPackageRequests (F19).</summary>
+public sealed class ForumPackageController(AppDbContext db) : FormInboxController<ForumPackageRequest>(db)
+{
+    protected override DbSet<ForumPackageRequest> Set => Db.ForumPackageRequests;
+    protected override string CsvPrefix => "forum-package";
+    protected override Expression<Func<ForumPackageRequest, string>> Summary => r =>
+        // Only the non-empty parts (Package is "" when every package was switched off; Organization is optional).
+        r.Organization == null || r.Organization == "" ? r.Package
+            : r.Package == "" ? r.Organization : r.Package + " · " + r.Organization;
+    protected override string NameLabel => L(FF.AttendName);
+
+    protected override IReadOnlyList<LeadField> OwnFields(ForumPackageRequest r) =>
+    [
+        new(L(FF.Package), r.Package, false), new(L(FF.AttendOrganization), r.Organization, false), new(L(FF.Country), r.Country, false),
+        new(L(FF.PackageNotes), r.Notes, false),
+    ];
+
+    protected override IReadOnlyList<(string HeaderKey, Func<ForumPackageRequest, string?> Value)> OwnCsv =>
+    [
+        (MessageKeys.Admin.CsvPackage, r => r.Package), (MessageKeys.Admin.CsvOrganization, r => r.Organization),
+        (MessageKeys.Admin.CsvCountry, r => r.Country), (MessageKeys.Admin.CsvNotes, r => r.Notes),
     ];
 }
 
